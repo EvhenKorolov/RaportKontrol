@@ -1,0 +1,15 @@
+# личные данные: база рапортов, резервные копии, эмблема, вложения
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# сборка: exe публикуется в Releases, а не в репозитории
+RaportKontrol.exe
+Raporty.exe
+src-tauri/target/
+src-tauri/gen/
+
+# локальные настройки инструментов
+.claude/

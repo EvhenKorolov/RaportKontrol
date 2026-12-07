@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рапорт-Контроль</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="features.css">
+<link rel="stylesheet" href="theme-light.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<!-- Собственный заголовок окна вместо стандартного Windows -->
+<header class="titlebar" data-tauri-drag-region>
+  <div class="tb-left" data-tauri-drag-region>
+    <div class="tb-logo" id="tbLogo" data-tauri-drag-region></div>
+    <div class="tb-title" id="tbTitle" data-tauri-drag-region></div>
+    <div class="tb-unit" id="tbUnit" data-tauri-drag-region></div>
+  </div>
+  <!-- Поиск по всей программе: по центру заголовка, Ctrl+F -->
+  <div class="tb-search search" id="tbSearch">
+    <svg class="ts-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>
+    <input id="search" data-i18n-ph="searchPh" autocomplete="off" spellcheck="false">
+    <span class="search-count" id="searchCount"></span>
+    <button class="ts-clear" id="searchClear" tabindex="-1" aria-label="Clear">✕</button>
+    <kbd class="ts-kbd">Ctrl+F</kbd>
+    <div class="search-drop hidden" id="searchDrop"></div>
+  </div>
+  <div class="tb-right" data-tauri-drag-region>
+  <div class="tb-btns">
+    <button id="tbMin" tabindex="-1" aria-label="Minimize">&#xE921;</button>
+    <button id="tbMax" tabindex="-1" aria-label="Maximize">&#xE922;</button>
+    <button id="tbClose" class="close" tabindex="-1" aria-label="Close">&#xE8BB;</button>
+  </div>
+  </div>
+</header>
+
+<div class="popover hidden" id="popover"></div>
+
+<div class="app">
+  <aside class="sidebar glass">
+    <div class="brand">
+      <div class="logo" id="logo"></div>
+      <div class="brand-text">
+        <div class="brand-title" data-i18n="appShort"></div>
+        <div class="brand-sub" id="unitName"></div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="home"><span class="ico">⌂</span><span data-i18n="navHome"></span></button>
+      <button class="nav-btn" data-view="calendar"><span class="ico">▦</span><span data-i18n="navCalendar"></span></button>
+      <button class="nav-btn" data-view="doccal"><span class="ico">▤</span><span data-i18n="navDocCal"></span></button>
+      <button class="nav-btn" data-view="reports"><span class="ico">☰</span><span data-i18n="navReports"></span></button>
+      <button class="nav-btn" data-view="analytics"><span class="ico">◔</span><span data-i18n="navAnalytics"></span></button>
+      <button class="nav-btn" data-view="settings"><span class="ico">⚙</span><span data-i18n="navSettings"></span></button>
+    </nav>
+    <button class="btn primary wide" id="btnNew">＋ <span data-i18n="newReport"></span></button>
+    <div class="stats" id="sideStats"></div>
+    <div class="side-foot">
+      <div class="seg lang-switch" id="langSwitch">
+        <button data-lang="ru">RU</button>
+        <button data-lang="uk">UA</button>
+      </div>
+      <button class="btn ghost icon keys-side" id="btnKeysSide" title="F1">⌨</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="viewTitle"></h1>
+    </header>
+
+    <section class="view" id="view-home">
+      <div class="home" id="homeBody"></div>
+    </section>
+
+    <section class="view hidden" id="view-calendar">
+      <div class="cal-wrap">
+        <div class="glass panel cal">
+          <div class="cal-head">
+            <button class="btn ghost icon" id="calPrev">‹</button>
+            <div class="cal-month" id="calMonth"></div>
+            <button class="btn ghost icon" id="calNext">›</button>
+            <button class="btn ghost" id="calToday" data-i18n="today"></button>
+            <div class="legend">
+              <span><i class="dot sent"></i><span data-i18n="lgSent"></span></span>
+              <span><i class="dot recv"></i><span data-i18n="lgRecv"></span></span>
+              <span class="lg-sep"></span>
+              <span><i class="dot p50"></i>50%</span>
+              <span><i class="dot p75"></i>75%</span>
+              <span><i class="dot done"></i><span data-i18n="lgDone"></span></span>
+              <span><i class="dot late"></i><span data-i18n="lgLate"></span></span>
+              <span class="lg-sep"></span>
+              <span><span class="ord-mark ok" style="width:13px;height:13px;font-size:9px">✓</span><span data-i18n="order"></span></span>
+            </div>
+          </div>
+          <div class="cal-dow" id="calDow"></div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <div class="glass panel day-panel" id="dayPanel"></div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-reports">
+      <div class="toolbar">
+        <div class="seg" id="reportFilter">
+          <button data-f="all" class="active"><span data-i18n="fAll"></span><b class="cnt"></b></button>
+          <button data-f="open"><span data-i18n="fOpen"></span><b class="cnt"></b></button>
+          <button data-f="late"><span data-i18n="fLate"></span><b class="cnt"></b></button>
+          <button data-f="done"><span data-i18n="fDone"></span><b class="cnt"></b></button>
+          <button data-f="noorder"><span data-i18n="fNoOrder"></span><b class="cnt"></b></button>
+        </div>
+        <div class="seg" id="reportGroup">
+          <button data-g="list"><span data-i18n="grpList"></span><b class="cnt"></b></button>
+          <button data-g="svc"><span data-i18n="grpBySvc"></span><b class="cnt"></b></button>
+        </div>
+      </div>
+      <div class="report-list" id="reportList"></div>
+    </section>
+
+    <section class="view hidden" id="view-analytics">
+      <div class="toolbar">
+        <div class="seg" id="anTabs">
+          <button data-t="terms" class="active" data-i18n="tabTerms"></button>
+          <button data-t="missing" data-i18n="tabMissing"></button>
+        </div>
+        <label class="field inline"><span data-i18n="from"></span> <input type="date" id="anFrom"></label>
+        <label class="field inline"><span data-i18n="to"></span> <input type="date" id="anTo"></label>
+        <label class="field inline"><span data-i18n="service"></span>
+          <select id="anService"></select>
+        </label>
+        <div class="grow"></div>
+        <button class="btn" id="btnExport">⇩ <span data-i18n="export"></span></button>
+      </div>
+      <div id="anBody"></div>
+    </section>
+
+    <section class="view hidden" id="view-settings">
+      <div class="settings-grid" id="settingsBody"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Панель даты: состояние рапортов с графиками -->
+<div class="overlay drawer-overlay hidden" id="dashOverlay">
+  <aside class="drawer glass" id="dash"></aside>
+</div>
+
+<!-- Карточка рапорта -->
+<div class="overlay hidden" id="detailOverlay">
+  <div class="sheet glass" id="detail"></div>
+</div>
+
+<!-- Редактор рапорта -->
+<div class="overlay hidden" id="editOverlay">
+  <form class="sheet glass narrow" id="editForm" autocomplete="off">
+    <h2 id="editTitle"></h2>
+    <div class="row2">
+      <label class="field"><span data-i18n="fNumber"></span><input name="number" data-i18n-ph="fNumberPh"></label>
+      <label class="field"><span data-i18n="fSent"></span><input name="sent_date" type="date" required></label>
+    </div>
+    <label class="field"><span data-i18n="fTitle"></span><input name="title" data-i18n-ph="fTitlePh"></label>
+    <label class="field"><span data-i18n="fServices"></span>
+      <div class="chips-input" id="svcChips">
+        <input id="svcInput" list="svcNames" data-i18n-ph="fServicesPh">
+      </div>
+      <datalist id="svcNames"></datalist>
+      <small data-i18n="fServicesHint"></small>
+    </label>
+    <label class="field"><span data-i18n="fTags"></span><input name="tags" data-i18n-ph="fTagsPh">
+      <div class="tag-sugg" id="tagSugg"></div></label>
+    <label class="field"><span data-i18n="fNote"></span><textarea name="note" rows="2"></textarea></label>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="editCancel" data-i18n="cancel"></button>
+      <button type="submit" class="btn primary" data-i18n="save"></button>
+    </div>
+  </form>
+</div>
+
+<!-- Подтверждение -->
+<div class="overlay hidden" id="confirmOverlay">
+  <div class="sheet glass confirm-box">
+    <p id="confirmText"></p>
+    <div class="actions">
+      <button class="btn ghost" id="confirmNo" data-i18n="cancel"></button>
+      <button class="btn primary" id="confirmYes">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="celebrate hidden" id="celebrate"></div>
+<div class="toast" id="toast"></div>
+
+<script src="i18n.js"></script>
+<script src="charts.js"></script>
+<script src="features.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
