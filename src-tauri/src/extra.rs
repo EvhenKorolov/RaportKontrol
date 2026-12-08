@@ -49,6 +49,27 @@ pub fn migrate(c: &Connection) -> rusqlite::Result<()> {
     if !has_tags {
         c.execute_batch("ALTER TABLE reports ADD COLUMN tags TEXT NOT NULL DEFAULT ''")?;
     }
+    // продлённый срок службы (своя дата вместо норматива) и его причина
+    let has_due: bool = c
+        .prepare("SELECT 1 FROM pragma_table_info('services') WHERE name = 'due_date'")?
+        .exists([])?;
+    if !has_due {
+        c.execute_batch(
+            "ALTER TABLE services ADD COLUMN due_date TEXT;
+             ALTER TABLE services ADD COLUMN due_reason TEXT NOT NULL DEFAULT '';",
+        )?;
+    }
+    // журнал напоминаний службам: когда и как напомнили
+    c.execute_batch(
+        "CREATE TABLE IF NOT EXISTS reminders (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            service_id INTEGER NOT NULL REFERENCES services(id) ON DELETE CASCADE,
+            at         TEXT NOT NULL,
+            note       TEXT NOT NULL DEFAULT '',
+            user       TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS reminders_svc ON reminders(service_id);",
+    )?;
     let cutoff = (Local::now() - chrono::Duration::days(TRASH_DAYS)).format("%Y-%m-%dT%H:%M:%S").to_string();
     c.execute("DELETE FROM trash WHERE deleted_at < ?1", [cutoff])?;
     Ok(())
@@ -190,8 +211,13 @@ pub fn trash_report(c: &Connection, id: i64) -> Res<()> {
         "SELECT * FROM files WHERE report_id=?1 OR service_id IN (SELECT id FROM services WHERE report_id=?1)",
         &[&id],
     )?;
+    let reminders = rows_json(
+        c,
+        "SELECT * FROM reminders WHERE service_id IN (SELECT id FROM services WHERE report_id=?1)",
+        &[&id],
+    )?;
     let label = report_label(c, id);
-    let data = json!({ "report": report, "services": services, "files": files });
+    let data = json!({ "report": report, "services": services, "files": files, "reminders": reminders });
     c.execute(
         "INSERT INTO trash(kind, label, report_id, data, deleted_at) VALUES ('report', ?1, ?2, ?3, ?4)",
         params![label, id, data.to_string(), now()],
@@ -287,6 +313,12 @@ pub fn restore(c: &mut Connection, trash_id: i64) -> Res<()> {
             }
             let busy: bool = tx.prepare("SELECT 1 FROM files WHERE id=?1").map_err(err)?.exists([f["id"].as_i64().unwrap_or(0)]).map_err(err)?;
             insert_row(&tx, "files", &f, !busy)?;
+        }
+        for m in d["reminders"].as_array().into_iter().flatten() {
+            let mut m = m.clone();
+            let sid = m["service_id"].as_i64().unwrap_or(0);
+            m["service_id"] = json!(svc_map.get(&sid).copied().unwrap_or(sid));
+            insert_row(&tx, "reminders", &m, false)?;
         }
         log(&tx, Some(new_rid), "restore", "");
     } else {
@@ -385,6 +417,89 @@ pub fn set_sent_date(db: State<Db>, report_id: i64, date: String) -> Res<Value> 
     if old != date {
         c.execute("UPDATE reports SET sent_date=?1 WHERE id=?2", params![date, report_id]).map_err(err)?;
         log(&c, Some(report_id), "move_date", &format!("{} → {}", fmt_date(&old), fmt_date(&date)));
+    }
+    build_state(&c)
+}
+
+/// Сводка напоминаний по службам: id службы → (сколько раз, когда последний).
+pub fn reminder_stats(c: &Connection) -> HashMap<i64, (i64, String)> {
+    let mut out = HashMap::new();
+    if let Ok(mut st) = c.prepare("SELECT service_id, COUNT(*), MAX(at) FROM reminders GROUP BY service_id") {
+        if let Ok(rows) = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?))) {
+            for (sid, n, at) in rows.flatten() {
+                out.insert(sid, (n, at));
+            }
+        }
+    }
+    out
+}
+
+/// Продлить (или вернуть к нормативу при date = None) срок получения ведомости от службы.
+#[tauri::command]
+pub fn set_service_due(db: State<Db>, service_id: i64, date: Option<String>, reason: String) -> Res<Value> {
+    let c = db.0.lock().map_err(err)?;
+    set_due(&c, service_id, date, reason)?;
+    build_state(&c)
+}
+pub fn set_due(c: &Connection, service_id: i64, date: Option<String>, reason: String) -> Res<()> {
+    let date = date.filter(|d| !d.trim().is_empty());
+    if let Some(d) = &date {
+        if NaiveDate::parse_from_str(d, "%Y-%m-%d").is_err() {
+            return Err("bad date".into());
+        }
+    }
+    let reason = reason.trim().to_string();
+    let (rid, name) = service_owner(c, service_id).ok_or_else(|| "service not found".to_string())?;
+    c.execute(
+        "UPDATE services SET due_date=?1, due_reason=?2 WHERE id=?3",
+        params![date, if date.is_some() { reason.clone() } else { String::new() }, service_id],
+    )
+    .map_err(err)?;
+    let detail = match &date {
+        Some(d) if reason.is_empty() => format!("{name}: {}", fmt_date(d)),
+        Some(d) => format!("{name}: {} — {reason}", fmt_date(d)),
+        None => format!("{name}: {}", tr(c, "срок по нормативу", "строк за нормативом")),
+    };
+    log(c, Some(rid), "extend", &detail);
+    Ok(())
+}
+
+/// Записать напоминание сразу нескольким службам (например, всем просроченным одной службы).
+#[tauri::command]
+pub fn log_reminders(db: State<Db>, service_ids: Vec<i64>, note: String) -> Res<Value> {
+    let c = db.0.lock().map_err(err)?;
+    let ids = add_reminders(&c, &service_ids, &note)?;
+    Ok(json!({ "state": build_state(&c)?, "ids": ids }))
+}
+/// Возвращает id новых записей (для «Отменить»).
+pub fn add_reminders(c: &Connection, service_ids: &[i64], note: &str) -> Res<Vec<i64>> {
+    let note = note.trim();
+    let mut ids = Vec::new();
+    for &sid in service_ids {
+        let Some((rid, name)) = service_owner(c, sid) else { continue };
+        c.execute(
+            "INSERT INTO reminders(service_id, at, note, user) VALUES (?1, ?2, ?3, ?4)",
+            params![sid, now(), note, user()],
+        )
+        .map_err(err)?;
+        ids.push(c.last_insert_rowid());
+        log(c, Some(rid), "remind", &if note.is_empty() { name } else { format!("{name}: {note}") });
+    }
+    Ok(ids)
+}
+
+/// Напоминания одной службы, новые сверху.
+#[tauri::command]
+pub fn get_reminders(db: State<Db>, service_id: i64) -> Res<Value> {
+    let c = db.0.lock().map_err(err)?;
+    Ok(Value::Array(rows_json(&c, "SELECT id, at, note, user FROM reminders WHERE service_id=?1 ORDER BY at DESC, id DESC", &[&service_id])?))
+}
+
+#[tauri::command]
+pub fn delete_reminder(db: State<Db>, ids: Vec<i64>) -> Res<Value> {
+    let c = db.0.lock().map_err(err)?;
+    for id in ids {
+        c.execute("DELETE FROM reminders WHERE id=?1", [id]).map_err(err)?;
     }
     build_state(&c)
 }
@@ -672,6 +787,43 @@ mod tests {
         assert_eq!(s[0]["norm"], 5);
         assert_eq!(s[1]["norm"], 10);
         assert_eq!(st["reports"][0]["tags"][0], "ГСМ");
+    }
+
+    #[test]
+    fn extended_due_and_reminders_survive_trash() {
+        let mut c = db();
+        sample(&c);
+        c.execute("UPDATE settings SET value='10' WHERE key='norm_days'", []).unwrap();
+        c.execute("UPDATE reports SET sent_date='2000-01-01'", []).unwrap();
+        c.execute("UPDATE services SET received_date=NULL", []).unwrap();
+        let sid: i64 = c.query_row("SELECT id FROM services WHERE report_id=1 ORDER BY position, id", [], |r| r.get(0)).unwrap();
+        let st = build_state(&c).unwrap();
+        assert_eq!(st["reports"][0]["services"][0]["overdue"], true);
+        // срок продлён далеко вперёд — не просрочено, норматив = дни до новой даты
+        set_due(&c, sid, Some("2100-01-01".into()), " согласовано ".into()).unwrap();
+        let st = build_state(&c).unwrap();
+        let s0 = &st["reports"][0]["services"][0];
+        assert_eq!(s0["overdue"], false);
+        assert_eq!(s0["due_reason"], "согласовано");
+        assert_eq!(s0["base_norm"], 10);
+        assert!(set_due(&c, sid, Some("01.01.2100".into()), String::new()).is_err());
+        add_reminders(&c, &[sid, sid], "звонил").unwrap();
+        let st = build_state(&c).unwrap();
+        assert_eq!(st["reports"][0]["services"][0]["reminders"], 2);
+        assert_eq!(history_list(&c, Some(1), 1).unwrap()[0]["action"], "remind");
+        // корзина хранит и продление, и напоминания
+        trash_report(&c, 1).unwrap();
+        assert_eq!(c.query_row("SELECT COUNT(*) FROM reminders", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+        let tid = trash_list(&c).unwrap()[0]["id"].as_i64().unwrap();
+        restore(&mut c, tid).unwrap();
+        let st = build_state(&c).unwrap();
+        let s0 = &st["reports"][0]["services"][0];
+        assert_eq!((s0["reminders"].as_i64(), s0["due_date"].as_str()), (Some(2), Some("2100-01-01")));
+        // сброс продления — снова по нормативу
+        set_due(&c, sid, None, "x".into()).unwrap();
+        let st = build_state(&c).unwrap();
+        assert_eq!(st["reports"][0]["services"][0]["overdue"], true);
+        assert_eq!(st["reports"][0]["services"][0]["due_reason"], "");
     }
 
     #[test]

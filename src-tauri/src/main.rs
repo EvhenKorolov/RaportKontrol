@@ -270,10 +270,11 @@ fn build_state(c: &Connection) -> Res<Value> {
 
     let mut services_by_report: HashMap<i64, Vec<Value>> = HashMap::new();
     let dir_norms = extra::dir_norms(c);
+    let reminders = extra::reminder_stats(c);
     {
         let mut st = c
             .prepare(
-                "SELECT s.id, s.report_id, s.name, s.received_date, s.note, r.sent_date
+                "SELECT s.id, s.report_id, s.name, s.received_date, s.note, r.sent_date, s.due_date, s.due_reason
                  FROM services s JOIN reports r ON r.id = s.report_id
                  ORDER BY s.position, s.id",
             )
@@ -287,11 +288,13 @@ fn build_state(c: &Connection) -> Res<Value> {
                     r.get::<_, Option<String>>(3)?,
                     r.get::<_, String>(4)?,
                     r.get::<_, String>(5)?,
+                    r.get::<_, Option<String>>(6)?,
+                    r.get::<_, String>(7)?,
                 ))
             })
             .map_err(err)?;
         for row in rows {
-            let (id, report_id, name, received, note, sent) = row.map_err(err)?;
+            let (id, report_id, name, received, note, sent, due_date, due_reason) = row.map_err(err)?;
             let files = files_by_service.remove(&id).unwrap_or_default();
             let days = days_between(Some(&sent), received.as_deref());
             let open_days = if received.is_none() {
@@ -301,8 +304,14 @@ fn build_state(c: &Connection) -> Res<Value> {
             };
             let elapsed = days.or(open_days);
             // свой норматив службы из справочника, иначе общий
-            let svc_norm = dir_norms.get(&extra::svc_key(&name)).copied().unwrap_or(norm);
-            let overdue = svc_norm > 0 && elapsed.map_or(false, |d| d > svc_norm);
+            let base_norm = dir_norms.get(&extra::svc_key(&name)).copied().unwrap_or(norm);
+            // продлённый срок: норматив считается до назначенной даты
+            let svc_norm = match days_between(Some(&sent), due_date.as_deref()) {
+                Some(d) => d.max(0),
+                None => base_norm,
+            };
+            let (rem_n, rem_last) = reminders.get(&id).cloned().unwrap_or((0, String::new()));
+            let overdue = (svc_norm > 0 || due_date.is_some()) && elapsed.map_or(false, |d| d > svc_norm);
             let done = !files.is_empty();
             services_by_report.entry(report_id).or_default().push(json!({
                 "id": id,
@@ -315,6 +324,11 @@ fn build_state(c: &Connection) -> Res<Value> {
                 "overdue": overdue,
                 "done": done,
                 "norm": svc_norm,
+                "base_norm": base_norm,
+                "due_date": due_date,
+                "due_reason": due_reason,
+                "reminders": rem_n,
+                "last_reminder": if rem_last.is_empty() { Value::Null } else { json!(rem_last) },
             }));
         }
     }
@@ -1904,6 +1918,10 @@ fn main() {
             extra::import_excel_read,
             extra::import_reports,
             extra::save_doc,
+            extra::set_service_due,
+            extra::log_reminders,
+            extra::get_reminders,
+            extra::delete_reminder,
         ])
         .run(tauri::generate_context!())
         .expect("не удалось запустить приложение");

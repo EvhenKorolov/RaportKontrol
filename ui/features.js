@@ -44,7 +44,7 @@ Object.assign(I18N.ru, {
   trashPurgeAsk: n => `Удалить навсегда «${n}»? Восстановить будет нельзя.`, trashClearAsk: n => `Удалить навсегда все записи корзины (${n})? Восстановить будет нельзя.`,
   trashLeft: n => `удалится через ${n} ${pluralRu(n, 'день', 'дня', 'дней')}`, trashReport: 'Рапорт', trashFile: 'Файл',
   setHistory: 'Журнал изменений', histFilter: 'Фильтр по журналу…', histEmpty: 'Записей пока нет', histCard: 'История изменений',
-  hist: { create: 'создан', edit: 'изменён', delete: 'удалён в корзину', restore: 'восстановлен из корзины', restore_file: 'файл восстановлен', received: 'дата получения',
+  hist: { extend: 'срок службы', remind: 'напоминание', create: 'создан', edit: 'изменён', delete: 'удалён в корзину', restore: 'восстановлен из корзины', restore_file: 'файл восстановлен', received: 'дата получения',
     order_date: 'дата приказа', attach: 'прикреплён файл', unlink: 'файл откреплён', pack: 'собран пакет', unpack: 'пакет отменён', move_date: 'перенесена дата отправки', import: 'импорт из Excel' },
   docPrint: 'Печать / сохранить в PDF', docWord: 'Сохранить для Word (.doc)', docInventory: 'Опись пакета', docSaved: p => `Сохранено: ${p}`,
   invTitle: 'ОПИСЬ ДОКУМЕНТОВ ПАКЕТА', invNo: '№', invDoc: 'Документ', invFile: 'Файл', invDate: 'Дата', invReportDoc: 'Рапорт', invSheet: s => `Ведомость — ${s}`, invOrder: 'Приказ',
@@ -59,7 +59,15 @@ Object.assign(I18N.ru, {
   impNeedDate: 'Укажите столбец с датой отправки', impMore: n => `…и ещё ${n}`,
   keysTitle: 'Горячие клавиши', keysBtn: 'Горячие клавиши (F1)',
   keys: [['← →', 'предыдущий / следующий месяц (неделя)'], ['T', 'сегодня'], ['W', 'месяц / неделя'], ['N', 'новый рапорт'], ['1–6', 'Главная, Календарь, Календарь рапортов, Рапорты, Отчёты, Настройки'],
-    ['Ctrl+F', 'поиск'], ['Esc', 'закрыть окно / очистить поиск'], ['? F1', 'эта подсказка']],
+    ['Ctrl+K', 'быстрые команды: разделы, рапорты, темы, напоминания'], ['Ctrl+F', 'поиск'], ['Esc', 'закрыть окно / очистить поиск'], ['? F1', 'эта подсказка']],
+  remindLogged: 'отмечено в журнале напоминаний', remindN: n => `напомнено ${n}×`, remindLast: d => `посл. ${d}`,
+  remHist: 'Напоминания', remAdd: 'Отметить', remNotePh: 'как и кому: звонок, письмо, ФИО…', remNone: 'Напоминаний ещё не было',
+  remTip: 'Журнал напоминаний этой службе', remDel: 'Удалить запись',
+  dueExtend: 'Продлить срок', dueTo: d => `срок продлён до ${d}`, dueNormal: d => `срок до ${d}`, dueReset: 'по нормативу',
+  dueReasonPh: 'причина (необязательно)', dueSave: 'Сохранить', dueSaved: 'Срок изменён', dueExtTip: 'Срок продлён',
+  cmdPh: 'Команда, раздел, рапорт или служба…', cmdNone: 'Ничего не найдено', cmdGo: 'Перейти', cmdAct: 'Действие', cmdRep: 'Рапорт',
+  cmdTheme: 'Тема', cmdRemind: n => `Напоминание службе ${n}`, cmdToday: 'Календарь: сегодня', cmdWeek: 'Календарь: месяц / неделя',
+  cmdPrintWeek: 'Печать сводки за неделю', cmdHint: '↑↓ выбрать · Enter выполнить · Esc закрыть',
   sdOcr: 'скан', svcNormOwn: n => `свой норматив ${n} дн.`, contactTip: 'Кому звонить',
 });
 Object.assign(I18N.uk, {
@@ -100,7 +108,7 @@ Object.assign(I18N.uk, {
   trashPurgeAsk: n => `Видалити назавжди «${n}»? Відновити буде неможливо.`, trashClearAsk: n => `Видалити назавжди всі записи кошика (${n})? Відновити буде неможливо.`,
   trashLeft: n => `видалиться через ${n} ${pluralRu(n, 'день', 'дні', 'днів')}`, trashReport: 'Рапорт', trashFile: 'Файл',
   setHistory: 'Журнал змін', histFilter: 'Фільтр за журналом…', histEmpty: 'Записів поки немає', histCard: 'Історія змін',
-  hist: { create: 'створено', edit: 'змінено', delete: 'видалено в кошик', restore: 'відновлено з кошика', restore_file: 'файл відновлено', received: 'дата отримання',
+  hist: { extend: 'строк служби', remind: 'нагадування', create: 'створено', edit: 'змінено', delete: 'видалено в кошик', restore: 'відновлено з кошика', restore_file: 'файл відновлено', received: 'дата отримання',
     order_date: 'дата наказу', attach: 'прикріплено файл', unlink: 'файл відкріплено', pack: 'зібрано пакет', unpack: 'пакет скасовано', move_date: 'перенесено дату відправлення', import: 'імпорт з Excel' },
   docPrint: 'Друк / зберегти в PDF', docWord: 'Зберегти для Word (.doc)', docInventory: 'Опис пакета', docSaved: p => `Збережено: ${p}`,
   invTitle: 'ОПИС ДОКУМЕНТІВ ПАКЕТА', invDoc: 'Документ', invFile: 'Файл', invDate: 'Дата', invReportDoc: 'Рапорт', invSheet: s => `Відомість — ${s}`, invOrder: 'Наказ',
@@ -115,7 +123,15 @@ Object.assign(I18N.uk, {
   impNeedDate: 'Вкажіть стовпець з датою відправлення', impMore: n => `…і ще ${n}`,
   keysTitle: 'Гарячі клавіші', keysBtn: 'Гарячі клавіші (F1)',
   keys: [['← →', 'попередній / наступний місяць (тиждень)'], ['T', 'сьогодні'], ['W', 'місяць / тиждень'], ['N', 'новий рапорт'], ['1–6', 'Головна, Календар, Календар рапортів, Рапорти, Звіти, Налаштування'],
-    ['Ctrl+F', 'пошук'], ['Esc', 'закрити вікно / очистити пошук'], ['? F1', 'ця підказка']],
+    ['Ctrl+K', 'швидкі команди: розділи, рапорти, теми, нагадування'], ['Ctrl+F', 'пошук'], ['Esc', 'закрити вікно / очистити пошук'], ['? F1', 'ця підказка']],
+  remindLogged: 'відмічено в журналі нагадувань', remindN: n => `нагадано ${n}×`, remindLast: d => `ост. ${d}`,
+  remHist: 'Нагадування', remAdd: 'Відмітити', remNotePh: 'як і кому: дзвінок, лист, ПІБ…', remNone: 'Нагадувань ще не було',
+  remTip: 'Журнал нагадувань цій службі', remDel: 'Видалити запис',
+  dueExtend: 'Продовжити строк', dueTo: d => `строк продовжено до ${d}`, dueNormal: d => `строк до ${d}`, dueReset: 'за нормативом',
+  dueReasonPh: 'причина (необовʼязково)', dueSave: 'Зберегти', dueSaved: 'Строк змінено', dueExtTip: 'Строк продовжено',
+  cmdPh: 'Команда, розділ, рапорт чи служба…', cmdNone: 'Нічого не знайдено', cmdGo: 'Перейти', cmdAct: 'Дія', cmdRep: 'Рапорт',
+  cmdTheme: 'Тема', cmdRemind: n => `Нагадування службі ${n}`, cmdToday: 'Календар: сьогодні', cmdWeek: 'Календар: місяць / тиждень',
+  cmdPrintWeek: 'Друк зведення за тиждень', cmdHint: '↑↓ вибрати · Enter виконати · Esc закрити',
   sdOcr: 'скан', svcNormOwn: n => `свій норматив ${n} дн.`, contactTip: 'Кому дзвонити',
 });
 
@@ -308,6 +324,153 @@ function pendingBy(name, reports = S.reports) {
   return out.sort((a, b) => (b.s.open_days ?? 0) - (a.s.open_days ?? 0));
 }
 
+/** Скопировать текст напоминания и записать его в журнал (с «Отменить»). */
+async function remindAndLog(items) {
+  copyText(items.length === 1 ? reminderText(items[0].r, items[0].s) : reminderForService(items));
+  const res = await call('log_reminders', items.map(x => x.s.id), '');
+  setState(res.state);
+  toast(`📋 ${t('copied')}<br>🔔 ${t('remindLogged')} <button class="toast-btn" data-unremind="${res.ids.join(',')}">${t('undo')}</button>`, 'good');
+}
+const shortDate = at => at ? ru(at.slice(0, 10)).slice(0, 5) : '';
+/** Значки у строки службы: сколько раз напоминали, продлён ли срок. */
+function svcMarks(s, rem = true) {
+  let h = '';
+  if (s.due_date) h += `<span class="mk mk-due" title="${esc(t('dueTo', ru(s.due_date)) + (s.due_reason ? ' — ' + s.due_reason : ''))}">⏱ ${ru(s.due_date).slice(0, 5)}</span>`;
+  if (rem && s.reminders) h += `<span class="mk mk-rem" title="${esc(t('remindN', s.reminders) + ', ' + t('remindLast', ru(s.last_reminder.slice(0, 10))))}">🔔 ${s.reminders}</span>`;
+  return h;
+}
+/** Итог по службе на главной: последнее напоминание по любому из её рапортов. */
+function remSummary(list) {
+  const last = list.map(x => x.s.last_reminder).filter(Boolean).sort().pop();
+  return last ? `<span class="mk mk-rem" title="${esc(t('remHist'))}">🔔 ${t('remindLast', shortDate(last))}</span>` : '';
+}
+/** Строка контроля службы в карточке рапорта: срок, продление, журнал напоминаний. */
+function svcCtlHtml(r, s) {
+  const due = dueDate(r, s);
+  const info = s.due_date ? t('dueTo', ru(s.due_date)) : due ? t('dueNormal', ru(due)) : '';
+  return `<div class="svc-ctl" data-ctl="${s.id}">
+    ${info ? `<span class="due-info${s.due_date ? ' ext' : ''}">⏱ ${info}${s.due_reason ? ` — <i>${esc(s.due_reason)}</i>` : ''}</span>` : ''}
+    ${pending(s) ? `<button class="link-btn" data-due-edit="${s.id}">${t('dueExtend')}</button>` : ''}
+    ${s.due_date ? `<button class="link-btn" data-due-reset="${s.id}">↺ ${t('dueReset')}</button>` : ''}
+    <span class="grow"></span>
+    <button class="link-btn rem-open" data-rem-open="${s.id}" title="${esc(t('remTip'))}">🔔 ${s.reminders ? `${t('remindN', s.reminders)} · ${t('remindLast', shortDate(s.last_reminder))}` : t('remHist')}</button>
+    <div class="svc-pop hidden"></div></div>`;
+}
+async function openSvcPop(id, kind) {
+  const box = $(`.svc-ctl[data-ctl="${id}"] .svc-pop`, $('#detail'));
+  const x = findService(id);
+  if (!box || !x) { ui.svcPop = null; return; }
+  ui.svcPop = { id, kind };
+  if (kind === 'due') {
+    const due = x.s.due_date || dueDate(x.r, x.s) || S.today;
+    box.innerHTML = `<div class="pop-row"><input type="date" class="due-in" value="${due}" min="${x.r.sent_date}">
+      <input class="due-reason grow" placeholder="${esc(t('dueReasonPh'))}" value="${esc(x.s.due_reason || '')}">
+      <button class="btn sm primary" data-due-save="${id}">${t('dueSave')}</button></div>`;
+  } else {
+    const list = await call('get_reminders', id);
+    box.innerHTML = `<div class="rem-list">${list.length ? list.map(m => `<div class="rem-row"><span class="rem-at">${ru(m.at.slice(0, 10))} ${m.at.slice(11, 16)}</span>
+        <span class="rem-note">${esc(m.note) || '<span class="muted">—</span>'}</span><span class="muted small">${esc(m.user || '')}</span>
+        <button class="icon-btn" data-rem-del="${m.id}" title="${esc(t('remDel'))}">✕</button></div>`).join('') : `<div class="muted small">${t('remNone')}</div>`}</div>
+      <div class="pop-row"><input class="rem-note-in grow" placeholder="${esc(t('remNotePh'))}"><button class="btn sm" data-rem-add="${id}">🔔 ${t('remAdd')}</button></div>`;
+  }
+  box.classList.remove('hidden');
+  box.querySelector('input')?.focus();
+}
+async function svcCtlClick(el, d) {
+  const ctl = el.closest('.svc-ctl'), id = +(ctl?.dataset.ctl || 0);
+  if (d.dueEdit || d.remOpen) {
+    const kind = d.dueEdit ? 'due' : 'rem';
+    if (ui.svcPop && ui.svcPop.id === id && ui.svcPop.kind === kind) { ui.svcPop = null; return $('.svc-pop', ctl).classList.add('hidden'); }
+    $$('.svc-pop', $('#detail')).forEach(p => p.classList.add('hidden'));
+    return openSvcPop(id, kind);
+  }
+  if (d.dueReset) { ui.svcPop = null; setState(await call('set_service_due', +d.dueReset, null, '')); return toast(t('dueSaved'), 'good'); }
+  if (d.dueSave) {
+    const date = $('.due-in', ctl).value;
+    if (!date) return;
+    ui.svcPop = null;
+    setState(await call('set_service_due', id, date, $('.due-reason', ctl).value));
+    return toast(t('dueSaved'), 'good');
+  }
+  if (d.remAdd) { setState((await call('log_reminders', [id], $('.rem-note-in', ctl).value)).state); return; }
+  if (d.remDel) { setState(await call('delete_reminder', [+d.remDel])); return; }
+}
+
+/* ================= Быстрые команды (Ctrl+K) ================= */
+const cmd = { items: [], sel: 0 };
+function cmdItems(q) {
+  q = q.trim().toLowerCase();
+  // команды ищем по началу слова («іс» найдёт службу ІС, но не «місяць»)
+  const re = q && new RegExp('(^|[\\s:·(«/№_.-])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const has = txt => !q || re.test(txt);
+  const out = [];
+  const add = (kind, icon, label, run, hint = '') => { if (has(label + ' ' + hint)) out.push({ kind, icon, label, run, hint }); };
+  const icons = { home: '⌂', calendar: '▦', doccal: '▤', reports: '☰', analytics: '◔', settings: '⚙' };
+  for (const v of Object.keys(icons)) add('cmdGo', icons[v], t(TITLES[v]), () => go(v));
+  add('cmdAct', '＋', t('editNew'), () => $('#btnNew').click());
+  add('cmdAct', '◎', t('cmdToday'), () => { if (ui.view !== 'calendar' && ui.view !== 'doccal') go('calendar'); $('#calToday').click(); });
+  add('cmdAct', '⇄', t('cmdWeek'), () => { if (ui.view !== 'calendar' && ui.view !== 'doccal') go('calendar'); setCalRange(ui.calRange === 'week' ? 'month' : 'week'); });
+  add('cmdAct', '🖨', t('cmdPrintWeek'), () => { const d = weekDoc(thisWeek()); printDoc(d.title, d.body); });
+  add('cmdAct', '⇪', t('setImport'), () => startImport());
+  add('cmdAct', '⌨', t('keysTitle'), () => showKeys());
+  // напоминания службам, у которых есть просроченные ведомости
+  const lateBy = new Map();
+  for (const r of S.reports) for (const s of r.services) if (pending(s) && s.overdue) { const k = s.name.trim().toUpperCase(); lateBy.set(k, (lateBy.get(k) || { name: s.name.trim(), n: 0 })); lateBy.get(k).n++; }
+  for (const { name, n } of [...lateBy.values()].sort((a, b) => b.n - a.n)) add('cmdAct', '📋', t('cmdRemind', name), () => remindAndLog(pendingBy(name)), `${n} · ${t('fLate')}`);
+  for (const x of THEMES) add('cmdTheme', '◐', `${t('cmdTheme')}: ${x[LANG] || x.ru}`, () => pickTheme(x.id), t(x.dark ? 'themesDark' : 'themesLight'));
+  if (q) {
+    const reps = S.reports.filter(r => [r.number, r.title, reportName(r), ...(r.tags || [])].some(v => String(v || '').toLowerCase().includes(q))).slice(0, 8);
+    for (const r of reps) out.push({ kind: 'cmdRep', icon: '📄', label: reportName(r), hint: ru(r.sent_date), run: () => openDetail(r.id) });
+  }
+  return out.slice(0, 40);
+}
+function openPalette() {
+  let o = $('#cmdOverlay');
+  if (!o) {
+    o = document.createElement('div'); o.id = 'cmdOverlay'; o.className = 'overlay cmd-overlay hidden';
+    o.innerHTML = `<div class="sheet glass cmd-box"><input class="cmd-in" autocomplete="off"><div class="cmd-list"></div><div class="cmd-hint muted small"></div></div>`;
+    document.body.appendChild(o);
+    o.addEventListener('mousedown', e => { if (e.target === o) closePalette(); });
+    o.addEventListener('click', e => { const it = e.target.closest('[data-cmd]'); if (it) runCmd(+it.dataset.cmd); });
+    o.addEventListener('mousemove', e => { const it = e.target.closest('[data-cmd]'); if (it && +it.dataset.cmd !== cmd.sel) { cmd.sel = +it.dataset.cmd; paintCmd(); } });
+    const inp = $('.cmd-in', o);
+    inp.addEventListener('input', () => { cmd.sel = 0; renderCmd(); });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); cmd.sel = Math.min(cmd.items.length - 1, cmd.sel + 1); paintCmd(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); cmd.sel = Math.max(0, cmd.sel - 1); paintCmd(); }
+      else if (e.key === 'Enter') { e.preventDefault(); runCmd(cmd.sel); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePalette(); }
+    });
+  }
+  const inp = $('.cmd-in', o);
+  inp.placeholder = t('cmdPh'); inp.value = '';
+  $('.cmd-hint', o).textContent = t('cmdHint');
+  cmd.sel = 0; renderCmd();
+  o.classList.remove('hidden');
+  inp.focus();
+}
+function closePalette() { $('#cmdOverlay')?.classList.add('hidden'); }
+function renderCmd() {
+  const o = $('#cmdOverlay');
+  cmd.items = cmdItems($('.cmd-in', o).value);
+  let last = '';
+  $('.cmd-list', o).innerHTML = cmd.items.length ? cmd.items.map((it, i) => {
+    const head = it.kind !== last ? `<div class="cmd-group">${t(it.kind)}</div>` : '';
+    last = it.kind;
+    return `${head}<div class="cmd-item" data-cmd="${i}"><span class="cmd-ic">${it.icon}</span><span class="cmd-label">${esc(it.label)}</span><span class="cmd-sub muted small">${esc(it.hint || '')}</span></div>`;
+  }).join('') : `<div class="muted cmd-none">${t('cmdNone')}</div>`;
+  paintCmd();
+}
+function paintCmd() {
+  $$('#cmdOverlay .cmd-item').forEach(el => el.classList.toggle('sel', +el.dataset.cmd === cmd.sel));
+  $(`#cmdOverlay .cmd-item[data-cmd="${cmd.sel}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+function runCmd(i) {
+  const it = cmd.items[i]; if (!it) return;
+  closePalette();
+  it.run();
+}
+
 /* ================= Печать и Word ================= */
 const DOC_CSS = `body{font-family:"Times New Roman",serif;font-size:12pt;color:#000;margin:0}
   h1{font-size:14pt;text-align:center;margin:0 0 4pt}h2{font-size:12.5pt;margin:14pt 0 6pt}.unit{text-align:center;margin-bottom:10pt}
@@ -437,13 +600,13 @@ function renderHome() {
   const groups = [...bySvc.values()].map(list => list.sort((a, b) => (b.s.open_days ?? 0) - (a.s.open_days ?? 0))).sort((a, b) => b.length - a.length || (b[0].s.open_days ?? 0) - (a[0].s.open_days ?? 0));
   const d = parse(S.today), w = thisWeek();
   const lateHtml = groups.length ? groups.map(list => `<div class="h-svc">
-      <div class="h-svc-head"><b>${hl(list[0].s.name)}</b><span class="badge late">${list.length}</span>${contactHtml(list[0].s.name)}<span class="grow"></span>
+      <div class="h-svc-head"><b>${hl(list[0].s.name)}</b><span class="badge late">${list.length}</span>${contactHtml(list[0].s.name)}${remSummary(list)}<span class="grow"></span>
         <button class="btn sm" data-remind-svc="${esc(list[0].s.name)}" title="${esc(t('remindOne'))}">📋 ${t('remindAll')}</button></div>
       ${list.map(({ r, s }) => `<div class="h-row" data-open="${r.id}">${ordMark(r.has_order)}<span class="h-name">${dupBadge(r)}${hl(reportName(r, false))}</span>
-        <span class="muted small">${t('sentOn', ru(r.sent_date))}</span><span class="grow"></span><span class="h-late">${t('lateBy', (s.open_days ?? 0) - svcNorm(s))}</span></div>`).join('')}
+        <span class="muted small nowrap">${t('sentOn', ru(r.sent_date))}</span>${svcMarks(s, false)}<span class="grow"></span><span class="h-late">${t('lateBy', (s.open_days ?? 0) - svcNorm(s))}</span></div>`).join('')}
     </div>`).join('') : `<div class="h-ok">✓ ${t('hAllGood')}</div>`;
   const soonHtml = soon.length ? soon.sort((a, b) => a.due.localeCompare(b.due)).map(({ r, s, due }) => `<div class="h-row" data-open="${r.id}">
-      <span class="h-when">${ru(due).slice(0, 5)}</span><span class="h-name"><b>${hl(s.name)}</b> · ${hl(reportName(r))}</span><span class="grow"></span>
+      <span class="h-when">${ru(due).slice(0, 5)}</span><span class="h-name"><b>${hl(s.name)}</b> · ${hl(reportName(r))}</span>${svcMarks(s)}<span class="grow"></span>
       <span class="muted small">${t('inDays', CH.diff(S.today, due))}</span>
       <button class="icon-btn" data-remind="${s.id}" title="${esc(t('remindOne'))}">📋</button></div>`).join('') : `<div class="muted small h-empty">${t('hNothingSoon')}</div>`;
   const recentHtml = recent.length ? recent.sort((a, b) => b.s.received_date.localeCompare(a.s.received_date)).slice(0, 12).map(({ r, s }) => `<div class="h-row" data-open="${r.id}">
@@ -717,16 +880,19 @@ function enhanceDetail(r) {
   $$('.svc', det).forEach((el, i) => {
     const s = r.services[i]; if (!s) return;
     const extra = [];
-    if (s.norm != null && s.norm !== norm()) extra.push(`<span class="muted small">${t('svcNormOwn', s.norm)}</span>`);
+    const bn = s.base_norm ?? s.norm;   // свой норматив из справочника (без учёта продления)
+    if (bn != null && bn !== norm()) extra.push(`<span class="muted small">${t('svcNormOwn', bn)}</span>`);
     const c = contactHtml(s.name); if (c) extra.push(c);
     if (pending(s)) extra.push(`<button class="btn sm ghost remind-btn" data-remind="${s.id}" title="${esc(t('remindOne'))}">📋 ${t('remindAll')}</button>`);
     if (extra.length) el.querySelector('.name')?.insertAdjacentHTML('afterend', `<div class="svc-extra">${extra.join('')}</div>`);
+    if (pending(s) || s.reminders || s.due_date) el.insertAdjacentHTML('beforeend', svcCtlHtml(r, s));
   });
   // опись пакета: печать или Word
   const arch = $('.arch-wrap', det);
   if (arch) arch.insertAdjacentHTML('beforeend', `<div class="doc-row"><button class="btn sm" data-doc-inv="${r.id}">🖨 ${t('docInventory')} — ${t('docPrint').toLowerCase()} / Word</button></div>`);
   // история изменений (подгружается при раскрытии)
   det.insertAdjacentHTML('beforeend', `<details class="hist-box" ${ui.histOpen ? 'open' : ''}><summary class="section-title">🕓 ${t('histCard')}</summary><div class="hist-list" id="histList"></div></details>`);
+  if (ui.svcPop && r.services.some(s => s.id === ui.svcPop.id)) openSvcPop(ui.svcPop.id, ui.svcPop.kind);
   const hb = $('.hist-box', det);
   if (ui.histOpen) fillHistory($('#histList'), r.id);
   hb.addEventListener('toggle', () => { ui.histOpen = hb.open; if (hb.open) fillHistory($('#histList'), r.id); });
@@ -940,6 +1106,9 @@ function bindFeatures() {
   ui.sel = new Set();      // выбранные рапорты в списке
   bindCalendarDrag();
   bindHotkeys();
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); e.stopPropagation(); openPalette(); }
+  }, true);
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
   // метки в редакторе
   $('#editForm').addEventListener('input', e => { if (e.target.name === 'tags') renderTagSugg(); });
@@ -961,14 +1130,16 @@ function bindFeatures() {
   $('#view-reports').addEventListener('click', e => { const b = e.target.closest('[data-bulk]'); if (b) bulkAction(b.dataset.bulk, b); });
   // общие кнопки новых разделов (до общего обработчика app.js — тот на document)
   document.body.addEventListener('click', async e => {
-    const el = e.target.closest('[data-tag],[data-remind],[data-remind-svc],[data-doc-inv],[data-week-doc],[data-undo],[data-doc-act],[data-trash-restore],[data-trash-purge],#btnTrashClear,#btnImportExcel,#btnKeys,[data-pick-theme],#btnKeysSide');
+    const el = e.target.closest('[data-tag],[data-remind],[data-remind-svc],[data-doc-inv],[data-week-doc],[data-undo],[data-doc-act],[data-trash-restore],[data-trash-purge],[data-unremind],[data-due-edit],[data-due-reset],[data-due-save],[data-rem-open],[data-rem-add],[data-rem-del],#btnTrashClear,#btnImportExcel,#btnKeys,[data-pick-theme],#btnKeysSide');
     if (!el) return;
     const d = el.dataset;
     if (d.tag !== undefined) { e.stopPropagation(); return setTag(d.tag); }
-    if (d.remind) { e.stopPropagation(); const x = findService(+d.remind); if (x) copyText(reminderText(x.r, x.s)); return; }
-    if (d.remindSvc) { e.stopPropagation(); const list = pendingBy(d.remindSvc); if (list.length) copyText(reminderForService(list)); return; }
+    if (d.remind) { e.stopPropagation(); const x = findService(+d.remind); if (x) remindAndLog([x]); return; }
+    if (d.remindSvc) { e.stopPropagation(); const list = pendingBy(d.remindSvc); if (list.length) remindAndLog(list); return; }
     if (d.docInv) { e.stopPropagation(); const r = findReport(+d.docInv); if (r) docMenu(el, () => inventoryDoc(r)); return; }
     if (d.weekDoc !== undefined) { e.stopPropagation(); return docMenu(el, () => weekDoc(thisWeek())); }
+    if (d.unremind) { e.stopPropagation(); $('#toast').classList.remove('show'); return setState(await call('delete_reminder', d.unremind.split(',').map(Number))); }
+    if (d.dueEdit || d.dueReset || d.dueSave || d.remOpen || d.remAdd || d.remDel) { e.stopPropagation(); return svcCtlClick(el, d); }
     if (d.undo) { e.stopPropagation(); $('#toast').classList.remove('show'); return undoDelete(d.undo); }
     if (d.docAct) { e.stopPropagation(); hidePopover(); const doc = pendingDoc?.(); if (!doc) return; return d.docAct === 'print' ? printDoc(doc.title, doc.body) : saveWord(doc.title, doc.body); }
     if (d.trashRestore) { e.stopPropagation(); setState(await call('restore_trash', +d.trashRestore)); return toast(t('restored'), 'good'); }

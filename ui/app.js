@@ -1455,7 +1455,7 @@ function bind() {
     if (sInput.value) $('#searchClear').click(); else sInput.blur();
   });
   document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyF' || e.code === 'KeyK')) { e.preventDefault(); sInput.focus(); sInput.select(); }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF') { e.preventDefault(); sInput.focus(); sInput.select(); }
   });
   $('#langSwitch').onclick = e => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); };
 
@@ -1790,6 +1790,10 @@ function makeApi() {
     import_excel_read: () => inv('import_excel_read'),
     import_reports: (items, source) => inv('import_reports', { items, source }),
     save_doc: (fileName, html) => inv('save_doc', { fileName, html }),
+    set_service_due: (serviceId, date, reason) => inv('set_service_due', { serviceId, date, reason }),
+    log_reminders: (serviceIds, note) => inv('log_reminders', { serviceIds, note }),
+    get_reminders: serviceId => inv('get_reminders', { serviceId }),
+    delete_reminder: ids => inv('delete_reminder', { ids }),
   };
 }
 
