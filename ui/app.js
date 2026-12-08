@@ -4,6 +4,7 @@
 let S = { reports: [], settings: {}, service_names: [], today: iso(new Date()) };
 const ui = {
   view: 'home',
+  mlFold: new Set(JSON.parse(localStorage.getItem('mlFold') || '[]')),   // свёрнутые дни в списке месяца
   tag: null,             // фильтр по метке
   month: firstOfMonth(new Date()),
   selected: null,          // выбранный день; null — справа список рапортов за месяц
@@ -624,6 +625,11 @@ function daySelected() {
   return d.getFullYear() === ui.month.getFullYear() && d.getMonth() === ui.month.getMonth();
 }
 
+/** Свёрнутые дни в списке месяца (хранятся между запусками, только последние 300). */
+function saveMlFold() {
+  localStorage.setItem('mlFold', JSON.stringify([...ui.mlFold].slice(-300)));
+}
+
 /** Все рапорты месяца, сгруппированные по датам (дата отправки или дата рапорта — по календарю). */
 function renderMonthList() {
   const y = ui.month.getFullYear(), m = ui.month.getMonth();
@@ -634,7 +640,9 @@ function renderMonthList() {
   const byDate = new Map();
   for (const r of list) { const d = dateOf(r); if (!byDate.has(d)) byDate.set(d, []); byDate.get(d).push(r); }
   const cnt = k => list.filter(REPORT_FILTERS[k]).length;
-  let html = `<h3 class="ml-title">${t('months')[m]} ${y}</h3>
+  const allFolded = byDate.size > 0 && [...byDate.keys()].every(d => ui.mlFold.has(d));
+  let html = `<div class="ml-title-row"><h3 class="ml-title">${t('months')[m]} ${y}</h3>
+    ${byDate.size > 1 ? `<button class="ml-fold-all" data-mlfold-all="${allFolded ? 'open' : 'close'}">${t(allFolded ? 'mlUnfoldAll' : 'mlFoldAll')}</button>` : ''}</div>
     <div class="muted small">${t(docMode() ? 'monthByDoc' : 'monthBySent', list.length)}</div>
     ${list.length ? `<div class="ml-kpis">
       <span class="done"><b>${cnt('done')}</b>${t('fDone')}</span><span class="open"><b>${cnt('open')}</b>${t('fOpen')}</span>
@@ -643,9 +651,14 @@ function renderMonthList() {
   let i = 0;
   for (const [date, rs] of byDate) {
     const d = parse(date);
-    html += `<div class="ml-group" style="--i:${i++}">
-      <button class="ml-head" data-goto="${date}" title="${t('openDay')}"><b>${d.getDate()}</b><span>${t('monthsGen')[d.getMonth()]}, ${t('weekdays')[d.getDay()].toLowerCase()}</span>
-        <span class="ml-n">${t('nReports', rs.length)}</span><span class="dg-chev">›</span></button>
+    const folded = ui.mlFold.has(date);
+    html += `<div class="ml-group${folded ? ' folded' : ''}" style="--i:${i++}">
+      <div class="ml-head">
+        <button class="ml-fold" data-mlfold="${date}" aria-expanded="${!folded}" title="${t('mlFoldHint')}"><span class="ml-caret">▾</span><b>${d.getDate()}</b><span>${t('monthsGen')[d.getMonth()]}, ${t('weekdays')[d.getDay()].toLowerCase()}</span></button>
+        <span class="ml-dots">${rs.map(r => `<i class="${LEVEL_CLASS[reportLevel(r)] || 'open'}"></i>`).join('')}</span>
+        <span class="ml-n">${t('nReports', rs.length)}</span>
+        <button class="ml-go dg-chev" data-goto="${date}" title="${t('openDay')}">›</button></div>
+      <div class="ml-body"><div class="ml-inner">
       ${rs.map(r => {
         const total = r.services.length, pct = total ? Math.round(r.done_count / total * 100) : 0, lvl = reportLevel(r);
         return `<div class="ml-row ${LEVEL_CLASS[lvl] || ''}" data-mday="${date}" data-mrep="${r.id}">
@@ -653,7 +666,7 @@ function renderMonthList() {
           <div class="ml-sub">${docMode() ? `<button class="ddate-t sent" data-jump="sent:${r.sent_date}" title="${t('jumpSent')}">↗ ${ru(r.sent_date)}</button>` : docDate(r) ? docJump(r) : ''}
             <span class="muted">${r.done_count}/${total}</span>${r.overdue && !r.complete ? `<span class="ml-late">⚠ ${t('fLate')}</span>` : ''}</div>
           <div class="mini-progress"><i style="width:${pct}%"></i></div></div>`;
-      }).join('')}</div>`;
+      }).join('')}</div></div></div>`;
   }
   return html;
 }
@@ -1551,6 +1564,22 @@ function bind() {
     if (yh) { const y = yh.dataset.year; ui.yearsClosed.has(y) ? ui.yearsClosed.delete(y) : ui.yearsClosed.add(y); yh.parentElement.classList.toggle('open'); return; }
     const ml = e.target.closest('[data-month-list]');
     if (ml) { ui.selected = null; ui.animate = true; renderCalendar(); ui.animate = false; return; }
+    const fold = e.target.closest('[data-mlfold]');
+    if (fold) {   // свернуть/развернуть день без перерисовки панели
+      const d = fold.dataset.mlfold, on = !ui.mlFold.has(d);
+      on ? ui.mlFold.add(d) : ui.mlFold.delete(d);
+      saveMlFold();
+      fold.closest('.ml-group').classList.toggle('folded', on);
+      fold.setAttribute('aria-expanded', String(!on));
+      return;
+    }
+    const foldAll = e.target.closest('[data-mlfold-all]');
+    if (foldAll) {
+      const days = [...$('#dayPanel').querySelectorAll('[data-mlfold]')].map(b => b.dataset.mlfold);
+      days.forEach(d => foldAll.dataset.mlfoldAll === 'close' ? ui.mlFold.add(d) : ui.mlFold.delete(d));
+      saveMlFold();
+      return renderDayPanel();
+    }
     const mr = e.target.closest('[data-mrep]');
     if (mr && !e.target.closest('[data-jump],[data-files]')) return openDash(mr.dataset.mday, +mr.dataset.mrep);
     const gt = e.target.closest('[data-goto]');
