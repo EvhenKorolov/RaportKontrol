@@ -1298,7 +1298,7 @@ fn import_bundle(window: WebviewWindow, db: State<Db>) -> Res<Option<Value>> {
         }
         Err(_) => return Err("manifest.json не найден — это не архив переноса".into()),
     };
-    let needs_dir = archive.file_names().any(|n| n.starts_with("files/") || n.starts_with("archive/"));
+    let needs_dir = archive.file_names().flatten().any(|n| n.starts_with("files/") || n.starts_with("archive/"));
     let dest = if needs_dir {
         match rfd::FileDialog::new().set_title(&t_dir).set_parent(&window).pick_folder() {
             Some(d) => d,

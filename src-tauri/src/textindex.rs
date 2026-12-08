@@ -68,7 +68,7 @@ fn normalize_ws(s: &str) -> String {
 fn office_xml(path: &Path, ext: &str) -> Option<String> {
     let f = std::fs::File::open(path).ok()?;
     let mut zip = zip::ZipArchive::new(f).ok()?;
-    let mut names: Vec<String> = (0..zip.len()).filter_map(|i| zip.by_index(i).ok().map(|e| e.name().to_string())).collect();
+    let mut names: Vec<String> = (0..zip.len()).filter_map(|i| zip.by_index(i).ok().and_then(|e| e.name().ok().map(|n| n.to_string()))).collect();
     names.sort();
     let wanted = |n: &str| -> bool {
         match ext {

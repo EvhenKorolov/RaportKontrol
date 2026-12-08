@@ -827,6 +827,30 @@ mod tests {
     }
 
     #[test]
+    fn excel_written_by_xlsxwriter_is_read_back() {
+        // обе библиотеки Excel (запись и чтение) работают поверх zip — проверяем круг целиком
+        let path = std::env::temp_dir().join(format!("raporty-xlsx-{}.xlsx", std::process::id()));
+        let mut wb = rust_xlsxwriter::Workbook::new();
+        let ws = wb.add_worksheet();
+        ws.set_name("Журнал").unwrap();
+        ws.write_string(0, 0, "№ рапорту").unwrap();
+        ws.write_string(0, 1, "Дата").unwrap();
+        ws.write_string(1, 0, "112").unwrap();
+        let date = rust_xlsxwriter::ExcelDateTime::from_ymd(2025, 3, 2).unwrap();
+        ws.write_datetime_with_format(1, 1, &date, &rust_xlsxwriter::Format::new().set_num_format("dd.mm.yyyy")).unwrap();
+        ws.write_number(2, 0, 113.0).unwrap();
+        wb.save(&path).unwrap();
+        let t = read_table(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        let sh = &t["sheets"][0];
+        assert_eq!(sh["name"], "Журнал");
+        assert_eq!(sh["rows"][0][0], "№ рапорту");
+        assert_eq!(sh["rows"][1][0], "112");
+        assert_eq!(sh["rows"][1][1], "2025-03-02");
+        assert_eq!(sh["rows"][2][0], "113");
+    }
+
+    #[test]
     fn import_creates_reports_with_services() {
         let mut c = db();
         let items: Vec<ImportItem> = serde_json::from_value(json!([
