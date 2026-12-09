@@ -1035,3 +1035,9 @@ body.light .side-foot.floating { border-color: rgba(255,255,255,.95); background
 body .side-foot.floating .lang-switch { border-radius: 999px; }
 body .side-foot.floating .lang-switch button { border-radius: 999px; }
 body .side-foot.floating > button { border-radius: 999px; }
+
+/* уровни эскалации просрочки на главной */
+.esc { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.esc-1 { color: var(--warn); background: rgba(var(--warn-rgb), .14); border: 1px solid rgba(var(--warn-rgb), .35); }
+.esc-2 { color: var(--p75); background: rgba(var(--p75-rgb), .14); border: 1px solid rgba(var(--p75-rgb), .4); }
+.esc-3 { color: #fff; background: var(--late); border: 1px solid var(--late); }

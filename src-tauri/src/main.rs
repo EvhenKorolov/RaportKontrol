@@ -166,6 +166,24 @@ fn now() -> String {
     Local::now().format("%Y-%m-%dT%H:%M:%S").to_string()
 }
 
+/// Сколько календарных дней занимают `n` рабочих дней, начиная со дня после `sent` (суббота и воскресенье — выходные).
+fn workdays_span(sent: &str, n: i64) -> i64 {
+    use chrono::Datelike;
+    let Ok(mut d) = NaiveDate::parse_from_str(sent, "%Y-%m-%d") else { return n };
+    if n <= 0 {
+        return n;
+    }
+    let (mut left, mut span) = (n, 0);
+    while left > 0 {
+        d = d.succ_opt().unwrap_or(d);
+        span += 1;
+        if d.weekday().number_from_monday() <= 5 {
+            left -= 1;
+        }
+    }
+    span
+}
+
 fn days_between(a: Option<&str>, b: Option<&str>) -> Option<i64> {
     let a = NaiveDate::parse_from_str(a?, "%Y-%m-%d").ok()?;
     let b = NaiveDate::parse_from_str(b?, "%Y-%m-%d").ok()?;
@@ -210,6 +228,7 @@ fn dup_index(c: &Connection, report_id: i64, number: &str) -> (i64, i64) {
 fn build_state(c: &Connection) -> Res<Value> {
     let mut settings = Map::new();
     let mut norm: i64 = 0;
+    let mut workdays = false;
     {
         let mut st = c.prepare("SELECT key, value FROM settings").map_err(err)?;
         let rows = st
@@ -219,6 +238,9 @@ fn build_state(c: &Connection) -> Res<Value> {
             let (k, v) = row.map_err(err)?;
             if k == "norm_days" {
                 norm = v.trim().parse().unwrap_or(0);
+            }
+            if k == "workdays" {
+                workdays = v == "1";
             }
             settings.insert(k, Value::String(v));
         }
@@ -308,6 +330,8 @@ fn build_state(c: &Connection) -> Res<Value> {
             // продлённый срок: норматив считается до назначенной даты
             let svc_norm = match days_between(Some(&sent), due_date.as_deref()) {
                 Some(d) => d.max(0),
+                // срок в рабочих днях: переводим в календарные от даты отправления (сб и вс не считаются)
+                None if workdays => workdays_span(&sent, base_norm),
                 None => base_norm,
             };
             let (rem_n, rem_last) = reminders.get(&id).cloned().unwrap_or((0, String::new()));
@@ -885,6 +909,51 @@ fn same_content(a: &Path, b: &Path) -> bool {
     }
 }
 
+/// Дата из названия рапорта: «Рапорт_СПИСАННЯ_22.08.2025» → «22.08.25». Ищется вида д.м.гг или д.м.гггг
+/// (разделитель — точка, подчёркивание, дефис или косая черта).
+fn date_in_name(s: &str) -> Option<String> {
+    let ch: Vec<char> = s.chars().collect();
+    let digits = |i: usize| -> (String, usize) {
+        let mut j = i;
+        while j < ch.len() && ch[j].is_ascii_digit() { j += 1; }
+        (ch[i..j].iter().collect(), j)
+    };
+    let sep = |c: char| matches!(c, '.' | '_' | '-' | '/');
+    let mut i = 0;
+    while i < ch.len() {
+        if ch[i].is_ascii_digit() && (i == 0 || !ch[i - 1].is_ascii_digit()) {
+            let (d, j) = digits(i);
+            if (1..=2).contains(&d.len()) && j + 1 < ch.len() && sep(ch[j]) && ch[j + 1].is_ascii_digit() {
+                let (m, k) = digits(j + 1);
+                if (1..=2).contains(&m.len()) && k + 1 < ch.len() && sep(ch[k]) && ch[k + 1].is_ascii_digit() {
+                    let (y, _) = digits(k + 1);
+                    let (dn, mn): (u32, u32) = (d.parse().unwrap_or(0), m.parse().unwrap_or(0));
+                    if (1..=31).contains(&dn) && (1..=12).contains(&mn) && (y.len() == 2 || y.len() == 4) {
+                        return Some(format!("{dn:02}.{mn:02}.{}", &y[y.len() - 2..]));
+                    }
+                }
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
+/// Имя папки пакета: «22.08.25 (ЗББ, РЕЧОВА, МЕДИЧНА)». Дата — из названия рапорта (номер, затем тема),
+/// иначе дата отправления. Длинный список служб укорачивается, чтобы путь не вышел за пределы Windows.
+fn pack_folder_name(number: &str, title: &str, sent: &str, services: &[String]) -> String {
+    let date = date_in_name(number)
+        .or_else(|| date_in_name(title))
+        .unwrap_or_else(|| NaiveDate::parse_from_str(sent, "%Y-%m-%d").map(|d| d.format("%d.%m.%y").to_string()).unwrap_or_else(|_| sent.to_string()));
+    let mut list = services.join(", ");
+    if list.chars().count() > 120 {
+        list = list.chars().take(118).collect::<String>().trim_end_matches([',', ' ']).to_string() + "…";
+    }
+    clean_name(&if list.is_empty() { date } else { format!("{date} ({list})") })
+}
+
 fn fmt_date(iso: &str) -> String {
     NaiveDate::parse_from_str(iso, "%Y-%m-%d")
         .map(|d| d.format("%d.%m.%Y").to_string())
@@ -909,15 +978,16 @@ fn pack_report(db: State<Db>, report_id: i64) -> Res<Value> {
         })
         .map_err(err)?;
 
-    // Папка: «2026-12-07 Рапорт № 17.05» — по дате, чтобы в Проводнике шли по порядку.
+    // Папка: «22.08.25 (ЗББ, РЕЧОВА, МЕДИЧНА)» — дата из названия рапорта и его службы.
     let target = match archive.filter(|a| Path::new(a).is_dir()) {
         Some(a) => PathBuf::from(a),
         None => {
-            let label = if number.trim().is_empty() { format!("#{report_id}") } else { format!("№ {}", number.trim()) };
-            // у рапортов с одинаковым номером — свой порядковый номер в имени папки
-            let (idx, _) = dup_index(&c, report_id, &number);
-            let label = if idx > 1 { format!("{label} ({idx})") } else { label };
-            let base = clean_name(&format!("{sent} Рапорт {label}"));
+            let services: Vec<String> = {
+                let mut st = c.prepare("SELECT name FROM services WHERE report_id=?1 ORDER BY id").map_err(err)?;
+                let rows = st.query_map([report_id], |r| r.get::<_, String>(0)).map_err(err)?;
+                rows.filter_map(Result::ok).map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect()
+            };
+            let base = pack_folder_name(&number, &title, &sent, &services);
             let mut dir = Path::new(&root).join(&base);
             let mut i = 2;
             while dir.exists() {
@@ -1960,6 +2030,26 @@ mod tests {
         }
         extra::migrate(&c).unwrap();
         c
+    }
+
+    #[test]
+    fn workdays_skip_weekends() {
+        // пятница 2026-12-04 + 1 рабочий день = понедельник, то есть 3 календарных
+        assert_eq!(workdays_span("2026-12-04", 1), 3);
+        // понедельник + 5 рабочих = следующий понедельник
+        assert_eq!(workdays_span("2026-12-07", 5), 7);
+        assert_eq!(workdays_span("2026-12-07", 10), 14);
+        assert_eq!(workdays_span("2026-12-07", 0), 0);
+    }
+
+    #[test]
+    fn pack_folder_named_by_report_date_and_services() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(pack_folder_name("22.08.25", "", "2026-12-01", &s(&["ЗББ", "РЕЧОВА", "МЕДИЧНА"])), "22.08.25 (ЗББ, РЕЧОВА, МЕДИЧНА)");
+        assert_eq!(pack_folder_name("Рапорт_СПИСАННЯ_22.08.2024_1_АЕМР", "", "2026-12-01", &s(&["ІС"])), "22.08.24 (ІС)");
+        assert_eq!(pack_folder_name("5", "списання 3.7.2025", "2026-12-01", &s(&[])), "03.07.25");
+        assert_eq!(pack_folder_name("17", "", "2026-12-07", &s(&["РХБЗ"])), "07.12.26 (РХБЗ)");
+        assert_eq!(pack_folder_name("№ 18/10/2025", "", "2026-12-07", &s(&["А/Б"])), "18.10.25 (А-Б)");
     }
 
     #[test]

@@ -1312,6 +1312,7 @@ function renderSettings() {
       <label class="field">${t('setUnit')}<input id="setUnit" value="${esc(st.unit_name || '')}"></label>
       <label class="field">${t('setNorm')}<input type="number" min="0" id="setNorm" value="${esc(st.norm_days ?? 10)}">
         <small>${t('setNormHint')}</small></label>
+      <label class="check" style="margin-bottom:14px"><input type="checkbox" id="setWorkdays" ${st.workdays === '1' ? 'checked' : ''}><span class="switch"></span>${t('setWorkdays')}</label>
       <button class="btn primary" id="btnSaveSettings">${t('save')}</button>
     </div>
     <div class="glass panel" style="--i:1">
@@ -1536,6 +1537,7 @@ function bind() {
   $('#settingsBody').addEventListener('change', async e => {
     if (e.target.name === 'amode') setState(await call('save_settings', { archive_mode: e.target.value }));
     if (e.target.id === 'setAuto') setState(await call('save_settings', { auto_pack: e.target.checked ? '1' : '0' }));
+    if (e.target.id === 'setWorkdays') { setState(await call('save_settings', { workdays: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
     if (e.target.id === 'setRemind') { setState(await call('save_settings', { remind_days: Math.max(0, +e.target.value || 0) })); return toast(t('settingsSaved'), 'good'); }
     if (e.target.id === 'setTray') { setState(await call('save_settings', { tray: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
     if (e.target.id === 'setAutostart') {

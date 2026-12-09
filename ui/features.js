@@ -29,7 +29,7 @@ Object.assign(I18N.ru, {
   bulkPack: 'Собрать пакеты', bulkExcel: 'В Excel', bulkPrint: 'Печать / Word', bulkRemind: 'Напоминания', bulkDel: 'В корзину',
   bulkDelAsk: n => `Переместить в корзину ${n} ${pluralRu(n, 'рапорт', 'рапорта', 'рапортов')}? Их можно восстановить в течение 30 дней.`, bulkPacked: n => `Пакетов собрано: ${n}`,
   bulkNoPending: 'У выбранных рапортов нет ожидаемых ведомостей',
-  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', dpToggle: 'Панель дня и месяца', hCharts: 'Графики', foldAll: 'Свернуть всё', unfoldAll: 'Развернуть всё', foldHint: 'Свернуть / развернуть', dockHide: 'Свернуть панель', dockShow: 'Развернуть панель', nCols: n => n + ' колонки', bdOpen: 'В работе', bdLate: 'Просрочены', bdNoOrd: 'Выполнены, ждут приказ', bdClosed: 'Закрыты', bdEmpty: 'Пусто', dockToday: 'создано сегодня', cmdNew: 'Создать', cmdQuick: 'Новый рапорт', cmdQuickHint: 'дата и службы распознаются', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
+  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', dpToggle: 'Панель дня и месяца', hCharts: 'Графики', foldAll: 'Свернуть всё', unfoldAll: 'Развернуть всё', foldHint: 'Свернуть / развернуть', dockHide: 'Свернуть панель', dockShow: 'Развернуть панель', nCols: n => n + ' колонки', bdOpen: 'В работе', bdLate: 'Просрочены', bdNoOrd: 'Выполнены, ждут приказ', bdClosed: 'Закрыты', bdEmpty: 'Пусто', dockToday: 'создано сегодня', cmdNew: 'Создать', cmdQuick: 'Новый рапорт', cmdQuickHint: 'дата и службы распознаются', setWorkdays: 'Считать срок в рабочих днях (суббота и воскресенье не входят)', escT1: 'Напомнить', escT2: 'Повторно', escT3: 'Доложить командиру', escHint: 'Уровень по дням просрочки: до 6 — напомнить, 7–13 — повторное напоминание, 14 и больше — доложить командиру', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
   movedToTrash: 'Перемещено в корзину', undo: 'Отменить', restored: 'Восстановлено',
   setLook: 'Оформление и поиск', setTheme: 'Тема', themesDark: 'Тёмные', themesLight: 'Светлые', themeAuto: 'Как в Windows',
   themeAutoHint: 'Тёмная или светлая — по режиму Windows. Выберите по одной теме в каждом ряду.',
@@ -111,7 +111,7 @@ Object.assign(I18N.uk, {
   bulkPack: 'Зібрати пакети', bulkExcel: 'В Excel', bulkPrint: 'Друк / Word', bulkRemind: 'Нагадування', bulkDel: 'У кошик',
   bulkDelAsk: n => `Перемістити в кошик ${n} ${pluralRu(n, 'рапорт', 'рапорти', 'рапортів')}? Їх можна відновити протягом 30 днів.`, bulkPacked: n => `Пакетів зібрано: ${n}`,
   bulkNoPending: 'У вибраних рапортах немає очікуваних відомостей',
-  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', dpToggle: 'Панель дня і місяця', hCharts: 'Графіки', foldAll: 'Згорнути все', unfoldAll: 'Розгорнути все', foldHint: 'Згорнути / розгорнути', dockHide: 'Згорнути панель', dockShow: 'Розгорнути панель', nCols: n => n + ' колонки', bdOpen: 'В роботі', bdLate: 'Прострочені', bdNoOrd: 'Виконані, чекають наказ', bdClosed: 'Закриті', bdEmpty: 'Порожньо', dockToday: 'створено сьогодні', cmdNew: 'Створити', cmdQuick: 'Новий рапорт', cmdQuickHint: 'дата і служби розпізнаються', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
+  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', dpToggle: 'Панель дня і місяця', hCharts: 'Графіки', foldAll: 'Згорнути все', unfoldAll: 'Розгорнути все', foldHint: 'Згорнути / розгорнути', dockHide: 'Згорнути панель', dockShow: 'Розгорнути панель', nCols: n => n + ' колонки', bdOpen: 'В роботі', bdLate: 'Прострочені', bdNoOrd: 'Виконані, чекають наказ', bdClosed: 'Закриті', bdEmpty: 'Порожньо', dockToday: 'створено сьогодні', cmdNew: 'Створити', cmdQuick: 'Новий рапорт', cmdQuickHint: 'дата і служби розпізнаються', setWorkdays: 'Рахувати строк у робочих днях (субота й неділя не входять)', escT1: 'Нагадати', escT2: 'Повторно', escT3: 'Доповісти командиру', escHint: 'Рівень за днями прострочення: до 6 — нагадати, 7–13 — повторне нагадування, 14 і більше — доповісти командиру', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
   movedToTrash: 'Переміщено в кошик', undo: 'Скасувати', restored: 'Відновлено',
   setLook: 'Оформлення і пошук', setTheme: 'Тема', themesDark: 'Темні', themesLight: 'Світлі', themeAuto: 'Як у Windows',
   themeAutoHint: 'Темна чи світла — за режимом Windows. Оберіть по одній темі в кожному ряду.',
@@ -902,7 +902,7 @@ function renderHome() {
   const groups = [...bySvc.values()].map(list => list.sort((a, b) => (b.s.open_days ?? 0) - (a.s.open_days ?? 0))).sort((a, b) => b.length - a.length || (b[0].s.open_days ?? 0) - (a[0].s.open_days ?? 0));
   const d = parse(S.today), w = thisWeek();
   const lateHtml = groups.length ? groups.map(list => `<div class="h-svc">
-      <div class="h-svc-head"><b>${hl(list[0].s.name)}</b><span class="badge late">${list.length}</span>${contactHtml(list[0].s.name)}${remSummary(list)}<span class="grow"></span>
+      <div class="h-svc-head"><b>${hl(list[0].s.name)}</b><span class="badge late">${list.length}</span>${escBadge(list)}${contactHtml(list[0].s.name)}${remSummary(list)}<span class="grow"></span>
         <button class="btn sm" data-remind-svc="${esc(list[0].s.name)}" title="${esc(t('remindOne'))}">📋 ${t('remindAll')}</button></div>
       ${list.map(({ r, s }) => `<div class="h-row" data-open="${r.id}">${ordMark(r.has_order)}<span class="h-name">${dupBadge(r)}${hl(reportName(r, false))}</span>
         <span class="muted small nowrap">${t('sentOn', ru(r.sent_date))}</span>${svcMarks(s, false)}<span class="grow"></span><span class="h-late">${t('lateBy', (s.open_days ?? 0) - svcNorm(s))}</span></div>`).join('')}
@@ -945,6 +945,14 @@ function renderHome() {
       </div>
     </div>`;
   if (ui.animate) countUp(box); else $$('[data-count]', box).forEach(el => { el.textContent = el.dataset.count; });
+}
+
+/* ---------- Уровень эскалации по дням просрочки (как ступени напоминаний в системах контроля исполнения) ---------- */
+function escLevel(lateDays) { return lateDays >= 14 ? 3 : lateDays >= 7 ? 2 : 1; }
+function escBadge(list) {
+  const worst = Math.max(...list.map(x => (x.s.open_days ?? 0) - svcNorm(x.s)));
+  const lv = escLevel(worst);
+  return `<span class="esc esc-${lv}" title="${esc(t('escHint'))}">${['', '①', '②', '③'][lv]} ${t('escT' + lv)}</span>`;
 }
 
 /* ---------- Сворачиваемые карточки главной (состояние помнится) ---------- */
