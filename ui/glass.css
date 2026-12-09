@@ -1053,3 +1053,8 @@ body .side-foot.floating > button { border-radius: 999px; }
 .gcal-how { margin: 4px 0 12px; }
 .gcal-how summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .gcal-how ol { margin-top: 8px; }
+
+.gcal-big { font-size: 15px; padding: 10px 20px; }
+.gcal-need { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(var(--accent-rgb), .08); border: 1px solid rgba(var(--accent-rgb), .25); }
+.gcal-need.hidden { display: none; }
+.gcal-need p { margin-top: 0; }

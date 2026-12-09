@@ -31,7 +31,7 @@ Object.assign(I18N.ru, {
   bulkNoPending: 'У выбранных рапортов нет ожидаемых ведомостей',
   fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', dpToggle: 'Панель дня и месяца', hCharts: 'Графики', foldAll: 'Свернуть всё', unfoldAll: 'Развернуть всё', foldHint: 'Свернуть / развернуть', dockHide: 'Свернуть панель', dockShow: 'Развернуть панель', nCols: n => n + ' колонки', bdOpen: 'В работе', bdLate: 'Просрочены', bdNoOrd: 'Выполнены, ждут приказ', bdClosed: 'Закрыты', bdEmpty: 'Пусто', dockToday: 'создано сегодня', cmdNew: 'Создать', cmdQuick: 'Новый рапорт', cmdQuickHint: 'дата и службы распознаются', gcalTitle: 'Google Календарь', gcalHint: 'События рапортов попадают в ваш Google Календарь: отправка рапорта, получение ведомости, сборка пакета. Когда собраны все ведомости, а приказа ещё нет, в календаре появляется напоминание «Сделать приказ» на 9:00 — оно переносится на каждый следующий день, пока приказ не прикреплён.',
     gcalSteps: ['Откройте console.cloud.google.com и создайте проект (любое название).', '«APIs & Services → Library»: найдите и включите Google Calendar API.', '«OAuth consent screen»: тип External, заполните название и свою почту; в «Audience» нажмите «Publish app» — иначе Google будет требовать вход заново раз в неделю.', '«Credentials → Create credentials → OAuth client ID», тип «Desktop app».', 'Скопируйте сюда Client ID и Client secret и нажмите «Подключить». Если Google предупредит «приложение не проверено» — «Дополнительно → Перейти»: это ваше собственное приложение.'],
-    gcalSetup: 'Как получить Client ID (один раз, ~5 минут)', gcalId: 'Client ID', gcalSecret: 'Client secret', gcalConnect: 'Подключить Google Календарь', gcalWaiting: 'Завершите вход в браузере…', gcalConnected: 'Google Календарь подключён', gcalAs: x => `Подключён: ${x}`, gcalOff: 'Отключить', gcalOffAsk: 'Отключить Google Календарь? События, уже созданные в календаре, останутся там.',
+    gcalSetup: 'Как получить Client ID (один раз, ~5 минут)', gcalOneClick: 'Нажмите кнопку — откроется браузер, войдите в Google и разрешите доступ к календарю. Больше ничего делать не нужно.', gcalNeedKey: 'Для подключения нужен ключ Google-приложения (делается один раз). Нажмите «Открыть Google Cloud» — откроются нужные страницы по порядку; в конце нажмите «Download JSON». Программа сама найдёт скачанный файл в «Загрузках» — просто нажмите «Подключить» ещё раз.', gcalConsole: 'Открыть Google Cloud', gcalKey: 'Выбрать файл ключа…', gcalManual: 'Ввести Client ID вручную', gcalId: 'Client ID', gcalSecret: 'Client secret', gcalConnect: 'Подключить Google Календарь', gcalWaiting: 'Завершите вход в браузере…', gcalConnected: 'Google Календарь подключён', gcalAs: x => `Подключён: ${x}`, gcalOff: 'Отключить', gcalOffAsk: 'Отключить Google Календарь? События, уже созданные в календаре, останутся там.',
     gcalSync: 'Синхронизировать', gcalHistory: 'Выгрузить всю историю', gcalHistoryAsk: 'Добавить в календарь события всех прежних рапортов, а не только новых?', gcalCal: 'Календарь (ID; пусто — основной)',
     gcalRep: 'Рапорт отправлен', gcalSvc: 'Ведомость получена', gcalPack: 'Пакет собран', gcalOrd: 'Напоминание «Сделать приказ»', gcalNever: 'Ещё не синхронизировался', gcalLast: x => `Синхронизация: ${x}`, gcalErr: x => `Ошибка: ${x}`,
     setWorkdays: 'Считать срок в рабочих днях (суббота и воскресенье не входят)', escT1: 'Напомнить', escT2: 'Повторно', escT3: 'Доложить командиру', escHint: 'Уровень по дням просрочки: до 6 — напомнить, 7–13 — повторное напоминание, 14 и больше — доложить командиру', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
@@ -118,7 +118,7 @@ Object.assign(I18N.uk, {
   bulkNoPending: 'У вибраних рапортах немає очікуваних відомостей',
   fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', dpToggle: 'Панель дня і місяця', hCharts: 'Графіки', foldAll: 'Згорнути все', unfoldAll: 'Розгорнути все', foldHint: 'Згорнути / розгорнути', dockHide: 'Згорнути панель', dockShow: 'Розгорнути панель', nCols: n => n + ' колонки', bdOpen: 'В роботі', bdLate: 'Прострочені', bdNoOrd: 'Виконані, чекають наказ', bdClosed: 'Закриті', bdEmpty: 'Порожньо', dockToday: 'створено сьогодні', cmdNew: 'Створити', cmdQuick: 'Новий рапорт', cmdQuickHint: 'дата і служби розпізнаються', gcalTitle: 'Google Календар', gcalHint: 'Події рапортів потрапляють у ваш Google Календар: відправлення рапорту, отримання відомості, збирання пакета. Коли зібрано всі відомості, а наказу ще немає, у календарі з’являється нагадування «Зробити наказ» на 9:00 — воно переноситься на кожен наступний день, доки наказ не прикріплено.',
     gcalSteps: ['Відкрийте console.cloud.google.com і створіть проєкт (будь-яка назва).', '«APIs & Services → Library»: знайдіть і ввімкніть Google Calendar API.', '«OAuth consent screen»: тип External, заповніть назву та свою пошту; в «Audience» натисніть «Publish app» — інакше Google вимагатиме вхід заново раз на тиждень.', '«Credentials → Create credentials → OAuth client ID», тип «Desktop app».', 'Скопіюйте сюди Client ID і Client secret та натисніть «Підключити». Якщо Google попередить «застосунок не перевірено» — «Додатково → Перейти»: це ваш власний застосунок.'],
-    gcalSetup: 'Як отримати Client ID (один раз, ~5 хвилин)', gcalId: 'Client ID', gcalSecret: 'Client secret', gcalConnect: 'Підключити Google Календар', gcalWaiting: 'Завершіть вхід у браузері…', gcalConnected: 'Google Календар підключено', gcalAs: x => `Підключено: ${x}`, gcalOff: 'Відключити', gcalOffAsk: 'Відключити Google Календар? Події, уже створені в календарі, залишаться там.',
+    gcalSetup: 'Як отримати Client ID (один раз, ~5 хвилин)', gcalOneClick: 'Натисніть кнопку — відкриється браузер, увійдіть у Google і дозвольте доступ до календаря. Більше нічого робити не потрібно.', gcalNeedKey: 'Для підключення потрібен ключ Google-застосунку (робиться один раз). Натисніть «Відкрити Google Cloud» — відкриються потрібні сторінки по черзі; наприкінці натисніть «Download JSON». Програма сама знайде завантажений файл у «Завантаженнях» — просто натисніть «Підключити» ще раз.', gcalConsole: 'Відкрити Google Cloud', gcalKey: 'Вибрати файл ключа…', gcalManual: 'Ввести Client ID вручну', gcalId: 'Client ID', gcalSecret: 'Client secret', gcalConnect: 'Підключити Google Календар', gcalWaiting: 'Завершіть вхід у браузері…', gcalConnected: 'Google Календар підключено', gcalAs: x => `Підключено: ${x}`, gcalOff: 'Відключити', gcalOffAsk: 'Відключити Google Календар? Події, уже створені в календарі, залишаться там.',
     gcalSync: 'Синхронізувати', gcalHistory: 'Вивантажити всю історію', gcalHistoryAsk: 'Додати до календаря події всіх попередніх рапортів, а не лише нових?', gcalCal: 'Календар (ID; порожньо — основний)',
     gcalRep: 'Рапорт відправлено', gcalSvc: 'Відомість отримано', gcalPack: 'Пакет зібрано', gcalOrd: 'Нагадування «Зробити наказ»', gcalNever: 'Ще не синхронізувався', gcalLast: x => `Синхронізація: ${x}`, gcalErr: x => `Помилка: ${x}`,
     setWorkdays: 'Рахувати строк у робочих днях (субота й неділя не входять)', escT1: 'Нагадати', escT2: 'Повторно', escT3: 'Доповісти командиру', escHint: 'Рівень за днями прострочення: до 6 — нагадати, 7–13 — повторне нагадування, 14 і більше — доповісти командиру', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
@@ -970,11 +970,29 @@ function gcalPanel(st) {
       <div class="gcal-sw">${sw('gcal_rep', 'gcalRep')}${sw('gcal_svc', 'gcalSvc')}${sw('gcal_pack', 'gcalPack')}${sw('gcal_ord', 'gcalOrd')}</div>
       <label class="field">${t('gcalCal')}<input data-gcal-key="gcal_calendar" value="${esc(st.gcal_calendar || '')}" placeholder="primary"></label>
       <button class="btn ghost" id="btnGcalHistory">${t('gcalHistory')}</button>`
-    : `<details class="gcal-how"><summary>${t('gcalSetup')}</summary><ol class="pin-steps small">${t('gcalSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
-      <label class="field">${t('gcalId')}<input data-gcal-key="gcal_client_id" value="${esc(st.gcal_client_id || '')}" placeholder="…apps.googleusercontent.com" spellcheck="false"></label>
-      <label class="field">${t('gcalSecret')}<input type="password" data-gcal-key="gcal_client_secret" value="${esc(st.gcal_client_secret || '')}" spellcheck="false"></label>
-      <button class="btn primary" id="btnGcalConnect">${t('gcalConnect')}</button>`}
+    : `<button class="btn primary gcal-big" id="btnGcalConnect">📅 ${t('gcalConnect')}</button>
+      ${st.gcal_builtin === '1' || (st.gcal_client_id && st.gcal_client_secret) ? `<p class="muted small">${esc(t('gcalOneClick'))}</p>` : ''}
+      <div class="gcal-need ${ui.gcalNeedKey ? '' : 'hidden'}" id="gcalNeed">
+        <p class="small">${esc(t('gcalNeedKey'))}</p>
+        <div class="transfer-btns"><button class="btn" id="btnGcalConsole">↗ ${t('gcalConsole')}</button><button class="btn ghost" id="btnGcalKey">${t('gcalKey')}</button></div>
+        <details class="gcal-how"><summary>${t('gcalSetup')}</summary><ol class="pin-steps small">${t('gcalSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+          <label class="field">${t('gcalId')}<input data-gcal-key="gcal_client_id" value="${esc(st.gcal_client_id || '')}" placeholder="…apps.googleusercontent.com" spellcheck="false"></label>
+          <label class="field">${t('gcalSecret')}<input type="password" data-gcal-key="gcal_client_secret" value="${esc(st.gcal_client_secret || '')}" spellcheck="false"></label></details>
+      </div>`}
   </div>`;
+}
+/** Одна кнопка: ключ берётся встроенный, свой или из «Загрузок»; если его нет — показываем, как получить. */
+async function gcalConnect(b) {
+  if (b) { b.disabled = true; b.textContent = t('gcalWaiting'); }
+  try {
+    ui.gcalNeedKey = false;
+    setState(await api.gcal_connect());
+    toast(t('gcalConnected'), 'good');
+  } catch (err) {
+    if (String(err).includes('NEED_KEY')) ui.gcalNeedKey = true;
+    else toast(t('error') + ': ' + esc(err), 'bad');
+    renderSettings();
+  }
 }
 function gcalStatus(text) {
   const el = $('#gcalStatus'); if (!el) return;

@@ -120,6 +120,87 @@ fn email_from_id_token(t: &str) -> Option<String> {
     serde_json::from_slice::<Value>(&raw).ok()?["email"].as_str().map(String::from)
 }
 
+/// Ключ Google-приложения: свой из настроек, иначе вшитый при сборке.
+fn client(c: &Connection) -> (String, String) {
+    let (id, secret) = (setting(c, "gcal_client_id").trim().to_string(), setting(c, "gcal_client_secret").trim().to_string());
+    if !id.is_empty() && !secret.is_empty() {
+        return (id, secret);
+    }
+    match (option_env!("GCAL_CLIENT_ID"), option_env!("GCAL_CLIENT_SECRET")) {
+        (Some(i), Some(s)) => (i.to_string(), s.to_string()),
+        _ => (id, secret),
+    }
+}
+
+pub fn builtin() -> bool {
+    option_env!("GCAL_CLIENT_ID").is_some()
+}
+
+/// Client ID и secret из JSON-файла, скачанного в Google Cloud Console.
+fn parse_key(text: &str) -> Option<(String, String)> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    let o = v.get("installed").or_else(|| v.get("web")).unwrap_or(&v);
+    Some((o["client_id"].as_str()?.to_string(), o["client_secret"].as_str()?.to_string()))
+}
+
+/// Самый свежий client_secret*.json в «Загрузках» (Google сохраняет ключ под таким именем).
+fn key_in_downloads() -> Option<(String, String)> {
+    let dir = std::path::PathBuf::from(std::env::var("USERPROFILE").ok()?).join("Downloads");
+    let mut found: Vec<(std::time::SystemTime, std::path::PathBuf)> = std::fs::read_dir(dir)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter(|e| {
+            let n = e.file_name().to_string_lossy().to_lowercase();
+            n.starts_with("client_secret") && n.ends_with(".json")
+        })
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .collect();
+    found.sort();
+    found.into_iter().rev().find_map(|(_, p)| parse_key(&std::fs::read_to_string(p).ok()?))
+}
+
+/// Есть ли ключ, чтобы подключиться одной кнопкой (свой, вшитый или найденный в «Загрузках»).
+fn ensure_key(c: &Connection) -> Res<bool> {
+    let (id, secret) = client(c);
+    if !id.is_empty() && !secret.is_empty() {
+        return Ok(true);
+    }
+    if let Some((i, s)) = key_in_downloads() {
+        set(c, "gcal_client_id", &i)?;
+        set(c, "gcal_client_secret", &s)?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+/// Выбрать скачанный JSON-файл ключа вручную.
+#[tauri::command]
+pub fn gcal_pick_key(db: tauri::State<Db>) -> Res<bool> {
+    let Some(path) = rfd::FileDialog::new().add_filter("JSON", &["json"]).pick_file() else { return Ok(false) };
+    let text = std::fs::read_to_string(path).map_err(err)?;
+    let c = db.0.lock().map_err(err)?;
+    let Some((i, s)) = parse_key(&text) else {
+        return Err(if uk(&c) { "У файлі немає client_id / client_secret" } else { "В файле нет client_id / client_secret" }.into());
+    };
+    set(&c, "gcal_client_id", &i)?;
+    set(&c, "gcal_client_secret", &s)?;
+    Ok(true)
+}
+
+/// Открыть нужные страницы Google Cloud Console по порядку (если ключа ещё нет).
+#[tauri::command]
+pub fn gcal_open_console() {
+    open_browser("https://console.cloud.google.com/projectcreate?name=RaportKontrol");
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(700));
+        open_browser("https://console.cloud.google.com/apis/library/calendar-json.googleapis.com");
+        std::thread::sleep(Duration::from_millis(700));
+        open_browser("https://console.cloud.google.com/auth/overview");
+        std::thread::sleep(Duration::from_millis(700));
+        open_browser("https://console.cloud.google.com/auth/clients/create");
+    });
+}
+
 fn open_browser(url: &str) {
     use std::os::windows::process::CommandExt;
     let _ = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).creation_flags(0x0800_0000).spawn();
@@ -130,10 +211,14 @@ fn connect_blocking(app: &tauri::AppHandle) -> Res<Value> {
     let (client_id, secret, ukr) = {
         let db = app.state::<Db>();
         let c = db.0.lock().map_err(err)?;
-        (setting(&c, "gcal_client_id").trim().to_string(), setting(&c, "gcal_client_secret").trim().to_string(), uk(&c))
+        if !ensure_key(&c)? {
+            return Err("NEED_KEY".into());
+        }
+        let (i, s) = client(&c);
+        (i, s, uk(&c))
     };
     if client_id.is_empty() || secret.is_empty() {
-        return Err(if ukr { "Спочатку вкажіть Client ID і Client secret" } else { "Сначала укажите Client ID и Client secret" }.into());
+        return Err("NEED_KEY".into());
     }
     let listener = TcpListener::bind("127.0.0.1:0").map_err(err)?;
     let port = listener.local_addr().map_err(err)?.port();
@@ -315,7 +400,8 @@ fn access_token(app: &tauri::AppHandle) -> Res<String> {
     let (id, secret, refresh) = {
         let db = app.state::<Db>();
         let c = db.0.lock().map_err(err)?;
-        (setting(&c, "gcal_client_id"), setting(&c, "gcal_client_secret"), setting(&c, "gcal_refresh"))
+        let (i, s) = client(&c);
+        (i, s, setting(&c, "gcal_refresh"))
     };
     if refresh.is_empty() {
         return Err("not connected".into());
@@ -519,6 +605,13 @@ fn sync_once(app: &tauri::AppHandle) -> Res<(usize, usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn key_file_formats() {
+        let j = r#"{"installed":{"client_id":"1-a.apps.googleusercontent.com","project_id":"p","client_secret":"GOCSPX-x"}}"#;
+        assert_eq!(parse_key(j), Some(("1-a.apps.googleusercontent.com".into(), "GOCSPX-x".into())));
+        assert_eq!(parse_key("{}"), None);
+    }
 
     #[test]
     fn url_helpers() {

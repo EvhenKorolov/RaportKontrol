@@ -1521,12 +1521,9 @@ function bind() {
       return toast(t('pinDone'), 'good');
     }
     if (b.id === 'btnTestNotify') { try { await api.notify(t('appTitle'), t('testNotifyBody')); } catch (err) { toast(t('error') + ': ' + esc(err), 'bad'); } return; }
-    if (b.id === 'btnGcalConnect') {
-      b.disabled = true; b.textContent = t('gcalWaiting');
-      try { setState(await api.gcal_connect()); toast(t('gcalConnected'), 'good'); }
-      catch (err) { toast(t('error') + ': ' + esc(err), 'bad'); renderSettings(); }
-      return;
-    }
+    if (b.id === 'btnGcalConnect') return gcalConnect(b);
+    if (b.id === 'btnGcalConsole') return api.gcal_open_console();
+    if (b.id === 'btnGcalKey') { if (await api.gcal_pick_key().catch(err => { toast(t('error') + ': ' + esc(err), 'bad'); return false; })) return gcalConnect($('#btnGcalConnect')); return; }
     if (b.id === 'btnGcalOff') {
       if (!(await ask(t('gcalOffAsk'), t('gcalOff'), true))) return;
       return setState(await api.gcal_disconnect());
@@ -1838,6 +1835,8 @@ function makeApi() {
     gcal_disconnect: () => inv('gcal_disconnect'),
     gcal_sync: () => inv('gcal_sync'),
     gcal_all_history: () => inv('gcal_all_history'),
+    gcal_pick_key: () => inv('gcal_pick_key'),
+    gcal_open_console: () => inv('gcal_open_console'),
   };
 }
 

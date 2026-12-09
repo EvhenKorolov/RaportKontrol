@@ -251,6 +251,7 @@ fn build_state(c: &Connection) -> Res<Value> {
             settings.insert(k, Value::String(v));
         }
     }
+    settings.insert("gcal_builtin".into(), Value::String(if gcal::builtin() { "1" } else { "0" }.into()));
     let today = today();
 
     let mut files_by_report: HashMap<i64, Vec<Value>> = HashMap::new();
@@ -2034,6 +2035,8 @@ fn main() {
             gcal::gcal_disconnect,
             gcal::gcal_sync,
             gcal::gcal_all_history,
+            gcal::gcal_pick_key,
+            gcal::gcal_open_console,
         ])
         .run(tauri::generate_context!())
         .expect("не удалось запустить приложение");
