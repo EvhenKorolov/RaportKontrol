@@ -1,6 +1,6 @@
 [package]
 name = "raporty"
-version = "1.5.0"
+version = "1.6.0"
 description = "Учёт рапортов и ведомостей"
 edition = "2021"
 
@@ -17,6 +17,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 rust_xlsxwriter = "0.105"
 tauri-plugin-single-instance = "2"
 base64 = "0.22"
+ureq = { version = "2", features = ["json"] }
+sha2 = "0.10"
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 winreg = "0.55"
 tauri-winrt-notification = "0.7"

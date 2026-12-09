@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 mod extra;
+mod gcal;
 mod textindex;
 
 use chrono::{Local, NaiveDate};
@@ -102,6 +103,7 @@ fn open_db() -> rusqlite::Result<Connection> {
     }
     let conn = Connection::open(path)?;
     conn.execute_batch(SCHEMA)?;
+    conn.execute_batch(gcal::SCHEMA)?;
     let has_archive: bool = conn
         .prepare("SELECT 1 FROM pragma_table_info('reports') WHERE name = 'archive_path'")?
         .exists([])?;
@@ -241,6 +243,10 @@ fn build_state(c: &Connection) -> Res<Value> {
             }
             if k == "workdays" {
                 workdays = v == "1";
+            }
+            if k == "gcal_refresh" {
+                settings.insert("gcal_connected".into(), Value::String(if v.is_empty() { "0" } else { "1" }.into()));
+                continue;
             }
             settings.insert(k, Value::String(v));
         }
@@ -1289,6 +1295,9 @@ fn export_bundle(window: WebviewWindow, db: State<Db>, include_files: bool) -> R
     {
         let c = db.0.lock().map_err(err)?;
         c.execute("VACUUM INTO ?1", [tmp_db.to_string_lossy()]).map_err(err)?;
+        if let Ok(t) = Connection::open(&tmp_db) {
+            let _ = t.execute_batch("DELETE FROM settings WHERE key IN ('gcal_refresh','gcal_client_secret','gcal_email','gcal_status'); DELETE FROM gcal_events;");
+        }
         let emblem = setting(&c, "emblem");
         if !emblem.is_empty() && Path::new(&emblem).is_file() {
             let name = format!("data/{}", Path::new(&emblem).file_name().unwrap().to_string_lossy());
@@ -1934,6 +1943,14 @@ fn main() {
             }
             apply_icons(app.handle(), &emblem);
             run_indexer(app.handle().clone());
+            // Google Календарь: синхронизация при запуске и раз в 30 минут (напоминание о приказе переносится на новый день)
+            {
+                let h = app.handle().clone();
+                std::thread::spawn(move || loop {
+                    gcal::request_sync(h.clone());
+                    std::thread::sleep(std::time::Duration::from_secs(1800));
+                });
+            }
             // при автозапуске (--tray) окно остаётся скрытым, программа работает в трее
             if !std::env::args().any(|a| a == "--tray") {
                 show_main(app.handle());
@@ -2013,6 +2030,10 @@ fn main() {
             extra::backup_package,
             extra::backup_all_packages,
             extra::pick_cloud_dir,
+            gcal::gcal_connect,
+            gcal::gcal_disconnect,
+            gcal::gcal_sync,
+            gcal::gcal_all_history,
         ])
         .run(tauri::generate_context!())
         .expect("не удалось запустить приложение");

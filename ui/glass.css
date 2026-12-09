@@ -1041,3 +1041,15 @@ body .side-foot.floating > button { border-radius: 999px; }
 .esc-1 { color: var(--warn); background: rgba(var(--warn-rgb), .14); border: 1px solid rgba(var(--warn-rgb), .35); }
 .esc-2 { color: var(--p75); background: rgba(var(--p75-rgb), .14); border: 1px solid rgba(var(--p75-rgb), .4); }
 .esc-3 { color: #fff; background: var(--late); border: 1px solid var(--late); }
+
+/* Google Календарь в настройках */
+.gcal-acc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
+.gcal-acc .grow { flex: 1; }
+.gcal-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--done); box-shadow: 0 0 0 3px rgba(var(--done-rgb), .25); }
+.gcal-status { font-size: 12.5px; opacity: .85; margin-bottom: 10px; }
+.gcal-status.good { color: var(--done); }
+.gcal-status.bad { color: var(--late); opacity: 1; }
+.gcal-sw { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 2px 18px; margin-bottom: 10px; }
+.gcal-how { margin: 4px 0 12px; }
+.gcal-how summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.gcal-how ol { margin-top: 8px; }

@@ -111,6 +111,7 @@ function setState(st) {
   prevComplete = nowComplete;
   renderAll();
   updateTray();
+  gcalAutoSync();
   fresh.forEach(id => onReportCompleted(findReport(id)));
 }
 
@@ -1359,7 +1360,8 @@ function renderSettings() {
       ${cloudSettings(st)}
       <p class="muted small">${esc(t('setData'))}</p>
     </div>
-    <div class="glass panel wide-panel" style="--i:3">
+    ${gcalPanel(st)}
+    <div class="glass panel wide-panel" style="--i:4">
       <h2>${t('setTransfer')}</h2>
       <p class="muted small" style="margin-top:0">${esc(t('setTransferHint'))}</p>
       <label class="check"><input type="checkbox" id="trFiles" ${keepFiles ? 'checked' : ''}><span class="switch"></span>${t('transferFiles')}</label>
@@ -1369,6 +1371,7 @@ function renderSettings() {
       </div>
     </div>`;
   settingsExtra(box);
+  gcalStatus();
   // автозапуск хранится в реестре Windows — узнаём фактическое состояние
   api.autostart().then(on => { const cb = $('#setAutostart'); if (cb) { cb.checked = on; cb.disabled = false; } }).catch(() => { });
 }
@@ -1518,6 +1521,21 @@ function bind() {
       return toast(t('pinDone'), 'good');
     }
     if (b.id === 'btnTestNotify') { try { await api.notify(t('appTitle'), t('testNotifyBody')); } catch (err) { toast(t('error') + ': ' + esc(err), 'bad'); } return; }
+    if (b.id === 'btnGcalConnect') {
+      b.disabled = true; b.textContent = t('gcalWaiting');
+      try { setState(await api.gcal_connect()); toast(t('gcalConnected'), 'good'); }
+      catch (err) { toast(t('error') + ': ' + esc(err), 'bad'); renderSettings(); }
+      return;
+    }
+    if (b.id === 'btnGcalOff') {
+      if (!(await ask(t('gcalOffAsk'), t('gcalOff'), true))) return;
+      return setState(await api.gcal_disconnect());
+    }
+    if (b.id === 'btnGcalSync') { gcalStatus('…'); return api.gcal_sync(); }
+    if (b.id === 'btnGcalHistory') {
+      if (!(await ask(t('gcalHistoryAsk'), t('gcalHistory')))) return;
+      gcalStatus('…'); return api.gcal_all_history();
+    }
     if (b.id === 'btnExportBundle') {
       toast(t('exporting'));
       const path = await call('export_bundle', $('#trFiles').checked);
@@ -1537,6 +1555,12 @@ function bind() {
   $('#settingsBody').addEventListener('change', async e => {
     if (e.target.name === 'amode') setState(await call('save_settings', { archive_mode: e.target.value }));
     if (e.target.id === 'setAuto') setState(await call('save_settings', { auto_pack: e.target.checked ? '1' : '0' }));
+    if (e.target.dataset.gcalKey) {
+      const k = e.target.dataset.gcalKey, v = e.target.type === 'checkbox' ? (e.target.checked ? '1' : '0') : e.target.value.trim();
+      setState(await call('save_settings', { [k]: v }));
+      if (S.settings.gcal_connected === '1') api.gcal_sync();
+      return;
+    }
     if (e.target.id === 'setWorkdays') { setState(await call('save_settings', { workdays: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
     if (e.target.id === 'setRemind') { setState(await call('save_settings', { remind_days: Math.max(0, +e.target.value || 0) })); return toast(t('settingsSaved'), 'good'); }
     if (e.target.id === 'setTray') { setState(await call('save_settings', { tray: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
@@ -1810,6 +1834,10 @@ function makeApi() {
     log_reminders: (serviceIds, note) => inv('log_reminders', { serviceIds, note }),
     get_reminders: serviceId => inv('get_reminders', { serviceId }),
     delete_reminder: ids => inv('delete_reminder', { ids }),
+    gcal_connect: () => inv('gcal_connect'),
+    gcal_disconnect: () => inv('gcal_disconnect'),
+    gcal_sync: () => inv('gcal_sync'),
+    gcal_all_history: () => inv('gcal_all_history'),
   };
 }
 
@@ -1824,6 +1852,7 @@ async function start() {
   document.body.classList.add('ready');
   setTimeout(() => { checkDeadlines(); checkWeekly(); }, 3000);
   window.__TAURI__.event.listen('tray-check', () => trayCheck());
+  window.__TAURI__.event.listen('gcal', e => { S.settings.gcal_status = e.payload; gcalStatus(); });
   window.__TAURI__.event.listen('index-progress', e => { ui.content.progress = e.payload; ui.content.running = true; if (!renderSearchDrop._t) renderSearchDrop._t = setTimeout(() => { renderSearchDrop._t = null; renderSearchDrop(); }, 400); });
   window.__TAURI__.event.listen('index-done', () => { ui.content.progress = null; ui.content.running = false; ui.content.q = ''; if (q().length >= 2) runContentSearch(); });
   // раз в 15 минут обновляем счётчики дней и проверяем сроки
