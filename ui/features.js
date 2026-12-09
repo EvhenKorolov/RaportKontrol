@@ -443,6 +443,21 @@ function quickCreate(text) {
   renderChips();
 }
 
+/* ================= Нижняя полоса: панель разделов и переключатель языка на одной линии ================= */
+// Левая панель заканчивается там же, где правая (над нижней полосой); переключатель языка вынесен
+// в нижнюю полосу слева и стоит по центру той же линии, что и панель разделов.
+function alignBottomBar() {
+  const dock = $('#dock'), foot = $('.side-foot'), side = $('.sidebar');
+  if (!dock || !foot || !side) return;
+  foot.classList.add('floating');
+  const s = side.getBoundingClientRect(), h = innerHeight;
+  const center = (s.bottom + h) / 2;
+  dock.style.bottom = Math.max(4, h - center - dock.offsetHeight / 2) + 'px';
+  foot.style.left = (s.left + 6) + 'px';
+  foot.style.width = (s.width - 12) + 'px';
+  foot.style.bottom = Math.max(4, h - center - foot.offsetHeight / 2) + 'px';
+}
+
 /* ================= Нижняя панель: подсказки с клавишей и счётчик просроченных ================= */
 function paintDock() {
   const dock = $('#dock'); if (!dock) return;
@@ -972,7 +987,7 @@ function bindDockMin() {
     localStorage.setItem('dock_min', min ? '1' : '0');
     btn.title = t('dockHide'); dock.title = min ? t('dockShow') : '';
     dock.classList.remove('pop'); void dock.offsetWidth; dock.classList.add('pop');
-    requestAnimationFrame(() => moveDockLens(true));
+    requestAnimationFrame(() => { moveDockLens(true); alignBottomBar(); });
   };
   btn.addEventListener('click', e => { e.stopPropagation(); set(true); });
   // свёрнутая панель: любой щелчок по значку разворачивает её
@@ -1570,6 +1585,9 @@ function bindHotkeys() {
 
 /* ================= Подключение ================= */
 function bindFeatures() {
+  requestAnimationFrame(alignBottomBar);
+  new ResizeObserver(() => alignBottomBar()).observe(document.body);
+  addEventListener('resize', alignBottomBar);
   bindDayPanelToggle();
   bindHomeFold();
   bindDockMin();
