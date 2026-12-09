@@ -60,6 +60,7 @@ Object.assign(I18N.ru, {
   keysTitle: 'Горячие клавиши', keysBtn: 'Горячие клавиши (F1)',
   keys: [['← →', 'предыдущий / следующий месяц (неделя)'], ['T', 'сегодня'], ['W', 'месяц / неделя'], ['N', 'новый рапорт'], ['1–6', 'Главная, Календарь, Календарь рапортов, Рапорты, Отчёты, Настройки'],
     ['Ctrl+K', 'быстрые команды: разделы, рапорты, темы, напоминания'], ['Ctrl+F', 'поиск'], ['Esc', 'закрыть окно / очистить поиск'], ['? F1', 'эта подсказка']],
+  modeLight: 'Светлая', modeDark: 'Тёмная', modeTitle: 'Светлая / тёмная тема',
   showList: 'Показать список', cloudTitle: 'Копии пакетов в OneDrive', cloudDir: 'Папка OneDrive', cloudPick: 'Выбрать…',
   cloudUse: p => `Взять OneDrive: ${p}`, cloudNoOd: 'OneDrive на этом компьютере не найден — выберите любую папку (облако, флешка, сетевой диск).',
   cloudAuto: 'Копировать в OneDrive сразу после сборки пакета', cloudAll: 'Скопировать все пакеты',
@@ -141,6 +142,7 @@ Object.assign(I18N.uk, {
   keysTitle: 'Гарячі клавіші', keysBtn: 'Гарячі клавіші (F1)',
   keys: [['← →', 'попередній / наступний місяць (тиждень)'], ['T', 'сьогодні'], ['W', 'місяць / тиждень'], ['N', 'новий рапорт'], ['1–6', 'Головна, Календар, Календар рапортів, Рапорти, Звіти, Налаштування'],
     ['Ctrl+K', 'швидкі команди: розділи, рапорти, теми, нагадування'], ['Ctrl+F', 'пошук'], ['Esc', 'закрити вікно / очистити пошук'], ['? F1', 'ця підказка']],
+  modeLight: 'Світла', modeDark: 'Темна', modeTitle: 'Світла / темна тема',
   showList: 'Показати список', cloudTitle: 'Копії пакетів в OneDrive', cloudDir: 'Папка OneDrive', cloudPick: 'Вибрати…',
   cloudUse: p => `Узяти OneDrive: ${p}`, cloudNoOd: 'OneDrive на цьому компʼютері не знайдено — оберіть будь-яку папку (хмара, флешка, мережевий диск).',
   cloudAuto: 'Копіювати в OneDrive одразу після збирання пакета', cloudAll: 'Скопіювати всі пакети',
@@ -275,6 +277,7 @@ function applyTheme() {
   }
   b.dataset.theme = th.id;
   b.classList.toggle('light', !th.dark);
+  syncModeSw();
 }
 /** Карточка-превью палитры: фон, кусочек стекла, акцентная полоса и точки статусов. */
 function themeCard(x, active) {
@@ -299,6 +302,39 @@ function themePicker() {
   return `<div class="theme-pick" id="themePick">${row(true)}${row(false)}
     <label class="check" style="margin-top:10px"><input type="checkbox" id="setThemeAuto" ${auto ? 'checked' : ''}><span class="switch"></span>${t('themeAuto')}</label>
     <small class="muted" style="display:block;margin:-4px 0 12px">${t('themeAutoHint')}</small></div>`;
+}
+/* ---------- Переключатель светлая/тёмная (линза едет на другую сторону) ---------- */
+function syncModeSw() {
+  const sw = document.getElementById('modeSw'); if (!sw) return;
+  const light = document.body.classList.contains('light');
+  sw.classList.toggle('is-light', light);
+  sw.title = t('modeTitle');
+  sw.setAttribute('aria-pressed', String(!light));
+}
+async function toggleMode() {
+  const s = S.settings || {}, cur = themeById(currentThemeId());
+  let id = cur.dark ? (s.theme_light || 'light') : (s.theme_dark || 'dark');
+  if (!themeById(id) || themeById(id).dark === cur.dark) id = cur.dark ? 'light' : 'dark';
+  const sw = document.getElementById('modeSw');
+  sw?.classList.add('moving'); setTimeout(() => sw?.classList.remove('moving'), 650);
+  S.settings = { ...s, theme: id };                 // сразу, не дожидаясь сохранения
+  applyTheme();
+  setState(await call('save_settings', { theme: id }));
+}
+/* ---------- Нижняя плавающая панель: стеклянная линза под активной кнопкой ---------- */
+function moveDockLens(instant) {
+  const dock = document.getElementById('dock'); if (!dock) return;
+  const lens = dock.querySelector('.dock-lens'), b = dock.querySelector('.nav-btn.active');
+  if (!lens || !b) return;
+  const x = b.offsetLeft, w = b.offsetWidth, prev = +lens.dataset.x;
+  if (instant || isNaN(prev)) lens.style.transition = 'none';
+  else {
+    lens.style.transition = '';
+    if (Math.abs(prev - x) > 4) { lens.classList.remove('stretch'); void lens.offsetWidth; lens.classList.add('stretch'); }
+  }
+  lens.style.width = w + 'px'; lens.style.transform = `translateX(${x}px)`;
+  lens.dataset.x = x;
+  if (instant || isNaN(prev)) requestAnimationFrame(() => { lens.style.transition = ''; });
 }
 async function pickTheme(id) {
   const x = themeById(id); if (!x) return;
@@ -1273,6 +1309,11 @@ function bindFeatures() {
   ui.sel = new Set();      // выбранные рапорты в списке
   bindCalendarDrag();
   bindHotkeys();
+  document.getElementById('modeSw')?.addEventListener('click', toggleMode);
+  syncModeSw();
+  new ResizeObserver(() => moveDockLens(true)).observe(document.getElementById('dock'));
+  document.fonts?.ready.then(() => moveDockLens(true));
+  setTimeout(() => moveDockLens(true), 60);
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); e.stopPropagation(); openPalette(); }
   }, true);
