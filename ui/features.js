@@ -332,7 +332,7 @@ function moveDockLens(instant) {
     lens.style.transition = '';
     if (Math.abs(prev - x) > 4) { lens.classList.remove('stretch'); void lens.offsetWidth; lens.classList.add('stretch'); }
   }
-  lens.style.width = w + 'px'; lens.style.transform = `translateX(${x}px)`;
+  lens.style.width = (w + 12) + 'px'; lens.style.transform = `translateX(${x - 6}px)`;
   lens.dataset.x = x;
   if (instant || isNaN(prev)) requestAnimationFrame(() => { lens.style.transition = ''; });
 }

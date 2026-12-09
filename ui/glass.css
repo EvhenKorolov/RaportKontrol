@@ -25,113 +25,139 @@ body.light {
   --g-well: rgba(20,30,60,.08);
 }
 
-/* ================= Нижняя плавающая панель ================= */
-body .main { position: relative; }
-body .view { padding-bottom: 96px; scroll-padding-bottom: 96px; }
+/* ================= Нижняя плавающая панель (по центру окна) ================= */
+body .view { padding-bottom: 104px; scroll-padding-bottom: 104px; }
 body .dock {
-  position: absolute; left: 50%; bottom: 12px; z-index: 40; transform: translateX(-50%);
-  display: flex; flex-direction: row; align-items: stretch; gap: 2px; padding: 6px;
-  border-radius: 999px; border: 1px solid rgba(255,255,255,.08);
-  background:
-    linear-gradient(180deg, rgba(var(--base-rgb), .62), rgba(var(--base-rgb), .42));
-  backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8);
-  box-shadow: 0 18px 44px rgba(0,0,0,.45), 0 3px 10px rgba(0,0,0,.25),
-    inset 0 1px 0 var(--g-hi), inset 0 -1px 0 rgba(0,0,0,.25);
+  position: fixed; left: max(50%, 580px); bottom: 16px; z-index: 40; transform: translateX(-50%);
+  display: flex; flex-direction: row; align-items: stretch; gap: 2px; padding: 6px 8px;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.1);
+  background: linear-gradient(180deg, rgba(var(--base-rgb), .66), rgba(var(--base-rgb), .46));
+  backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: 0 20px 46px rgba(0,0,0,.45), 0 3px 10px rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.25);
   animation: dock-in .6s cubic-bezier(.2,1.2,.3,1) both;
 }
 body.light .dock {
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.5));
-  box-shadow: 0 18px 40px rgba(20,30,60,.18), 0 2px 8px rgba(20,30,60,.1),
-    inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(20,30,60,.06);
+  border-color: rgba(255,255,255,.95);
+  background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.58));
+  box-shadow: 0 22px 44px rgba(20,30,60,.16), 0 3px 10px rgba(20,30,60,.08),
+    inset 0 1px 0 #fff, inset 0 -1px 0 rgba(20,30,60,.05);
 }
 @keyframes dock-in { from { opacity: 0; transform: translate(-50%, 24px) scale(.96); } }
 
 body .dock .nav-btn {
-  position: relative; z-index: 1; flex-direction: column; justify-content: center; gap: 3px;
-  min-width: 82px; padding: 8px 14px 6px; border-radius: 999px; overflow: visible;
-  background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .1px;
-  transition: color .25s ease, transform .2s ease;
+  position: relative; z-index: 2; flex-direction: column; justify-content: center; gap: 3px;
+  min-width: 84px; padding: 7px 14px 5px; border-radius: 999px; overflow: visible;
+  background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 650; letter-spacing: .1px;
+  transition: color .3s ease;
 }
 body .dock .nav-btn::before { display: none; }
 body .dock .nav-btn .ripple { display: none; }   /* вместо «волны» — линза */
-body .dock .nav-btn:hover { background: transparent; color: var(--text); }
-body .dock .nav-btn:active { transform: scale(.94); }
-body .dock .nav-btn.active { color: var(--text); background: transparent; }
-body .dock .nav-btn .ico { width: 24px; height: 24px; font-size: 0; display: grid; place-items: center; }
-body .dock .nav-btn .ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8;
-  stroke-linecap: round; stroke-linejoin: round; transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+body .dock .nav-btn:hover, body .dock .nav-btn.active { background: transparent; }
+body .dock .nav-btn:hover { color: var(--text); }
+body .dock .nav-btn.active { color: var(--accent); }
+body.light .dock .nav-btn.active { color: color-mix(in srgb, var(--accent) 88%, black); }
+body .dock .nav-btn .ico { width: 26px; height: 26px; font-size: 0; display: grid; place-items: center; }
+body .dock .nav-btn .ico svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform .45s cubic-bezier(.3,1.5,.5,1), fill .3s ease; }
 body .dock .nav-btn .ico svg .f { fill: currentColor; stroke: none; }
-body .dock .nav-btn.active .ico svg { stroke: var(--accent); fill: rgba(var(--accent-rgb), .16); transform: translateY(-1px) scale(1.06); }
-body .dock .nav-btn.active .ico svg .f { fill: var(--accent); }
-body .dock .nav-btn .lbl { white-space: nowrap; }
+body .dock .nav-btn.active .ico svg { fill: rgba(var(--accent-rgb), .28); transform: scale(1.1); }
+body .dock .nav-btn .lbl { white-space: nowrap; transition: transform .45s cubic-bezier(.3,1.5,.5,1); }
+body .dock .nav-btn.active .lbl { transform: scale(1.04); }
 
-/* линза под активной кнопкой — едет с «пружиной» и чуть сплющивается */
+/* линза — прозрачная капсула, выступает за края панели, едет с пружиной и «увеличивает» */
 body .dock-lens {
-  position: absolute; left: 0; top: 6px; bottom: 6px; width: 0; z-index: 0; pointer-events: none;
-  border-radius: 999px; border: 1px solid transparent;
+  position: absolute; left: 0; top: -7px; bottom: -7px; width: 0; z-index: 1; pointer-events: none;
+  border-radius: 999px;
   background:
-    linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
-  box-shadow: inset 0 1px 1px rgba(255,255,255,.35), inset 0 -3px 8px rgba(0,0,0,.25), 0 4px 14px rgba(0,0,0,.3);
-  transition: transform .55s cubic-bezier(.3,1.3,.45,1), width .55s cubic-bezier(.3,1.3,.45,1);
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.16), transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), inset 0 2px 2px rgba(255,255,255,.3),
+    inset 0 -4px 10px rgba(0,0,0,.25), 0 8px 20px rgba(0,0,0,.35);
+  backdrop-filter: blur(1.5px) brightness(1.15); -webkit-backdrop-filter: blur(1.5px) brightness(1.15);
+  transition: transform .6s cubic-bezier(.3,1.3,.45,1), width .6s cubic-bezier(.3,1.3,.45,1);
 }
 body.light .dock-lens {
   background:
-    linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.7));
-  box-shadow: inset 0 -2px 5px rgba(20,30,60,.06), 0 4px 12px rgba(20,30,60,.16);
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.9), transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.2));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.95), inset 0 -3px 8px rgba(20,30,60,.06),
+    0 10px 22px rgba(20,30,60,.16), 0 1px 3px rgba(20,30,60,.08);
 }
-body .dock-lens.stretch { animation: lens-squish .55s ease; }
+body .dock-lens.stretch { animation: lens-move .6s ease; }
+@keyframes lens-move { 0% { scale: 1 1; } 30% { scale: 1.16 1.1; } 65% { scale: .98 1.02; } 100% { scale: 1 1; } }
 @keyframes lens-squish { 0% { scale: 1 1; } 35% { scale: 1.14 .88; } 70% { scale: .97 1.04; } 100% { scale: 1 1; } }
 
-/* ================= Переключатель светлая / тёмная ================= */
+/* ================= Переключатель светлая / тёмная (правый верхний угол) ================= */
 body .mode-sw {
-  position: relative; flex: none; align-self: center; width: 150px; height: 40px; margin: 8px auto 4px;
-  padding: 0; border: 0; border-radius: 999px; cursor: pointer; font: inherit; color: inherit;
-  background: linear-gradient(180deg, #16181c, #25282e);
-  box-shadow: inset 0 2px 6px rgba(0,0,0,.7), inset 0 -1px 0 rgba(255,255,255,.07), 0 10px 22px rgba(0,0,0,.35);
-  transition: background .55s ease, box-shadow .55s ease;
+  order: 99; position: relative; flex: none; width: 64px; height: 34px; padding: 0; margin-left: 4px;
+  border-radius: 999px; cursor: pointer; border: 1px solid rgba(255,255,255,.12);
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.35),
+    inset 0 5px 12px rgba(0,0,0,.28), 0 8px 18px rgba(0,0,0,.3);
+  transition: background .55s ease, box-shadow .55s ease, border-color .55s ease;
 }
 body .mode-sw.is-light {
-  background: linear-gradient(180deg, #b9bcc3, #d9dbe0);
-  box-shadow: inset 0 2px 5px rgba(0,0,0,.16), inset 0 -1px 0 rgba(255,255,255,.85), 0 10px 22px rgba(20,30,60,.2);
+  border-color: rgba(255,255,255,.95);
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.25));
+  box-shadow: inset 0 1px 0 #fff, inset 0 4px 10px rgba(20,30,60,.08), 0 8px 18px rgba(20,30,60,.14);
 }
-body .mode-sw:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .7); outline-offset: 4px; }
-body .ms-lbl {
-  position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font-size: 13.5px; font-weight: 600;
-  letter-spacing: .2px; pointer-events: none;
-  transition: opacity .35s ease, transform .55s cubic-bezier(.3,1.2,.4,1), filter .35s ease;
+body .mode-sw:hover { border-color: rgba(var(--accent-rgb), .45); }
+body .mode-sw:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .7); outline-offset: 3px; }
+
+/* светящийся шарик в цвет акцента темы */
+body .ms-orb, body .bn-orb {
+  display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 62%, white), var(--accent) 58%,
+    color-mix(in srgb, var(--accent) 78%, black));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -2px 4px rgba(0,0,0,.25),
+    0 2px 6px rgba(0,0,0,.35), 0 0 14px rgba(var(--accent-rgb), .35);
 }
-body .ms-dark { left: 20px; color: rgba(255,255,255,.5); }
-body .ms-light { right: 20px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.22); }
-body .mode-sw:not(.is-light) .ms-light { opacity: 0; transform: translateX(-26px); filter: blur(3px); }
-body .mode-sw.is-light .ms-dark { opacity: 0; transform: translateX(26px); filter: blur(3px); }
-body .ms-lens {
-  position: absolute; top: -7px; left: calc(100% - 50px); width: 54px; height: 54px; border-radius: 50%;
-  display: grid; place-items: center; pointer-events: none;
-  border: 1.2px solid transparent;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(10,12,16,.55) 0 15px, transparent 16px) padding-box,
-    radial-gradient(circle at 50% 28%, rgba(255,255,255,.22), rgba(255,255,255,.04) 62%);
-  box-shadow: 0 8px 18px rgba(0,0,0,.4), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -5px 10px rgba(0,0,0,.3);
-  transition: left .65s cubic-bezier(.45,1.35,.5,1), background .5s ease;
+body.light .ms-orb, body.light .bn-orb {
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,0,0,.12),
+    0 3px 8px rgba(var(--accent-rgb), .35), 0 0 22px 4px rgba(var(--accent-rgb), .45);
 }
-body .mode-sw.is-light .ms-lens {
-  left: -4px;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255,255,255,.25) 0 15px, transparent 16px) padding-box,
-    radial-gradient(circle at 50% 28%, rgba(255,255,255,.55), rgba(255,255,255,.12) 62%);
-  box-shadow: 0 10px 18px rgba(20,30,60,.25), inset 0 2px 3px rgba(255,255,255,.9), inset 0 -5px 10px rgba(20,30,60,.12);
+body .ms-orb {
+  position: absolute; top: 4px; left: calc(100% - 30px); width: 26px; height: 26px;
+  transition: left .6s cubic-bezier(.4,1.35,.5,1), box-shadow .55s ease, background .55s ease;
 }
-body .mode-sw.moving .ms-lens { animation: lens-squish .65s ease; }
-body .ms-lens svg {
-  position: absolute; width: 22px; height: 22px; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; fill: none;
-  filter: drop-shadow(0 0 5px rgba(255,255,255,.75));
-  transition: opacity .4s ease, transform .65s cubic-bezier(.3,1.3,.4,1);
+body .mode-sw.is-light .ms-orb { left: 4px; }
+body .mode-sw.moving .ms-orb { animation: lens-squish .6s ease; }
+body .ms-orb svg {
+  position: absolute; width: 15px; height: 15px; fill: none; stroke: rgba(0,0,0,.62); stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round;
+  transition: opacity .4s ease, transform .6s cubic-bezier(.3,1.3,.4,1);
 }
-body .ms-lens .ms-sun circle, body .ms-lens .ms-moon path { fill: #fff; }
-body .ms-lens .ms-moon path { stroke: none; }
+body.light .ms-orb svg { stroke: #fff; }
 body .mode-sw.is-light .ms-moon { opacity: 0; transform: rotate(90deg) scale(.3); }
 body .mode-sw:not(.is-light) .ms-sun { opacity: 0; transform: rotate(-120deg) scale(.3); }
+
+/* ================= Кнопка «Новый рапорт» — та же капсула с шариком ================= */
+body .btn-new {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 48px; flex: none;
+  padding: 0 18px 0 6px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 650;
+  color: var(--text); border: 1px solid rgba(255,255,255,.12);
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.015));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.3),
+    inset 0 5px 14px rgba(0,0,0,.2), 0 10px 22px rgba(0,0,0,.28);
+  transition: border-color .25s ease, transform .15s ease, background .25s ease;
+}
+body .btn-new:hover { border-color: rgba(var(--accent-rgb), .5); background: linear-gradient(180deg, rgba(var(--accent-rgb), .12), rgba(var(--accent-rgb), .03)); }
+body .btn-new:active { transform: scale(.98); }
+body .btn-new:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .7); outline-offset: 3px; }
+body.light .btn-new {
+  border-color: rgba(255,255,255,.95);
+  background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.4));
+  box-shadow: inset 0 1px 0 #fff, inset 0 4px 10px rgba(20,30,60,.05), 0 10px 22px rgba(20,30,60,.12);
+}
+body .bn-orb { width: 36px; height: 36px; flex: none; transition: transform .5s cubic-bezier(.3,1.5,.5,1), box-shadow .3s ease; }
+body .bn-orb svg { width: 19px; height: 19px; fill: none; stroke: rgba(0,0,0,.65); stroke-width: 2.2; stroke-linecap: round; }
+body.light .bn-orb svg { stroke: #fff; }
+body .btn-new:hover .bn-orb { transform: rotate(90deg) scale(1.06); }
+body .bn-lbl { flex: 1; text-align: center; margin-right: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* плашки со счётчиками — сразу под кнопкой */
+body .sidebar .stats { margin-top: 0; }
 
 /* ================= Переключатели: стеклянная капля, включено — зелёное стекло ================= */
 body .check .switch {
@@ -293,18 +319,17 @@ body.light .stat { background: linear-gradient(180deg, rgba(255,255,255,.9), rgb
 body .tag-chip { border-radius: 999px; box-shadow: inset 0 1px 0 var(--g-hi); }
 
 /* кромка стекла: тонкое радужное кольцо поверх, через маску (не просвечивает внутрь) */
-body .dock::after, body .dock-lens::after, body .ms-lens::after {
+body .dock-lens::after {
   content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.2px; pointer-events: none;
   background: var(--g-rim);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-body .dock::after { opacity: .7; }
-body .ms-lens::after { inset: -1.2px; }
+body .dock-lens::after { opacity: .85; }
 /* ручка переключателя — псевдоэлемент, поэтому кромка через тени */
 body .check .switch::after { border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.18), 0 3px 8px rgba(0,0,0,.4); }
 body.light .check .switch::after { box-shadow: inset 0 0 0 1px rgba(20,30,60,.08), inset 0 -2px 4px rgba(20,30,60,.06), 0 3px 7px rgba(20,30,60,.25); }
 
 @media (prefers-reduced-motion: reduce) {
-  body .dock, body .dock-lens, body .ms-lens, body .ms-lbl, body .ms-lens svg, body .check .switch::after { animation: none !important; transition: none !important; }
+  body .dock, body .dock-lens, body .ms-orb, body .ms-orb svg, body .bn-orb, body .check .switch::after { animation: none !important; transition: none !important; }
 }
