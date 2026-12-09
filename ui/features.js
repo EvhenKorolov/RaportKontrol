@@ -217,6 +217,18 @@ const THEMES = [
   { id: 'amethyst', dark: true, ru: 'Аметист', uk: 'Аметист', bg: '#110d1b', text: '#ebe6f6', base: '32,25,48', ink: '230,224,244', top: '#171226', bottom: '#0b0912',
     blobs: ['rgba(140,90,240,.32)', 'rgba(220,100,180,.14)', 'rgba(90,70,200,.30)', 'rgba(100,180,230,.10)'],
     accent: '#a78bfa', sent: '#7ea6f2', recv: '#d48be0', done: '#5fc79a', late: '#f07a92', warn: '#e2b04e', p50: '#d9c75a', p75: '#ec8e5a', order: '#d2ad62' },
+  { id: 'emerald', dark: true, ru: 'Изумруд', uk: 'Смарагд', bg: '#07140f', text: '#e3f2ea', base: '16,36,28', ink: '220,240,230', top: '#0a1a13', bottom: '#050d09',
+    blobs: ['rgba(30,180,120,.32)', 'rgba(40,140,200,.14)', 'rgba(20,130,90,.30)', 'rgba(200,210,120,.10)'],
+    accent: '#34c38f', sent: '#5aa8e0', recv: '#a495e3', done: '#4fd08a', late: '#ef7b80', warn: '#e1b14c', p50: '#d6c75a', p75: '#ec9152', order: '#d4b062' },
+  { id: 'sunset', dark: true, ru: 'Закат', uk: 'Захід сонця', bg: '#170c12', text: '#f5e9e6', base: '42,22,30', ink: '245,228,224', top: '#1f0f17', bottom: '#0f070b',
+    blobs: ['rgba(240,110,70,.30)', 'rgba(250,180,90,.14)', 'rgba(170,50,110,.32)', 'rgba(120,90,200,.12)'],
+    accent: '#ff8a5c', sent: '#8fa8f0', recv: '#cf9ae0', done: '#6cc995', late: '#ff6f86', warn: '#f0b44e', p50: '#e3cc5a', p75: '#ff9850', order: '#e5b766' },
+  { id: 'steel', dark: true, ru: 'Сталь', uk: 'Сталь', bg: '#0e1318', text: '#e4eaf0', base: '26,34,42', ink: '222,230,238', top: '#121a21', bottom: '#0a0e12',
+    blobs: ['rgba(90,140,190,.26)', 'rgba(120,170,190,.12)', 'rgba(70,100,150,.26)', 'rgba(190,200,220,.08)'],
+    accent: '#6fa8dc', sent: '#7fb0e0', recv: '#a59ad8', done: '#5cc29a', late: '#e87885', warn: '#d9ac4f', p50: '#d1c15a', p75: '#df8f50', order: '#c9a865' },
+  { id: 'coffee', dark: true, ru: 'Кофе', uk: 'Кава', bg: '#14100c', text: '#f0e8df', base: '38,30,23', ink: '240,230,218', top: '#1b1510', bottom: '#0d0a07',
+    blobs: ['rgba(190,130,70,.28)', 'rgba(230,190,130,.12)', 'rgba(140,80,50,.28)', 'rgba(120,150,120,.10)'],
+    accent: '#d39b5f', sent: '#8fa9d6', recv: '#c09ad0', done: '#6fbf8a', late: '#e57a72', warn: '#dcae55', p50: '#d4c05e', p75: '#e08f52', order: '#d8b070' },
 
   { id: 'light', dark: false, ru: 'День', uk: 'День', bg: '#e9edf5', text: '#182033', base: '250,251,254', ink: '22,30,52', top: '#fafbfe', bottom: '#f3f5fa',
     blobs: ['rgba(72,112,220,.34)', 'rgba(40,170,160,.14)', 'rgba(130,90,210,.30)', 'rgba(210,120,150,.12)'],
@@ -236,6 +248,18 @@ const THEMES = [
   { id: 'field', dark: false, ru: 'Полевая', uk: 'Польова', bg: '#eef0e3', text: '#262b1a', base: '251,252,245', ink: '38,43,26', shade: '70,80,40', top: '#f7f8ef', bottom: '#e8ebda',
     blobs: ['rgba(150,180,80,.28)', 'rgba(230,190,90,.18)', 'rgba(110,150,90,.22)', 'rgba(220,140,100,.12)'],
     accent: '#5f7a2e', sent: '#3e6ea8', recv: '#7a5aa8', done: '#2f8a4a', late: '#bf4a3e', warn: '#a37a0c', p50: '#8a8410', p75: '#bb6418', order: '#9a7416' },
+  { id: 'sakura', dark: false, ru: 'Сакура', uk: 'Сакура', bg: '#f8ecef', text: '#3a1f28', base: '255,250,251', ink: '58,31,40', shade: '120,60,80', top: '#fdf6f8', bottom: '#f5e6eb',
+    blobs: ['rgba(240,140,170,.28)', 'rgba(200,160,230,.18)', 'rgba(250,180,190,.26)', 'rgba(150,200,230,.14)'],
+    accent: '#d14d7e', sent: '#3f72c4', recv: '#7a5cc0', done: '#2a9460', late: '#c43c52', warn: '#a8770e', p50: '#938a0e', p75: '#c2611c', order: '#a27b1c' },
+  { id: 'peach', dark: false, ru: 'Персик', uk: 'Персик', bg: '#fbefe6', text: '#33221a', base: '255,251,247', ink: '51,34,26', shade: '120,80,50', top: '#fff8f2', bottom: '#f8e8dc',
+    blobs: ['rgba(250,170,120,.30)', 'rgba(250,210,140,.20)', 'rgba(240,140,120,.22)', 'rgba(140,200,200,.14)'],
+    accent: '#e06a3a', sent: '#3d70bd', recv: '#7a5ab8', done: '#2c9058', late: '#c8434e', warn: '#a8760c', p50: '#928a0e', p75: '#c45f18', order: '#a47a18' },
+  { id: 'ice', dark: false, ru: 'Лёд', uk: 'Крига', bg: '#e8f2f8', text: '#162836', base: '248,252,255', ink: '22,40,54', shade: '40,80,110', top: '#f4f9fd', bottom: '#e2eef6',
+    blobs: ['rgba(90,170,230,.28)', 'rgba(130,220,230,.20)', 'rgba(120,150,230,.22)', 'rgba(200,220,250,.18)'],
+    accent: '#2b86c8', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f9466', late: '#c6445a', warn: '#a57a10', p50: '#8f880c', p75: '#c0641c', order: '#a07c1c' },
+  { id: 'lemon', dark: false, ru: 'Лимон', uk: 'Лимон', bg: '#f6f4e2', text: '#2a2a14', base: '254,254,246', ink: '42,42,20', shade: '90,90,40', top: '#fcfbef', bottom: '#f2efd6',
+    blobs: ['rgba(230,210,80,.30)', 'rgba(150,200,90,.18)', 'rgba(240,190,80,.22)', 'rgba(120,190,220,.14)'],
+    accent: '#a8860a', sent: '#3b6db8', recv: '#7458b0', done: '#2c8c48', late: '#c0443e', warn: '#9a7408', p50: '#86800c', p75: '#bb6216', order: '#9a740e' },
 ];
 const themeById = id => THEMES.find(x => x.id === id);
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ');
@@ -255,6 +279,19 @@ function themeCss() {
   st.id = 'themeVars';
   st.textContent = themeCss();
   document.head.appendChild(st);
+})();
+
+/* Щелчок по затемнению закрывает окно, только если кнопку мыши и нажали, и отпустили на затемнении.
+   Иначе выделение текста мышью (например, в поле «Метки») с отпусканием за краем формы
+   считалось щелчком по фону и закрывало редактор без сохранения. */
+(function guardOverlayClicks() {
+  let down = null;
+  document.addEventListener('mousedown', e => { down = e.target; }, true);
+  document.addEventListener('click', e => {
+    const el = e.target;
+    const isBackdrop = el && el.classList && (el.classList.contains('overlay') || el.id === 'dashOverlay');
+    if (isBackdrop && down !== el) e.stopImmediatePropagation();
+  }, true);
 })();
 
 /** Какая палитра сейчас: выбранная или (в режиме «как в Windows») пара тёмная/светлая. */
@@ -498,7 +535,11 @@ function openPalette() {
   let o = $('#cmdOverlay');
   if (!o) {
     o = document.createElement('div'); o.id = 'cmdOverlay'; o.className = 'overlay cmd-overlay hidden';
-    o.innerHTML = `<div class="sheet glass cmd-box"><input class="cmd-in" autocomplete="off"><div class="cmd-list"></div><div class="cmd-hint muted small"></div></div>`;
+    // как Spotlight: отдельная стеклянная капсула поиска и под ней стеклянная панель результатов
+    o.innerHTML = `<div class="cmd-box">
+      <label class="cmd-field"><svg class="cmd-search" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+        <input class="cmd-in" autocomplete="off" spellcheck="false"><kbd class="cmd-kbd">Esc</kbd></label>
+      <div class="cmd-panel"><div class="cmd-list"></div><div class="cmd-hint"></div></div></div>`;
     document.body.appendChild(o);
     o.addEventListener('mousedown', e => { if (e.target === o) closePalette(); });
     o.addEventListener('click', e => { const it = e.target.closest('[data-cmd]'); if (it) runCmd(+it.dataset.cmd); });
@@ -527,7 +568,7 @@ function renderCmd() {
   $('.cmd-list', o).innerHTML = cmd.items.length ? cmd.items.map((it, i) => {
     const head = it.kind !== last ? `<div class="cmd-group">${t(it.kind)}</div>` : '';
     last = it.kind;
-    return `${head}<div class="cmd-item" data-cmd="${i}"><span class="cmd-ic">${it.icon}</span><span class="cmd-label">${esc(it.label)}</span><span class="cmd-sub muted small">${esc(it.hint || '')}</span></div>`;
+    return `${head}<div class="cmd-item" data-cmd="${i}"><span class="cmd-ic">${it.icon}</span><span class="cmd-label">${esc(it.label)}</span><span class="cmd-sub">${esc(it.hint || '')}</span></div>`;
   }).join('') : `<div class="muted cmd-none">${t('cmdNone')}</div>`;
   paintCmd();
 }

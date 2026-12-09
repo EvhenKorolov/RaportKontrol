@@ -426,3 +426,157 @@ body:not(.light) .dock-lens {
     0 6px 16px rgba(0,0,0,.35);
 }
 body:not(.light) .dock-lens::after { opacity: .35; }
+
+/* =====================================================================
+   Поиск в стиле Spotlight: капсула поля и отдельная стеклянная панель
+   ===================================================================== */
+body .cmd-overlay { background: rgba(0,0,0,.18); padding-top: 14vh; }
+body.light .cmd-overlay { background: rgba(20,30,60,.08); }
+body .cmd-box { width: min(640px, 92vw); display: flex; flex-direction: column; gap: 12px; padding: 0; background: none; border: 0; box-shadow: none;
+  animation: spot-in .28s cubic-bezier(.2,1.1,.3,1) both; }
+@keyframes spot-in { from { opacity: 0; transform: translateY(-10px) scale(.98); } }
+body .cmd-field, body .cmd-panel {
+  border-radius: 28px; border: 1px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6);
+}
+body .cmd-field {
+  display: flex; align-items: center; gap: 14px; height: 62px; padding: 0 20px 0 22px; cursor: text;
+  background: linear-gradient(180deg, rgba(14,14,16,.82), rgba(40,40,44,.66));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.06), 0 20px 50px rgba(0,0,0,.4);
+}
+body .cmd-search { width: 22px; height: 22px; flex: none; fill: none; stroke: rgba(255,255,255,.6); stroke-width: 1.8; stroke-linecap: round; }
+body .cmd-field .cmd-in {
+  flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; padding: 0; background: transparent; box-shadow: none;
+  font-size: 20px; font-weight: 400; color: #fff; caret-color: #fff;
+}
+body .cmd-field .cmd-in::placeholder { color: rgba(255,255,255,.42); }
+body .cmd-kbd { font: 600 11px/1 "Segoe UI", sans-serif; color: rgba(255,255,255,.4); padding: 4px 7px; border-radius: 7px; border: 1px solid rgba(255,255,255,.14); }
+body .cmd-panel {
+  padding: 8px; border-radius: 26px;
+  background: linear-gradient(160deg, rgba(70,70,76,.62), rgba(36,36,40,.58));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 24px 60px rgba(0,0,0,.4);
+}
+body .cmd-list { max-height: 50vh; gap: 2px; }
+body .cmd-group { color: rgba(255,255,255,.4); padding: 10px 14px 4px; font-weight: 600; }
+body .cmd-item { gap: 16px; min-height: 44px; padding: 8px 14px; border-radius: 14px; color: #fff; font-size: 14.5px; }
+body .cmd-item.sel { background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+body .cmd-ic { width: 22px; color: rgba(255,255,255,.85); font-size: 16px; }
+body .cmd-sub { color: rgba(255,255,255,.4); font-size: 12px; }
+body .cmd-none { color: rgba(255,255,255,.5); padding: 16px 14px; }
+body .cmd-hint { padding: 8px 14px 4px; text-align: right; font-size: 11px; color: rgba(255,255,255,.35); }
+/* светлые темы — молочное стекло */
+body.light .cmd-field, body.light .cmd-panel { border-color: rgba(255,255,255,.95); }
+body.light .cmd-field { background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.7)); box-shadow: inset 0 1px 0 #fff, 0 20px 50px rgba(20,30,60,.16); }
+body.light .cmd-search { stroke: rgba(20,30,60,.45); }
+body.light .cmd-field .cmd-in { color: var(--text); caret-color: var(--accent); }
+body.light .cmd-field .cmd-in::placeholder { color: rgba(20,30,60,.38); }
+body.light .cmd-kbd { color: rgba(20,30,60,.4); border-color: rgba(20,30,60,.12); }
+body.light .cmd-panel { background: linear-gradient(160deg, rgba(255,255,255,.82), rgba(255,255,255,.62)); box-shadow: inset 0 1px 0 #fff, 0 24px 60px rgba(20,30,60,.16); }
+body.light .cmd-group, body.light .cmd-sub, body.light .cmd-hint, body.light .cmd-none { color: rgba(20,30,60,.45); }
+body.light .cmd-item { color: var(--text); }
+body.light .cmd-item.sel { background: rgba(20,30,60,.07); box-shadow: none; }
+body.light .cmd-ic { color: rgba(20,30,60,.7); }
+
+/* поле поиска в заголовке и его выпадающий список — тот же стиль */
+body .tb-search { height: 28px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+body .tb-search:focus-within { background: linear-gradient(180deg, rgba(14,14,16,.85), rgba(40,40,44,.75)); border-color: rgba(255,255,255,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 10px 30px rgba(0,0,0,.35); }
+body.light .tb-search { background: rgba(255,255,255,.6); border-color: rgba(20,30,60,.08); box-shadow: inset 0 1px 0 #fff; }
+body.light .tb-search:focus-within { background: rgba(255,255,255,.95); border-color: rgba(var(--accent-rgb), .4); box-shadow: 0 10px 30px rgba(20,30,60,.14); }
+body .search-drop {
+  top: calc(100% + 12px); border-radius: 24px; padding: 6px; border: 1px solid rgba(255,255,255,.16);
+  background: linear-gradient(160deg, rgba(70,70,76,.78), rgba(30,30,34,.74));
+  backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 24px 60px rgba(0,0,0,.45);
+}
+body .sd-head, body .sd-foot { border-color: rgba(255,255,255,.08); }
+body .sd-item { border-radius: 14px; }
+body .sd-item:hover { background: rgba(255,255,255,.1); border-color: transparent; }
+body.light .search-drop { border-color: rgba(255,255,255,.95); background: linear-gradient(160deg, rgba(255,255,255,.9), rgba(255,255,255,.75));
+  box-shadow: inset 0 1px 0 #fff, 0 24px 60px rgba(20,30,60,.18); }
+body.light .sd-head, body.light .sd-foot { border-color: rgba(20,30,60,.08); }
+body.light .sd-item:hover { background: rgba(20,30,60,.06); }
+
+/* =====================================================================
+   Кнопки как «Send»: тонированное стекло акцента, тёмный текст в цвет акцента,
+   тонкая кромка и светлый блик снизу. «Новый рапорт» и главные кнопки.
+   ===================================================================== */
+body .btn-new, body .btn.primary, body.light .btn-new, body.light .btn.primary {
+  --ink: color-mix(in srgb, var(--accent) 45%, black);
+  color: var(--ink); font-weight: 650;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, black);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, white), color-mix(in srgb, var(--accent) 42%, white));
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.7), inset 0 -2px 3px rgba(255,255,255,.55),
+    inset 0 0 0 1px rgba(255,255,255,.25), 0 6px 14px rgba(20,30,60,.12);
+}
+body .btn-new:hover, body .btn.primary:hover, body.light .btn-new:hover, body.light .btn.primary:hover { filter: brightness(1.04); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 34%, white), color-mix(in srgb, var(--accent) 48%, white)); }
+/* тёмные темы — то же стекло, но прозрачное и без свечения */
+body:not(.light) .btn-new, body:not(.light) .btn.primary {
+  --ink: color-mix(in srgb, var(--accent) 55%, white);
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 16%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -2px 3px rgba(255,255,255,.1), 0 6px 14px rgba(0,0,0,.25);
+}
+body:not(.light) .btn-new:hover, body:not(.light) .btn.primary:hover {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 40%, transparent), color-mix(in srgb, var(--accent) 22%, transparent));
+}
+body .btn-new { height: 44px; padding: 0 18px; gap: 8px; justify-content: center; }
+body .bn-orb, body.light .bn-orb { width: auto; height: auto; background: none; box-shadow: none; border-radius: 0; }
+body .bn-orb svg, body.light .bn-orb svg { width: 18px; height: 18px; stroke: var(--ink); stroke-width: 2.3; }
+body .btn-new:hover .bn-orb { transform: rotate(90deg); }
+body .bn-lbl { flex: none; margin: 0; }
+
+/* =====================================================================
+   Переключатели из жидкого стекла: ручка — прозрачная линза с кромкой,
+   при нажатии растягивается; на дорожке — глянцевый блик.
+   ===================================================================== */
+body .check .switch::before {
+  content: ""; position: absolute; inset: 1px 2px auto 2px; height: 45%; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0));
+}
+body .check .switch::after {
+  background: radial-gradient(120% 90% at 50% 15%, rgba(255,255,255,.75), rgba(255,255,255,.22) 55%, rgba(255,255,255,.42));
+  box-shadow: inset 0 0 0 1.2px rgba(255,255,255,.75), inset 0 -3px 5px rgba(0,0,0,.12), inset 0 2px 2px rgba(255,255,255,.8),
+    0 2px 6px rgba(0,0,0,.28);
+  transition: transform .5s cubic-bezier(.3,1.5,.45,1), width .25s ease, left .25s ease, background .3s ease;
+}
+body .check:active .switch::after { width: 38px; scale: 1 1; background: radial-gradient(120% 90% at 50% 15%, rgba(255,255,255,.5), rgba(255,255,255,.08) 60%, rgba(255,255,255,.3)); }
+body .check:active input:checked + .switch::after { left: -4px; }
+body.light .check .switch::after {
+  background: radial-gradient(120% 90% at 50% 15%, #fff, rgba(255,255,255,.75) 60%, rgba(255,255,255,.9));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), inset 0 -2px 4px rgba(20,30,60,.08), 0 2px 6px rgba(20,30,60,.25);
+}
+body.light .check input:checked + .switch {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--done) 85%, white), var(--done));
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.18), inset 0 -1px 0 rgba(255,255,255,.35);
+}
+body:not(.light) .check input:checked + .switch {
+  background: linear-gradient(180deg, rgba(var(--done-rgb), .75), rgba(var(--done-rgb), .5));
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.12);
+}
+
+/* =====================================================================
+   Тёмные темы: без свечения
+   ===================================================================== */
+body:not(.light) .ms-orb {
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.45), inset 0 -2px 4px rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.35);
+}
+body:not(.light) .rb-bar i { box-shadow: none; }
+body:not(.light) .ord-mark.ok { box-shadow: 0 1px 3px rgba(0,0,0,.3), inset 0 1px 1px rgba(255,255,255,.4); }
+body:not(.light) .cal-grid .day.selected { box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+
+/* =====================================================================
+   Выбор даты: в тёмных темах значок календаря и окно выбора — светлые на тёмном
+   ===================================================================== */
+body:not(.light) { color-scheme: dark; }
+body.light { color-scheme: light; }
+input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; border-radius: 6px; padding: 3px; opacity: .85; }
+input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; background-color: rgba(var(--accent-rgb), .18); }
+/* тёмная схема уже рисует светлый значок — прежний invert(1) делал его тёмным на тёмном */
+body:not(.light) input[type="date"]::-webkit-calendar-picker-indicator { filter: none; opacity: .9; }
+body.light input[type="date"]::-webkit-calendar-picker-indicator { filter: none; opacity: .75; }
+body .cmd-list::-webkit-scrollbar { width: 8px; }
+body .cmd-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+body.light .cmd-list::-webkit-scrollbar-thumb { background-color: rgba(20,30,60,.16); }
