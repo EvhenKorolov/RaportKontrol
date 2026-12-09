@@ -29,7 +29,7 @@ Object.assign(I18N.ru, {
   bulkPack: 'Собрать пакеты', bulkExcel: 'В Excel', bulkPrint: 'Печать / Word', bulkRemind: 'Напоминания', bulkDel: 'В корзину',
   bulkDelAsk: n => `Переместить в корзину ${n} ${pluralRu(n, 'рапорт', 'рапорта', 'рапортов')}? Их можно восстановить в течение 30 дней.`, bulkPacked: n => `Пакетов собрано: ${n}`,
   bulkNoPending: 'У выбранных рапортов нет ожидаемых ведомостей',
-  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', dpToggle: 'Панель дня и месяца', hCharts: 'Графики', foldAll: 'Свернуть всё', unfoldAll: 'Развернуть всё', foldHint: 'Свернуть / развернуть', dockHide: 'Свернуть панель', dockShow: 'Развернуть панель', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
+  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', dpToggle: 'Панель дня и месяца', hCharts: 'Графики', foldAll: 'Свернуть всё', unfoldAll: 'Развернуть всё', foldHint: 'Свернуть / развернуть', dockHide: 'Свернуть панель', dockShow: 'Развернуть панель', nCols: n => n + ' колонки', bdOpen: 'В работе', bdLate: 'Просрочены', bdNoOrd: 'Выполнены, ждут приказ', bdClosed: 'Закрыты', bdEmpty: 'Пусто', dockToday: 'создано сегодня', cmdNew: 'Создать', cmdQuick: 'Новый рапорт', cmdQuickHint: 'дата и службы распознаются', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
   movedToTrash: 'Перемещено в корзину', undo: 'Отменить', restored: 'Восстановлено',
   setLook: 'Оформление и поиск', setTheme: 'Тема', themesDark: 'Тёмные', themesLight: 'Светлые', themeAuto: 'Как в Windows',
   themeAutoHint: 'Тёмная или светлая — по режиму Windows. Выберите по одной теме в каждом ряду.',
@@ -111,7 +111,7 @@ Object.assign(I18N.uk, {
   bulkPack: 'Зібрати пакети', bulkExcel: 'В Excel', bulkPrint: 'Друк / Word', bulkRemind: 'Нагадування', bulkDel: 'У кошик',
   bulkDelAsk: n => `Перемістити в кошик ${n} ${pluralRu(n, 'рапорт', 'рапорти', 'рапортів')}? Їх можна відновити протягом 30 днів.`, bulkPacked: n => `Пакетів зібрано: ${n}`,
   bulkNoPending: 'У вибраних рапортах немає очікуваних відомостей',
-  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', dpToggle: 'Панель дня і місяця', hCharts: 'Графіки', foldAll: 'Згорнути все', unfoldAll: 'Розгорнути все', foldHint: 'Згорнути / розгорнути', dockHide: 'Згорнути панель', dockShow: 'Розгорнути панель', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
+  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', dpToggle: 'Панель дня і місяця', hCharts: 'Графіки', foldAll: 'Згорнути все', unfoldAll: 'Розгорнути все', foldHint: 'Згорнути / розгорнути', dockHide: 'Згорнути панель', dockShow: 'Розгорнути панель', nCols: n => n + ' колонки', bdOpen: 'В роботі', bdLate: 'Прострочені', bdNoOrd: 'Виконані, чекають наказ', bdClosed: 'Закриті', bdEmpty: 'Порожньо', dockToday: 'створено сьогодні', cmdNew: 'Створити', cmdQuick: 'Новий рапорт', cmdQuickHint: 'дата і служби розпізнаються', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
   movedToTrash: 'Переміщено в кошик', undo: 'Скасувати', restored: 'Відновлено',
   setLook: 'Оформлення і пошук', setTheme: 'Тема', themesDark: 'Темні', themesLight: 'Світлі', themeAuto: 'Як у Windows',
   themeAutoHint: 'Темна чи світла — за режимом Windows. Оберіть по одній темі в кожному ряду.',
@@ -229,6 +229,36 @@ const THEMES = [
   { id: 'coffee', dark: true, ru: 'Кофе', uk: 'Кава', bg: '#14100c', text: '#f0e8df', base: '38,30,23', ink: '240,230,218', top: '#1b1510', bottom: '#0d0a07',
     blobs: ['rgba(190,130,70,.28)', 'rgba(230,190,130,.12)', 'rgba(140,80,50,.28)', 'rgba(120,150,120,.10)'],
     accent: '#d39b5f', sent: '#8fa9d6', recv: '#c09ad0', done: '#6fbf8a', late: '#e57a72', warn: '#dcae55', p50: '#d4c05e', p75: '#e08f52', order: '#d8b070' },
+  { id: 'cosmos', dark: true, ru: 'Космос', uk: "Космос", bg: '#0d0b19', text: '#eae9f2', base: '27,24,47', ink: '234,233,242', top: '#100e20', bottom: '#080710',
+    blobs: ['rgba(143,156,255,.26)', 'rgba(186,71,209,.12)', 'rgba(68,52,178,.24)', 'rgba(190,204,102,.08)'],
+    accent: '#8f9cff', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
+  { id: 'pine', dark: true, ru: 'Хвоя', uk: "Хвоя", bg: '#0c170e', text: '#e9f2ea', base: '27,44,29', ink: '233,242,234', top: '#101e12', bottom: '#080f09',
+    blobs: ['rgba(124,207,107,.26)', 'rgba(71,209,186,.12)', 'rgba(52,178,68,.24)', 'rgba(204,102,190,.08)'],
+    accent: '#7ccf6b', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
+  { id: 'plum', dark: true, ru: 'Слива', uk: "Слива", bg: '#180c18', text: '#f2e9f2', base: '45,27,45', ink: '242,233,242', top: '#1e101e', bottom: '#0f080f',
+    blobs: ['rgba(217,139,217,.26)', 'rgba(209,71,140,.12)', 'rgba(178,52,178,.24)', 'rgba(102,204,102,.08)'],
+    accent: '#d98bd9', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
+  { id: 'ruby', dark: true, ru: 'Рубин', uk: "Рубін", bg: '#190a0c', text: '#f2e9ea', base: '48,24,27', ink: '242,233,234', top: '#210d10', bottom: '#100708',
+    blobs: ['rgba(255,107,138,.26)', 'rgba(209,117,71,.12)', 'rgba(178,52,68,.24)', 'rgba(102,204,190,.08)'],
+    accent: '#ff6b8a', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
+  { id: 'teal', dark: true, ru: 'Бирюза', uk: "Бірюза", bg: '#0b1919', text: '#e9f1f2', base: '24,46,47', ink: '233,241,242', top: '#0e2020', bottom: '#071010',
+    blobs: ['rgba(47,208,200,.26)', 'rgba(71,140,209,.12)', 'rgba(52,174,178,.24)', 'rgba(204,105,102,.08)'],
+    accent: '#2fd0c8', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
+  { id: 'amber', dark: true, ru: 'Янтарь', uk: "Бурштин", bg: '#19140b', text: '#f2eee9', base: '47,39,25', ink: '242,238,233', top: '#20190e', bottom: '#100d07',
+    blobs: ['rgba(242,181,68,.26)', 'rgba(209,106,71,.12)', 'rgba(178,132,52,.24)', 'rgba(102,139,204,.08)'],
+    accent: '#f2b544', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
+  { id: 'oled', dark: true, ru: 'Чёрная', uk: "Чорна", bg: '#000000', text: '#ededed', base: '22,22,26', ink: '237,237,237', top: '#08080a', bottom: '#000000',
+    blobs: ['rgba(10,132,255,.14)', 'rgba(90,90,110,.06)', 'rgba(60,60,80,.10)', 'rgba(255,255,255,.03)'],
+    accent: '#0a84ff', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
+  { id: 'fuchsia', dark: true, ru: 'Фуксия', uk: "Фуксія", bg: '#190b14', text: '#f2e9ee', base: '47,24,39', ink: '242,233,238', top: '#200e19', bottom: '#10070d',
+    blobs: ['rgba(255,95,200,.26)', 'rgba(163,71,209,.12)', 'rgba(178,52,132,.24)', 'rgba(102,204,139,.08)'],
+    accent: '#ff5fc8', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
+  { id: 'twilight', dark: true, ru: 'Сумерки', uk: "Сутінки", bg: '#120b18', text: '#ede9f2', base: '36,25,46', ink: '237,233,242', top: '#170f1f', bottom: '#0b0710',
+    blobs: ['rgba(255,164,92,.26)', 'rgba(209,117,71,.12)', 'rgba(115,52,178,.24)', 'rgba(153,204,102,.08)'],
+    accent: '#ffa45c', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
+  { id: 'nordic', dark: true, ru: 'Нордика', uk: "Нордика", bg: '#0e1115', text: '#eaedf1', base: '30,35,41', ink: '234,237,241', top: '#12161c', bottom: '#090b0e',
+    blobs: ['rgba(136,192,208,.26)', 'rgba(71,186,209,.12)', 'rgba(52,104,178,.24)', 'rgba(204,162,102,.08)'],
+    accent: '#88c0d0', sent: '#6ea4ee', recv: '#a597e6', done: '#4fc98e', late: '#ef7a86', warn: '#e0b04e', p50: '#d8c75a', p75: '#ea9152', order: '#d4ae62' },
 
   { id: 'light', dark: false, ru: 'День', uk: 'День', bg: '#e9edf5', text: '#182033', base: '250,251,254', ink: '22,30,52', top: '#fafbfe', bottom: '#f3f5fa',
     blobs: ['rgba(72,112,220,.34)', 'rgba(40,170,160,.14)', 'rgba(130,90,210,.30)', 'rgba(210,120,150,.12)'],
@@ -260,6 +290,36 @@ const THEMES = [
   { id: 'lemon', dark: false, ru: 'Лимон', uk: 'Лимон', bg: '#f6f4e2', text: '#2a2a14', base: '254,254,246', ink: '42,42,20', shade: '90,90,40', top: '#fcfbef', bottom: '#f2efd6',
     blobs: ['rgba(230,210,80,.30)', 'rgba(150,200,90,.18)', 'rgba(240,190,80,.22)', 'rgba(120,190,220,.14)'],
     accent: '#a8860a', sent: '#3b6db8', recv: '#7458b0', done: '#2c8c48', late: '#c0443e', warn: '#9a7408', p50: '#86800c', p75: '#bb6216', order: '#9a740e' },
+  { id: 'paper', dark: false, ru: 'Бумага', uk: "Папір", bg: '#ededed', text: '#242424', base: '252,252,252', ink: '36,36,36', shade: '76,76,76', top: '#f9f9f9', bottom: '#e4e4e4',
+    blobs: ['rgba(37,99,235,.18)', 'rgba(92,133,214,.14)', 'rgba(97,134,209,.18)', 'rgba(217,191,140,.10)'],
+    accent: '#2563eb', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  { id: 'coral', dark: false, ru: 'Коралл', uk: "Корал", bg: '#f7e6e3', text: '#311a16', base: '254,251,250', ink: '49,26,22', shade: '102,58,51', top: '#fcf6f5', bottom: '#f3d9d5',
+    blobs: ['rgba(201,67,47,.18)', 'rgba(214,163,92,.14)', 'rgba(209,112,97,.18)', 'rgba(140,207,217,.10)'],
+    accent: '#c9432f', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  { id: 'sage', dark: false, ru: 'Шалфей', uk: "Шавлія", bg: '#e9f1e9', text: '#1e291e', base: '251,253,251', ink: '30,41,30', shade: '65,88,65', top: '#f7faf7', bottom: '#deeade',
+    blobs: ['rgba(79,127,82,.18)', 'rgba(173,214,92,.14)', 'rgba(97,209,97,.18)', 'rgba(217,140,217,.10)'],
+    accent: '#4f7f52', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  { id: 'lilac', dark: false, ru: 'Сирень', uk: "Бузок", bg: '#f1e5f5', text: '#29182f', base: '253,251,253', ink: '41,24,47', shade: '87,56,97', top: '#faf6fb', bottom: '#ead8f0',
+    blobs: ['rgba(138,79,196,.18)', 'rgba(214,92,173,.14)', 'rgba(181,97,209,.18)', 'rgba(159,217,140,.10)'],
+    accent: '#8a4fc4', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  { id: 'sea', dark: false, ru: 'Море', uk: "Море", bg: '#e4f3f6', text: '#172c30', base: '250,253,253', ink: '23,44,48', shade: '54,92,99', top: '#f5fbfc', bottom: '#d7edf2',
+    blobs: ['rgba(10,122,149,.18)', 'rgba(92,214,173,.14)', 'rgba(97,190,209,.18)', 'rgba(217,153,140,.10)'],
+    accent: '#0a7a95', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  { id: 'berry', dark: false, ru: 'Ягода', uk: "Ягода", bg: '#f5e5f0', text: '#2f1828', base: '253,251,252', ink: '47,24,40', shade: '97,56,85', top: '#fbf6fa', bottom: '#f0d8e9',
+    blobs: ['rgba(168,50,121,.18)', 'rgba(214,92,112,.14)', 'rgba(209,97,175,.18)', 'rgba(140,217,163,.10)'],
+    accent: '#a83279', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  { id: 'linen', dark: false, ru: 'Лён', uk: "Льон", bg: '#f3eee8', text: '#2b241c', base: '253,252,251', ink: '43,36,28', shade: '90,77,63', top: '#fbf9f7', bottom: '#ece5dc',
+    blobs: ['rgba(138,90,43,.18)', 'rgba(214,214,92,.14)', 'rgba(209,157,97,.18)', 'rgba(140,176,217,.10)'],
+    accent: '#8a5a2b', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  { id: 'fog', dark: false, ru: 'Туман', uk: "Туман", bg: '#ebedf0', text: '#202327', base: '251,252,253', ink: '32,35,39', shade: '65,75,88', top: '#f8f8fa', bottom: '#e0e4e8',
+    blobs: ['rgba(71,85,105,.18)', 'rgba(92,173,214,.14)', 'rgba(97,144,209,.18)', 'rgba(217,185,140,.10)'],
+    accent: '#475569', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  { id: 'violet', dark: false, ru: 'Фиалка', uk: "Фіалка", bg: '#ebe4f6', text: '#201730', base: '252,250,253', ink: '32,23,48', shade: '70,54,99', top: '#f8f5fc', bottom: '#e1d7f2',
+    blobs: ['rgba(109,75,214,.18)', 'rgba(214,92,214,.14)', 'rgba(138,97,209,.18)', 'rgba(189,217,140,.10)'],
+    accent: '#6d4bd6', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  { id: 'vanilla', dark: false, ru: 'Ваниль', uk: "Ваніль", bg: '#f7f2e3', text: '#312b16', base: '254,253,250', ink: '49,43,22', shade: '102,90,51', top: '#fcfaf5', bottom: '#f3ecd5',
+    blobs: ['rgba(176,83,44,.18)', 'rgba(214,133,92,.14)', 'rgba(209,183,97,.18)', 'rgba(140,158,217,.10)'],
+    accent: '#b0532c', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
 ];
 const themeById = id => THEMES.find(x => x.id === id);
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ');
@@ -333,17 +393,72 @@ function bindDayPanelToggle() {
   matchMedia('(min-width: 1181px)').addEventListener('change', () => { wrap.classList.remove('dp-open'); btn.classList.remove('active'); });
 }
 
+/* ================= Доска рапортов: четыре колонки по состоянию ================= */
+function reportsBoard(list) {
+  const cols = [
+    { id: 'open', title: t('bdOpen'), c: 'sent', f: r => !r.complete && !r.overdue },
+    { id: 'late', title: t('bdLate'), c: 'late', f: r => !r.complete && r.overdue },
+    { id: 'noord', title: t('bdNoOrd'), c: 'order', f: r => r.complete && !r.has_order },
+    { id: 'closed', title: t('bdClosed'), c: 'done', f: r => r.complete && r.has_order },
+  ];
+  let i = 0;
+  return cols.map(col => {
+    const items = list.filter(col.f);
+    return `<div class="bd-col" style="--c:var(--${col.c}-rgb)">
+      <div class="bd-head"><i></i><b>${col.title}</b><span>${items.length}</span></div>
+      <div class="bd-list">${items.length ? items.map(r => {
+        const n = r.services.length, p = n ? Math.round(r.done_count / n * 100) : 0;
+        const late = r.services.filter(s => !s.done && s.overdue).length;
+        return `<div class="bd-card" data-open="${r.id}" style="--i:${i++}">
+          <div class="bd-top">${ordMark(r.has_order)}<span class="bd-name">${dupBadge(r)}${hl(reportName(r, false))}</span></div>
+          <div class="bd-meta"><span>${ru(r.sent_date)}</span>${r.title ? `<span class="bd-title">${hl(r.title)}</span>` : ''}</div>
+          <div class="bd-prog"><i style="width:${Math.max(p, 3)}%"></i></div>
+          <div class="bd-foot"><span>${t('recvCount', r.done_count, n)}</span>${late ? `<b class="late-t">⚠ ${late}</b>` : ''}${tagChips(r)}</div></div>`;
+      }).join('') : `<div class="bd-empty">${t('bdEmpty')}</div>`}</div></div>`;
+  }).join('');
+}
+
+/* ================= Быстрое создание из Ctrl+K: «12.12 списання РЕЧОВА, ЗББ» ================= */
+function quickParse(text) {
+  let rest = ' ' + text + ' ', date = null;
+  const m = /(^|\s)(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?(?=\s)/.exec(rest);
+  if (m) {
+    const y = m[4] ? (m[4].length === 2 ? '20' + m[4] : m[4]) : S.today.slice(0, 4);
+    const d = `${y}-${m[3].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+    if (!isNaN(parse(d))) { date = d; rest = rest.replace(m[0], ' '); }
+  }
+  const services = [];
+  for (const name of [...(S.service_names || [])].sort((a, b) => b.length - a.length)) {
+    const re = new RegExp('(^|[\\s,;])' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[\\s,;]|$)', 'i');
+    if (re.test(rest)) { services.push(name); rest = rest.replace(re, ' '); }
+  }
+  return { date, services, title: rest.replace(/[\s,;]+/g, ' ').trim() };
+}
+function quickCreate(text) {
+  const x = quickParse(text);
+  openEditor(null, x.date || S.today);
+  const f = $('#editForm');
+  f.title.value = x.title;
+  editServices = x.services.map(name => ({ name }));
+  renderChips();
+}
+
 /* ================= Нижняя панель: подсказки с клавишей и счётчик просроченных ================= */
 function paintDock() {
   const dock = $('#dock'); if (!dock) return;
   $$('.nav-btn', dock).forEach((b, i) => { b.title = `${b.querySelector('.lbl')?.textContent || ''} · ${i + 1}`; });
   const late = (S.reports || []).filter(r => !r.complete && r.overdue).length;
-  const rb = $('.nav-btn[data-view="reports"] .ico', dock); if (!rb) return;
-  let badge = $('.dock-badge', rb);
-  if (!late) { if (badge) badge.hidden = true; return; }
-  if (!badge) { badge = document.createElement('b'); badge.className = 'dock-badge'; rb.appendChild(badge); }
+  const today = (S.reports || []).filter(r => (r.created_at || '').startsWith(S.today)).length;
+  dockBadge('reports', late, 'dockLate', '');
+  dockBadge('calendar', today, 'dockToday', 'today');
+}
+function dockBadge(view, n, label, cls) {
+  const ico = $(`#dock .nav-btn[data-view="${view}"] .ico`); if (!ico) return;
+  let badge = $('.dock-badge', ico);
+  if (!n) { if (badge) badge.hidden = true; return; }
+  if (!badge) { badge = document.createElement('b'); badge.className = 'dock-badge ' + cls; ico.appendChild(badge); }
   badge.hidden = false;
-  badge.textContent = late > 99 ? '99+' : late; badge.title = `${late} ${t('dockLate')}`;
+  badge.textContent = n > 99 ? '99+' : (cls === 'today' ? '+' + n : n); badge.title = `${n} ${t(label)}`;
 }
 
 /** Какая палитра сейчас: выбранная или (в режиме «как в Windows») пара тёмная/светлая. */
@@ -583,6 +698,9 @@ function cmdItems(q) {
   for (const { name, n } of [...lateBy.values()].sort((a, b) => b.n - a.n)) add('cmdAct', '📋', t('cmdRemind', name), () => remindAndLog(pendingBy(name)), `${n} · ${t('fLate')}`);
   for (const x of THEMES) add('cmdTheme', '◐', `${t('cmdTheme')}: ${x[LANG] || x.ru}`, () => pickTheme(x.id), t(x.dark ? 'themesDark' : 'themesLight'));
   if (q) {
+    const x = quickParse(q);
+    out.unshift({ kind: 'cmdNew', icon: '＋', label: `${t('cmdQuick')}: ${[x.date && ru(x.date), x.title, x.services.join(', ')].filter(Boolean).join(' · ')}`,
+      hint: t('cmdQuickHint'), run: () => quickCreate(q) });
     const reps = S.reports.filter(r => [r.number, r.title, reportName(r), ...(r.tags || [])].some(v => String(v || '').toLowerCase().includes(q))).slice(0, 8);
     for (const r of reps) out.push({ kind: 'cmdRep', icon: '📄', label: reportName(r), hint: ru(r.sent_date), run: () => openDetail(r.id) });
   }

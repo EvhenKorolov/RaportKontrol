@@ -336,7 +336,7 @@ fn build_state(c: &Connection) -> Res<Value> {
     let mut reports = Vec::new();
     {
         let mut st = c
-            .prepare("SELECT id, number, title, sent_date, note, archive_path, order_date, packed_at, tags FROM reports ORDER BY sent_date DESC, id DESC")
+            .prepare("SELECT id, number, title, sent_date, note, archive_path, order_date, packed_at, tags, created_at FROM reports ORDER BY sent_date DESC, id DESC")
             .map_err(err)?;
         let rows = st
             .query_map([], |r| {
@@ -350,12 +350,13 @@ fn build_state(c: &Connection) -> Res<Value> {
                     r.get::<_, Option<String>>(6)?,
                     r.get::<_, Option<String>>(7)?,
                     r.get::<_, String>(8)?,
+                    r.get::<_, String>(9)?,
                 ))
             })
             .map_err(err)?;
         let cloud = extra::cloud_stamps(c);
         for row in rows {
-            let (id, number, title, sent, note, archive, order_date, packed_at, tags) = row.map_err(err)?;
+            let (id, number, title, sent, note, archive, order_date, packed_at, tags, created_at) = row.map_err(err)?;
             let (cloud_at, cloud_path) = cloud.get(&id).cloned().map_or((Value::Null, Value::Null), |(a, p)| (json!(a), json!(p)));
             let services = services_by_report.remove(&id).unwrap_or_default();
             let report_files = files_by_report.remove(&id).unwrap_or_default();
@@ -398,6 +399,7 @@ fn build_state(c: &Connection) -> Res<Value> {
                 "tags": extra::split_tags(&tags),
                 "cloud_at": cloud_at,
                 "cloud_path": cloud_path,
+                "created_at": created_at,
             }));
         }
     }

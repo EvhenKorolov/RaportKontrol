@@ -906,7 +906,7 @@ function renderReportCounts(found, list) {
   }
   const svcN = serviceSummary(list).length;
   for (const b of $$('#reportGroup button')) {
-    const c = b.querySelector('.cnt'); if (c) c.textContent = b.dataset.g === 'svc' ? t('nSvc', svcN) : t('nRep', list.length);
+    const c = b.querySelector('.cnt'); if (c) c.textContent = b.dataset.g === 'svc' ? t('nSvc', svcN) : b.dataset.g === 'board' ? t('nCols', 4) : t('nRep', list.length);
   }
 }
 
@@ -918,8 +918,11 @@ function renderReports() {
   box.classList.toggle('stagger', ui.animate);
   $$('#reportGroup button').forEach(b => b.classList.toggle('active', b.dataset.g === ui.reportGroup));
   box.classList.toggle('by-svc', ui.reportGroup === 'svc');
+  box.classList.toggle('board', ui.reportGroup === 'board' && list.length > 0);
   if (!list.length) { box.innerHTML = `<div class="glass panel empty">${t('nothingFound')}</div>`; return renderBulkBar(); }
   if (ui.reportGroup === 'svc') { box.innerHTML = reportsByService(list); return renderBulkBar(); }
+  box.classList.toggle('board', ui.reportGroup === 'board');
+  if (ui.reportGroup === 'board') { box.innerHTML = reportsBoard(list); return renderBulkBar(); }
   box.innerHTML = list.map((r, i) => {
     const total = r.services.length, pct = total ? Math.round(r.done_count / total * 100) : 0;
     const svcs = visibleServices(r), hidden = r.services.length - svcs.length;
