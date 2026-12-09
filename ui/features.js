@@ -29,7 +29,7 @@ Object.assign(I18N.ru, {
   bulkPack: 'Собрать пакеты', bulkExcel: 'В Excel', bulkPrint: 'Печать / Word', bulkRemind: 'Напоминания', bulkDel: 'В корзину',
   bulkDelAsk: n => `Переместить в корзину ${n} ${pluralRu(n, 'рапорт', 'рапорта', 'рапортов')}? Их можно восстановить в течение 30 дней.`, bulkPacked: n => `Пакетов собрано: ${n}`,
   bulkNoPending: 'У выбранных рапортов нет ожидаемых ведомостей',
-  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
+  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', dpToggle: 'Панель дня и месяца', hCharts: 'Графики', foldAll: 'Свернуть всё', unfoldAll: 'Развернуть всё', foldHint: 'Свернуть / развернуть', dockHide: 'Свернуть панель', dockShow: 'Развернуть панель', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
   movedToTrash: 'Перемещено в корзину', undo: 'Отменить', restored: 'Восстановлено',
   setLook: 'Оформление и поиск', setTheme: 'Тема', themesDark: 'Тёмные', themesLight: 'Светлые', themeAuto: 'Как в Windows',
   themeAutoHint: 'Тёмная или светлая — по режиму Windows. Выберите по одной теме в каждом ряду.',
@@ -111,7 +111,7 @@ Object.assign(I18N.uk, {
   bulkPack: 'Зібрати пакети', bulkExcel: 'В Excel', bulkPrint: 'Друк / Word', bulkRemind: 'Нагадування', bulkDel: 'У кошик',
   bulkDelAsk: n => `Перемістити в кошик ${n} ${pluralRu(n, 'рапорт', 'рапорти', 'рапортів')}? Їх можна відновити протягом 30 днів.`, bulkPacked: n => `Пакетів зібрано: ${n}`,
   bulkNoPending: 'У вибраних рапортах немає очікуваних відомостей',
-  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
+  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', dpToggle: 'Панель дня і місяця', hCharts: 'Графіки', foldAll: 'Згорнути все', unfoldAll: 'Розгорнути все', foldHint: 'Згорнути / розгорнути', dockHide: 'Згорнути панель', dockShow: 'Розгорнути панель', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
   movedToTrash: 'Переміщено в кошик', undo: 'Скасувати', restored: 'Відновлено',
   setLook: 'Оформлення і пошук', setTheme: 'Тема', themesDark: 'Темні', themesLight: 'Світлі', themeAuto: 'Як у Windows',
   themeAutoHint: 'Темна чи світла — за режимом Windows. Оберіть по одній темі в кожному ряду.',
@@ -319,6 +319,19 @@ function decorateSwitches(root) {
 }
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) decorateSwitches(n); })
   .observe(document.documentElement, { childList: true, subtree: true });
+
+/* ================= Узкое окно: панель дня выезжает поверх календаря по кнопке ================= */
+function bindDayPanelToggle() {
+  const wrap = $('.cal-wrap'), btn = $('#dpToggle'); if (!wrap || !btn) return;
+  btn.title = t('dpToggle');
+  btn.addEventListener('click', e => { e.stopPropagation(); wrap.classList.toggle('dp-open'); btn.classList.toggle('active', wrap.classList.contains('dp-open')); });
+  // щелчок мимо выехавшей панели закрывает её
+  document.addEventListener('pointerdown', e => {
+    if (!wrap.classList.contains('dp-open') || e.target.closest('#dayPanel, #dpToggle, .overlay, .drawer')) return;
+    wrap.classList.remove('dp-open'); btn.classList.remove('active');
+  });
+  matchMedia('(min-width: 1181px)').addEventListener('change', () => { wrap.classList.remove('dp-open'); btn.classList.remove('active'); });
+}
 
 /* ================= Нижняя панель: подсказки с клавишей и счётчик просроченных ================= */
 function paintDock() {
@@ -768,13 +781,14 @@ function renderHome() {
   const recentHtml = recent.length ? recent.sort((a, b) => b.s.received_date.localeCompare(a.s.received_date)).slice(0, 10).map(({ r, s }) => `<div class="h-row" data-open="${r.id}">
       <span class="h-when">${ru(s.received_date).slice(0, 5)}</span><span class="h-name"><b>${hl(s.name)}</b> · ${hl(reportName(r))}</span><span class="grow"></span>
       <span class="muted small ${s.overdue ? 'late-t' : ''}">${t('days', s.days ?? 0)}</span></div>`).join('') : `<div class="muted small h-empty">${t('hNoRecent')}</div>`;
-  const listCard = (title, list, btn) => list.length ? `<div class="glass h-card"><div class="h-title">${title}<span class="muted">${list.length}</span></div>
+  const listCard = (id, title, list, btn) => list.length ? `<div class="glass h-card${foldCls(id)}" data-sec="${id}">${foldHead(title, `<span class="muted">${list.length}</span>`)}
       ${list.slice(0, 8).map(r => `<div class="h-row" data-open="${r.id}">${ordMark(r.has_order)}<span class="h-name">${hl(reportName(r))}</span><span class="grow"></span>${btn(r)}</div>`).join('')}
       ${list.length > 8 ? `<div class="muted small">${t('impMore', list.length - 8)}</div>` : ''}</div>` : '';
   box.classList.toggle('stagger', ui.animate);
   box.innerHTML = `
     <div class="h-top" style="--i:0"><div><div class="h-date">${d.getDate()} ${t('monthsGen')[d.getMonth()]} ${d.getFullYear()}, ${t('weekdays')[d.getDay()].toLowerCase()}</div>
       <div class="muted">${t('homeHello')}</div></div><span class="grow"></span>
+      <button class="btn ghost" data-fold-all>${homeFolded().size ? t('unfoldAll') : t('foldAll')}</button>
       <button class="btn" data-week-doc>🖨 ${t('printSummary')}</button></div>
     <div class="summary h-kpis" style="--i:1">
       <button class="kpi glass kpi-link ${late.length ? 'k-late' : ''}" data-scroll="#hAttention" title="${esc(t('showList'))}"><span>${t('kOverdueSvc')}</span><b style="color:var(--late)" data-count="${late.length}">0</b></button>
@@ -784,19 +798,68 @@ function renderHome() {
       <button class="kpi glass kpi-link" data-rfilter="noorder" title="${esc(t('showList'))}"><span>${t('kNoOrderDone')}</span><b style="color:var(--order)" data-count="${noOrder.length}">0</b></button>
     </div>
     ${homeTodo({ late, soon, groups, toPack, noOrder, reports })}
-    ${homeCharts(reports, rows)}
+    ${rows.length ? `<div class="glass h-card h-charts-card${foldCls('charts')}" data-sec="charts" style="--i:3">${foldHead('📊 ' + t('hCharts'))}
+      ${homeCharts(reports, rows)}
+      <div class="dash-card h-tile h-monthly"><div class="dash-card-t">📈 ${t('hMonthly')}</div>${monthlyChart(rows, norm())}</div></div>` : ''}
     <div class="h-grid">
-      <div class="glass h-card h-main" id="hAttention" style="--i:4"><div class="h-title">⚠ ${t('hAttention')}<span class="muted small">${t('hAttentionHint')}</span></div>${lateHtml}</div>
+      <div class="glass h-card h-main${foldCls('att')}" data-sec="att" id="hAttention" style="--i:4">${foldHead('⚠ ' + t('hAttention'), `<span class="muted small">${t('hAttentionHint')}</span>`)}${lateHtml}</div>
       <div class="h-side">
-        <div class="glass h-card" id="hSoon" style="--i:5"><div class="h-title">⏳ ${t('hSoon')}<span class="muted small">${t('hSoonHint')}</span></div>${soonHtml}</div>
-        <div class="glass h-card" id="hRem" style="--i:6"><div class="h-title">🔔 ${t('hRem')}<span class="muted small">${t('hRemHint')}</span></div>${homeReminders()}</div>
-        <div class="glass h-card" id="hRecent" style="--i:7"><div class="h-title">↙ ${t('hRecent')}<span class="muted small">${t('hRecentHint')}</span></div>${recentHtml}</div>
-        <div style="--i:8">${listCard('🗀 ' + t('hToPack'), toPack, r => `<button class="btn sm primary" data-pack="${r.id}">${t('packNow')}</button>`)}</div>
-        <div style="--i:9">${listCard('⚖ ' + t('hNoOrder'), noOrder, r => `<button class="btn sm" data-pick="order:${r.id}">＋ ${t('attachOrder')}</button>`)}</div>
+        <div class="glass h-card${foldCls('soon')}" data-sec="soon" id="hSoon" style="--i:5">${foldHead('⏳ ' + t('hSoon'), `<span class="muted small">${t('hSoonHint')}</span>`)}${soonHtml}</div>
+        <div class="glass h-card${foldCls('rem')}" data-sec="rem" id="hRem" style="--i:6">${foldHead('🔔 ' + t('hRem'), `<span class="muted small">${t('hRemHint')}</span>`)}${homeReminders()}</div>
+        <div class="glass h-card${foldCls('recent')}" data-sec="recent" id="hRecent" style="--i:7">${foldHead('↙ ' + t('hRecent'), `<span class="muted small">${t('hRecentHint')}</span>`)}${recentHtml}</div>
+        <div style="--i:8">${listCard('pack', '🗀 ' + t('hToPack'), toPack, r => `<button class="btn sm primary" data-pack="${r.id}">${t('packNow')}</button>`)}</div>
+        <div style="--i:9">${listCard('noorder', '⚖ ' + t('hNoOrder'), noOrder, r => `<button class="btn sm" data-pick="order:${r.id}">＋ ${t('attachOrder')}</button>`)}</div>
       </div>
-    </div>
-    ${rows.length ? `<div class="glass dash-card wide h-monthly" style="--i:10"><div class="dash-card-t">📈 ${t('hMonthly')}</div>${monthlyChart(rows, norm())}</div>` : ''}`;
+    </div>`;
   if (ui.animate) countUp(box); else $$('[data-count]', box).forEach(el => { el.textContent = el.dataset.count; });
+}
+
+/* ---------- Сворачиваемые карточки главной (состояние помнится) ---------- */
+function homeFolded() { try { return new Set(JSON.parse(localStorage.getItem('home_fold') || '[]')); } catch { return new Set(); } }
+function foldCls(id) { return homeFolded().has(id) ? ' folded' : ''; }
+function foldHead(title, extra = '') {
+  return `<div class="h-title" data-fold title="${esc(t('foldHint'))}"><span class="h-title-t">${title}</span>${extra}
+    <span class="fold-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span></div>`;
+}
+function bindHomeFold() {
+  const box = $('#homeBody');
+  box.addEventListener('click', e => {
+    const all = e.target.closest('[data-fold-all]');
+    if (all) {
+      const ids = $$('[data-sec]', box).map(x => x.dataset.sec), f = homeFolded();
+      const fold = !f.size;
+      $$('[data-sec]', box).forEach(x => x.classList.toggle('folded', fold));
+      localStorage.setItem('home_fold', JSON.stringify(fold ? ids : []));
+      all.textContent = fold ? t('unfoldAll') : t('foldAll');
+      return;
+    }
+    const h = e.target.closest('[data-fold]'); if (!h || e.target.closest('a, button:not([data-fold])')) return;
+    const card = h.closest('[data-sec]'); if (!card) return;
+    const f = homeFolded(), id = card.dataset.sec;
+    if (card.classList.toggle('folded')) f.add(id); else f.delete(id);
+    localStorage.setItem('home_fold', JSON.stringify([...f]));
+    const btn = $('[data-fold-all]', box); if (btn) btn.textContent = f.size ? t('unfoldAll') : t('foldAll');
+  });
+}
+
+/* ---------- Нижнюю панель можно свернуть в маленький значок ---------- */
+function bindDockMin() {
+  const dock = $('#dock'); if (!dock) return;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'dock-min-btn';
+  btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>';
+  dock.appendChild(btn);
+  const set = min => {
+    dock.classList.toggle('min', min); document.body.classList.toggle('dock-min', min);
+    localStorage.setItem('dock_min', min ? '1' : '0');
+    btn.title = t('dockHide'); dock.title = min ? t('dockShow') : '';
+    dock.classList.remove('pop'); void dock.offsetWidth; dock.classList.add('pop');
+    requestAnimationFrame(() => moveDockLens(true));
+  };
+  btn.addEventListener('click', e => { e.stopPropagation(); set(true); });
+  // свёрнутая панель: любой щелчок по значку разворачивает её
+  dock.addEventListener('click', e => { if (dock.classList.contains('min')) { e.stopPropagation(); e.preventDefault(); set(false); } }, true);
+  set(localStorage.getItem('dock_min') === '1');
 }
 
 /** Подсказки «что сделать»: короткий список дел с кнопкой прямо в строке. */
@@ -820,7 +883,7 @@ function homeTodo({ late, soon, groups, toPack, noOrder, reports }) {
   if (noOrder.length) items.push({ ic: '⚖', kind: 'order', text: t('tdNoOrder', noOrder.length), btn: `<button class="btn sm ghost" data-rfilter="noorder">${t('tdShow')}</button>` });
   const noFile = reports.filter(r => !r.files.length);
   if (noFile.length) items.push({ ic: '📄', kind: 'order', text: t('tdNoFile', noFile.length), btn: `<button class="btn sm ghost" data-missing="#mNoFile">${t('tdShow')}</button>` });
-  return `<div class="glass h-card h-todo" style="--i:2"><div class="h-title">💡 ${t('hTodo')}</div>
+  return `<div class="glass h-card h-todo${foldCls('todo')}" data-sec="todo" style="--i:2">${foldHead('💡 ' + t('hTodo'), items.length ? `<span class="muted">${items.length}</span>` : '')}
     ${items.length ? items.map(x => `<div class="td-row td-${x.kind}"><span class="td-ic">${x.ic}</span><span class="td-text">${esc(x.text)}</span>${x.btn}</div>`).join('')
       : `<div class="h-ok">✓ ${t('hTodoNone')}</div>`}</div>`;
 }
@@ -844,21 +907,21 @@ function homeCharts(reports, rows) {
       <span class="hs-name">${esc(g.name)}</span>
       <span class="hs-bar" style="--w:${(g.total / max * 100).toFixed(1)}%"><i class="ok" style="flex:${g.got}"></i><i class="wait" style="flex:${g.wait - g.late}"></i><i class="late" style="flex:${g.late}"></i></span>
       <span class="hs-num">${g.got}/${g.total}${g.late ? ` <b class="late-t">${g.late}</b>` : ''}</span></button>`).join('');
-  return `<div class="h-charts" style="--i:3">
-    <div class="glass dash-card"><div class="dash-card-t">${t('hSheets')}</div>${donutChart([
+  return `<div class="h-charts">
+    <div class="dash-card h-tile"><div class="dash-card-t">${t('hSheets')}</div>${donutChart([
       { value: c.ok, color: 'var(--done)', label: t('chInTerm') },
       { value: c.lateRecv, color: 'var(--p75)', label: t('chLateRecv') },
       { value: c.wait, color: 'rgba(var(--ink-rgb),.28)', label: t('chWaiting') },
       { value: c.over, color: 'var(--late)', label: t('chOverdue') },
     ], Math.round((c.ok + c.lateRecv) / rows.length * 100), t('hSheetsGot'))}</div>
-    <div class="glass dash-card"><div class="dash-card-t">${t('hReports')}</div>${donutChart([
+    <div class="dash-card h-tile"><div class="dash-card-t">${t('hReports')}</div>${donutChart([
       { value: r.doneOrd, color: 'var(--done)', label: t('rDoneOrd') },
       { value: r.doneNo, color: 'var(--order)', label: t('rDoneNoOrd') },
       { value: r.open, color: 'var(--sent)', label: t('rOpen') },
       { value: r.late, color: 'var(--late)', label: t('rLate') },
     ], Math.round(r.doneOrd / Math.max(1, reports.length) * 100), t('hReportsClosed'))}</div>
-    <div class="glass dash-card"><div class="dash-card-t">${t('hBySvc')}<span class="muted small"> · ${t('hBySvcHint')}</span></div><div class="hs-list">${bars}</div>
-      <div class="hs-legend muted small"><i class="ok"></i>${t('chInTerm').split(' ')[0]} <i class="wait"></i>${t('chWaiting')} <i class="late"></i>${t('chOverdue')}</div></div>
+    <div class="dash-card h-tile"><div class="dash-card-t">${t('hBySvc')}<span class="muted small"> · ${t('hBySvcHint')}</span></div><div class="hs-list">${bars}</div>
+      <div class="hs-legend muted small"><span><i class="ok"></i>${t('chInTerm').split(' ')[0]}</span><span><i class="wait"></i>${t('chWaiting')}</span><span><i class="late"></i>${t('chOverdue')}</span></div></div>
   </div>`;
 }
 
@@ -955,7 +1018,7 @@ function weekCard(r, ev, date) {
   const jump = second ? `<button class="ddate ${docMode() ? 'sent' : ''}" data-jump="${docMode() ? 'sent' : 'doc'}:${second}" title="${esc(docMode() ? t('jumpSent') : t('jumpDoc'))}">${docMode() ? '↗ ' : ''}${ru(second)}</button>` : '';
   const got = ev.filter(e => e.type === 'recv' && e.r.id === r.id).length;
   return `<div class="wcard lv-${lvl}${q() && reportHit(r) ? ' hit' : ''}" data-rb="${r.id}" style="--p:${p}%" title="${esc(docMode() ? '' : t('dragHint'))}">
-    <div class="wc-top">${ordMark(r.has_order)}<span class="wc-name">${dupBadge(r)}${hl(reportName(r, false))}</span><span class="wc-pct">${p}%</span></div>
+    <div class="wc-top">${ordMark(r.has_order)}<span class="wc-name">${dupBadge(r)}${hl(reportName(r, false)).replace(/_/g, '_<wbr>')}</span><span class="wc-pct">${p}%</span></div>
     ${r.title ? `<div class="wc-title">${hl(r.title)}</div>` : ''}
     <div class="wc-meta">${jump}${got ? `<span class="muted small">↙ ${got}</span>` : ''}${tagChips(r)}</div>
     <div class="wc-svcs">${visibleServices(r).map(s => `<span class="wc-svc ${s.done ? 'ok' : s.overdue ? 'late' : ''}" title="${esc(s.received_date ? ru(s.received_date) : t('waitingN', s.open_days ?? 0))}">${s.done ? '✓ ' : ''}${hl(s.name)}</span>`).join('')}</div>
@@ -1389,6 +1452,9 @@ function bindHotkeys() {
 
 /* ================= Подключение ================= */
 function bindFeatures() {
+  bindDayPanelToggle();
+  bindHomeFold();
+  bindDockMin();
   ui.calRange = localStorage.getItem('calRange') || 'month';
   ui.week = null;          // понедельник показанной недели
   ui.sel = new Set();      // выбранные рапорты в списке

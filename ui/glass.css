@@ -746,3 +746,97 @@ body:not(.light) .day-panel .ml-kpis span, body:not(.light) .day-panel .yr {
   background: linear-gradient(160deg, rgba(255,255,255,.065), rgba(255,255,255,.02));
   border-color: rgba(255,255,255,.09);
 }
+
+/* =====================================================================
+   Раунд 33. Календарь в узком окне: панель дня выезжает по кнопке,
+   карточки недели ужимаются аккуратно, а не обрезаются
+   ===================================================================== */
+.day-panel > * { flex-shrink: 0; }          /* карточки в панели дня не сплющиваются */
+.dp-toggle { display: none; }
+.dp-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.dp-toggle.active { color: var(--accent); border-color: rgba(var(--accent-rgb), .5); }
+@media (max-width: 1180px) {
+  body .cal-wrap { grid-template-columns: minmax(0, 1fr); position: relative; }
+  body .dp-toggle { display: inline-grid; place-items: center; }
+  body .cal-wrap > .day-panel {
+    position: absolute; top: 0; right: 0; bottom: 0; width: min(340px, 88%); z-index: 6;
+    transform: translateX(24px); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: transform .35s cubic-bezier(.2,1,.3,1), opacity .25s ease, visibility 0s linear .35s;
+    background: rgba(var(--base-rgb), .95) !important;
+    backdrop-filter: blur(24px) saturate(1.5) !important; -webkit-backdrop-filter: blur(24px) saturate(1.5) !important;
+    box-shadow: -18px 0 50px rgba(0,0,0,.4) !important;
+  }
+  body.light .cal-wrap > .day-panel { background: rgba(255,255,255,.95) !important; box-shadow: -18px 0 50px rgba(20,30,60,.16) !important; }
+  body .cal-wrap.dp-open > .day-panel {
+    transform: none; opacity: 1; visibility: visible; pointer-events: auto;
+    transition: transform .35s cubic-bezier(.2,1,.3,1), opacity .25s ease;
+  }
+}
+@container (max-width: 140px) {
+  .wday .dhead .muted { display: none; }
+  .wcard { padding: 6px 6px 6px 7px; gap: 4px; }
+  .wc-top { flex-wrap: wrap; gap: 4px; }
+  .wc-name { flex: 1 1 100%; white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    overflow-wrap: break-word; font-size: 12px; line-height: 1.25; }
+  .wc-title { display: none; }
+  .wc-meta .tag-chip { display: none; }
+  .wc-meta .ddate { font-size: 10.5px; padding: 1px 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wc-svcs { gap: 2px; }
+  .wc-svc { font-size: 10px; padding: 0 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@container (max-width: 100px) {
+  .wday .rb-count { display: none; }
+  .wc-svcs { display: none; }
+}
+
+/* =====================================================================
+   Главная: сворачиваемые карточки и все графики в одном блоке
+   ===================================================================== */
+body .home { max-width: 1640px; }
+.h-title[data-fold] { cursor: pointer; user-select: none; align-items: center; }
+.h-title-t { font-weight: 650; }
+.h-title .fold-ch { margin-left: auto; width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
+  color: var(--muted); flex: none; transition: background .2s ease, color .2s ease; }
+.h-title[data-fold]:hover .fold-ch { background: rgba(127,127,127,.16); color: var(--text); }
+.fold-ch svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
+.h-card.folded .fold-ch svg { transform: rotate(-90deg); }
+.h-card.folded > :not(.h-title) { display: none !important; }
+.h-card.folded { gap: 0; }
+.h-card.folded .h-title { margin-bottom: 0; }
+.h-card.folded .h-title .muted.small { display: none; }
+.h-charts-card { gap: 12px; }
+.h-charts-card .h-charts { gap: 12px; }
+body .h-tile { padding: 12px 14px; border-radius: 14px; box-shadow: none; background: rgba(127,127,127,.06); border: 1px solid var(--edge-soft); }
+body:not(.light) .h-tile { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); box-shadow: none; }
+body.light .h-tile { background: rgba(255,255,255,.55); border-color: rgba(20,30,60,.06); box-shadow: none; }
+
+/* =====================================================================
+   Нижняя панель сворачивается в маленький значок текущего раздела
+   ===================================================================== */
+body .dock-min-btn {
+  align-self: center; flex: none; width: 26px; height: 26px; margin: 0 2px 0 4px; padding: 0; border: 0; border-radius: 999px;
+  display: grid; place-items: center; cursor: pointer; color: var(--muted); background: rgba(127,127,127,.14); opacity: .75;
+  transition: opacity .2s ease, background .2s ease;
+}
+body .dock-min-btn:hover { opacity: 1; background: rgba(127,127,127,.26); color: var(--text); }
+body .dock-min-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+body .dock.min { padding: 4px; cursor: pointer; }
+body .dock.min .nav-btn:not(.active), body .dock.min .dock-min-btn { display: none; }
+body .dock.min .nav-btn.active { min-width: 0; padding: 8px 12px; }
+body .dock.min .nav-btn.active .lbl { display: none; }
+body .dock.min::after { content: ""; position: absolute; top: -8px; left: 50%; width: 22px; height: 4px; margin-left: -11px;
+  border-radius: 4px; background: rgba(127,127,127,.55); }
+body .dock.pop { animation: dock-pop .45s cubic-bezier(.3,1.4,.5,1); }
+@keyframes dock-pop { 0% { scale: .88; } 100% { scale: 1; } }
+body.dock-min .view { padding-bottom: 66px; scroll-padding-bottom: 66px; }
+@media (prefers-reduced-motion: reduce) { body .dock.pop { animation: none; } .fold-ch svg { transition: none; } }
+body .h-kpis { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+body .hs-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+body .hs-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+body .hs-legend i { margin-left: 0; flex: none; }
+/* плитки показателей не оставляют одну плитку на отдельной строке */
+body .summary { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+body .dash-kpis, body .dash-kpis.k5 { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+/* название программы в узком окне переносится, а не обрезается */
+@media (max-width: 1250px) { body .brand-title { white-space: normal; overflow: visible; line-height: 1.15; } }
