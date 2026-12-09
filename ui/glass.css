@@ -333,3 +333,99 @@ body.light .check .switch::after { box-shadow: inset 0 0 0 1px rgba(20,30,60,.08
 @media (prefers-reduced-motion: reduce) {
   body .dock, body .dock-lens, body .ms-orb, body .ms-orb svg, body .bn-orb, body .check .switch::after { animation: none !important; transition: none !important; }
 }
+
+/* =====================================================================
+   Тёмные темы: больше лёгкости — светлее фон с цветными пятнами палитры,
+   прозрачные панели без тяжёлых вложенных коробок (как стекло над пейзажем).
+   ===================================================================== */
+body:not(.light) {
+  --surface: rgba(255,255,255,.05);
+  --surface-hover: rgba(255,255,255,.1);
+  --edge: rgba(255,255,255,.16);
+  --edge-soft: rgba(255,255,255,.08);
+  --glass: rgba(255,255,255,.07);
+  --radius: 20px;
+  --g-drop: rgba(0,0,0,.18);
+}
+/* фон: средний тон палитры + насыщенные пятна её цветов */
+body:not(.light) .bg {
+  background:
+    radial-gradient(70% 80% at 6% 4%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 70%),
+    radial-gradient(60% 70% at 96% 6%, var(--blob1), transparent 70%),
+    radial-gradient(60% 70% at 96% 6%, var(--blob1), transparent 70%),
+    radial-gradient(75% 80% at 82% 100%, var(--blob3), transparent 70%),
+    radial-gradient(75% 80% at 82% 100%, var(--blob3), transparent 70%),
+    radial-gradient(55% 60% at 40% 55%, var(--blob2), transparent 72%),
+    radial-gradient(50% 55% at 8% 96%, color-mix(in srgb, var(--sent) 22%, transparent), transparent 70%),
+    linear-gradient(160deg,
+      color-mix(in srgb, color-mix(in srgb, rgb(var(--base-rgb)) 55%, var(--accent)) 90%, white) 0%,
+      color-mix(in srgb, rgb(var(--base-rgb)) 70%, var(--accent)) 50%,
+      color-mix(in srgb, var(--bg-top) 75%, var(--accent)) 100%);
+}
+/* мягкое «зерно света» сверху, чтобы фон не был плоским */
+body:not(.light) .bg::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 60% at 50% -10%, rgba(255,255,255,.08), transparent 60%);
+}
+
+/* панели — прозрачное стекло с тонкой светлой кромкой */
+body:not(.light) .glass:not(.sheet):not(.drawer),
+body:not(.light) .cal.glass, body:not(.light) .day-panel.glass {
+  background: linear-gradient(155deg, rgba(255,255,255,.1) 0%, rgba(0,0,0,.1) 40%, rgba(0,0,0,.18) 100%);
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.04),
+    0 24px 60px -28px rgba(0,0,0,.45);
+}
+body:not(.light) .cal.glass::before, body:not(.light) .day-panel.glass::before {
+  background: radial-gradient(120% 60% at 0% 0%, rgba(255,255,255,.1), transparent 55%);
+}
+body:not(.light) .sheet.glass, body:not(.light) .drawer.glass {
+  background: linear-gradient(155deg, color-mix(in srgb, rgb(var(--base-rgb)) 86%, white), rgb(var(--base-rgb)));
+  border-color: rgba(255,255,255,.16);
+}
+
+/* ячейки календаря — почти прозрачные, без «коробок» */
+body:not(.light) .cal-grid .day {
+  background: rgba(255,255,255,.035); border-color: rgba(255,255,255,.06); border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+body:not(.light) .cal-grid .day:hover { background: rgba(255,255,255,.08); }
+body:not(.light) .cal-grid .day.other { background: transparent; }
+body:not(.light) .day[class*="st-"] {
+  background: linear-gradient(180deg, rgba(var(--c), .24), rgba(var(--c), .08));
+  border-color: rgba(var(--c), .5);
+}
+
+/* плитки, карточки, строки — светлое тонкое стекло */
+body:not(.light) .stat, body:not(.light) .kpi, body:not(.light) .dash-card,
+body:not(.light) .day-panel .dgroup, body:not(.light) .day-panel .ml-row,
+body:not(.light) .day-panel .ml-kpis span, body:not(.light) .day-panel .yr {
+  background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.035));
+  border-color: rgba(255,255,255,.1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+}
+body:not(.light) .stat:hover, body:not(.light) .kpi-link:hover { background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.06)); }
+body:not(.light) .seg { background: rgba(0,0,0,.14); border-color: rgba(255,255,255,.08); box-shadow: inset 0 1px 3px rgba(0,0,0,.18); }
+body:not(.light) .btn { border-color: rgba(255,255,255,.14); }
+body:not(.light) .day-panel .panel-tabs { background: rgba(0,0,0,.12); }
+body:not(.light) input, body:not(.light) select, body:not(.light) textarea { background-color: rgba(0,0,0,.14); }
+
+/* нижняя панель в тёмных темах — нейтральное дымчатое стекло, белая прозрачная линза */
+body:not(.light) .dock {
+  border-color: rgba(255,255,255,.2);
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.07));
+  box-shadow: 0 20px 44px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.18),
+    inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(255,255,255,.05);
+}
+body:not(.light) .dock .nav-btn { color: rgba(255,255,255,.66); }
+body:not(.light) .dock .nav-btn:hover { color: #fff; }
+body:not(.light) .dock .nav-btn.active { color: #fff; }
+body:not(.light) .dock .nav-btn.active .ico svg { stroke: var(--accent); fill: rgba(var(--accent-rgb), .3); }
+body:not(.light) .dock-lens {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.3), transparent 62%),
+    linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), inset 0 2px 2px rgba(255,255,255,.35),
+    inset 0 -4px 10px rgba(255,255,255,.06), 0 10px 24px rgba(0,0,0,.3);
+}
+body:not(.light) .dock-lens::after { opacity: .45; }
