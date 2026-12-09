@@ -353,8 +353,10 @@ fn build_state(c: &Connection) -> Res<Value> {
                 ))
             })
             .map_err(err)?;
+        let cloud = extra::cloud_stamps(c);
         for row in rows {
             let (id, number, title, sent, note, archive, order_date, packed_at, tags) = row.map_err(err)?;
+            let (cloud_at, cloud_path) = cloud.get(&id).cloned().map_or((Value::Null, Value::Null), |(a, p)| (json!(a), json!(p)));
             let services = services_by_report.remove(&id).unwrap_or_default();
             let report_files = files_by_report.remove(&id).unwrap_or_default();
             let order_files = orders_by_report.remove(&id).unwrap_or_default();
@@ -394,6 +396,8 @@ fn build_state(c: &Connection) -> Res<Value> {
                 "overdue": overdue,
                 "services": services,
                 "tags": extra::split_tags(&tags),
+                "cloud_at": cloud_at,
+                "cloud_path": cloud_path,
             }));
         }
     }
@@ -417,6 +421,8 @@ fn build_state(c: &Connection) -> Res<Value> {
         "trash": extra::trash_list(c)?,
         "service_dir": extra::service_dir(c)?,
         "user": extra::user(),
+        "onedrive": extra::onedrive_root(),
+        "recent_reminders": extra::recent_reminders(c, 40)?,
     }))
 }
 
@@ -1078,7 +1084,17 @@ fn pack_report(db: State<Db>, report_id: i64) -> Res<Value> {
     )
     .map_err(err)?;
     extra::log(&c, Some(report_id), "pack", &target.to_string_lossy());
+    // по желанию — сразу копия в OneDrive
+    let cloud = if setting(&c, "cloud_auto") == "1" && !setting(&c, "cloud_dir").trim().is_empty() {
+        match extra::backup_one(&c, report_id) {
+            Ok((p, n)) => json!({ "path": p, "files": n }),
+            Err(e) => json!({ "error": e }),
+        }
+    } else {
+        Value::Null
+    };
     Ok(json!({
+        "cloud": cloud,
         "path": target.to_string_lossy(),
         "done": done,
         "missing": missing,
@@ -1922,6 +1938,9 @@ fn main() {
             extra::log_reminders,
             extra::get_reminders,
             extra::delete_reminder,
+            extra::backup_package,
+            extra::backup_all_packages,
+            extra::pick_cloud_dir,
         ])
         .run(tauri::generate_context!())
         .expect("не удалось запустить приложение");

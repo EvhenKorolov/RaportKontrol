@@ -44,7 +44,7 @@ Object.assign(I18N.ru, {
   trashPurgeAsk: n => `Удалить навсегда «${n}»? Восстановить будет нельзя.`, trashClearAsk: n => `Удалить навсегда все записи корзины (${n})? Восстановить будет нельзя.`,
   trashLeft: n => `удалится через ${n} ${pluralRu(n, 'день', 'дня', 'дней')}`, trashReport: 'Рапорт', trashFile: 'Файл',
   setHistory: 'Журнал изменений', histFilter: 'Фильтр по журналу…', histEmpty: 'Записей пока нет', histCard: 'История изменений',
-  hist: { extend: 'срок службы', remind: 'напоминание', create: 'создан', edit: 'изменён', delete: 'удалён в корзину', restore: 'восстановлен из корзины', restore_file: 'файл восстановлен', received: 'дата получения',
+  hist: { cloud: 'копия в OneDrive', extend: 'срок службы', remind: 'напоминание', create: 'создан', edit: 'изменён', delete: 'удалён в корзину', restore: 'восстановлен из корзины', restore_file: 'файл восстановлен', received: 'дата получения',
     order_date: 'дата приказа', attach: 'прикреплён файл', unlink: 'файл откреплён', pack: 'собран пакет', unpack: 'пакет отменён', move_date: 'перенесена дата отправки', import: 'импорт из Excel' },
   docPrint: 'Печать / сохранить в PDF', docWord: 'Сохранить для Word (.doc)', docInventory: 'Опись пакета', docSaved: p => `Сохранено: ${p}`,
   invTitle: 'ОПИСЬ ДОКУМЕНТОВ ПАКЕТА', invNo: '№', invDoc: 'Документ', invFile: 'Файл', invDate: 'Дата', invReportDoc: 'Рапорт', invSheet: s => `Ведомость — ${s}`, invOrder: 'Приказ',
@@ -60,6 +60,23 @@ Object.assign(I18N.ru, {
   keysTitle: 'Горячие клавиши', keysBtn: 'Горячие клавиши (F1)',
   keys: [['← →', 'предыдущий / следующий месяц (неделя)'], ['T', 'сегодня'], ['W', 'месяц / неделя'], ['N', 'новый рапорт'], ['1–6', 'Главная, Календарь, Календарь рапортов, Рапорты, Отчёты, Настройки'],
     ['Ctrl+K', 'быстрые команды: разделы, рапорты, темы, напоминания'], ['Ctrl+F', 'поиск'], ['Esc', 'закрыть окно / очистить поиск'], ['? F1', 'эта подсказка']],
+  showList: 'Показать список', cloudTitle: 'Копии пакетов в OneDrive', cloudDir: 'Папка OneDrive', cloudPick: 'Выбрать…',
+  cloudUse: p => `Взять OneDrive: ${p}`, cloudNoOd: 'OneDrive на этом компьютере не найден — выберите любую папку (облако, флешка, сетевой диск).',
+  cloudAuto: 'Копировать в OneDrive сразу после сборки пакета', cloudAll: 'Скопировать все пакеты',
+  cloudHint: 'Собранные пакеты копируются целиком в отдельную папку; OneDrive сам выгрузит их в облако. Повторная копия заменяет прежнюю.',
+  cloudBtn: 'Копия в OneDrive', cloudRefresh: 'Обновить копию', cloudNone: 'Копии в OneDrive нет', cloudAt: d => `копия в OneDrive от ${d}`,
+  cloudStale: 'пакет изменился после копирования', cloudDone: n => `Скопировано в OneDrive: ${n} файл(ов)`,
+  cloudAllDone: (n, f) => `Скопировано пакетов: ${n}` + (f ? ` · ошибок: ${f}` : ''), cloudNeedDir: 'Сначала укажите папку OneDrive в настройках',
+  hSheetsGot: 'получено', hReportsClosed: 'закрыто', hPicture: 'Общая картина', hSheets: 'Ведомости', hReports: 'Рапорты и приказы', hBySvc: 'По службам', hBySvcHint: 'щелчок — рапорты службы',
+  hMonthly: 'Динамика по месяцам', hTodo: 'Что стоит сделать', hTodoNone: 'Срочных дел нет — всё под контролем',
+  hRem: 'Напоминания', hRemHint: 'кому и когда напоминали', hRemNone: 'Напоминаний ещё не было — кнопка «📋 Напоминание» запишет первое',
+  rDoneOrd: 'выполнены, приказ есть', rDoneNoOrd: 'выполнены, без приказа', rOpen: 'в работе', rLate: 'просрочены',
+  tdRemind: (svc, n, last) => `${svc}: просрочено ведомостей — ${n}` + (last ? `, последнее напоминание ${last}` : ', напоминаний не было'),
+  tdSoon: n => `Срок истекает в ближайшие 5 дней: ${n} ведомост(ей) — напомните заранее`,
+  tdNoOrder: n => `Выполнены, но без приказа: ${n} рапорт(ов)`, tdNoFile: n => `Нет файла рапорта: ${n}`,
+  tdPack: n => `Готовы к архиву, пакет не собран: ${n}`, tdCloud: n => `Пакеты без свежей копии в OneDrive: ${n}`,
+  tdDueSoon: n => `Продлённый срок истекает в ближайшие 3 дня: ${n}`,
+  tdRemindBtn: 'Напомнить', tdShow: 'Показать', tdPackAll: 'Собрать все', tdCopyAll: 'Скопировать',
   remindLogged: 'отмечено в журнале напоминаний', remindN: n => `напомнено ${n}×`, remindLast: d => `посл. ${d}`,
   remHist: 'Напоминания', remAdd: 'Отметить', remNotePh: 'как и кому: звонок, письмо, ФИО…', remNone: 'Напоминаний ещё не было',
   remTip: 'Журнал напоминаний этой службе', remDel: 'Удалить запись',
@@ -108,7 +125,7 @@ Object.assign(I18N.uk, {
   trashPurgeAsk: n => `Видалити назавжди «${n}»? Відновити буде неможливо.`, trashClearAsk: n => `Видалити назавжди всі записи кошика (${n})? Відновити буде неможливо.`,
   trashLeft: n => `видалиться через ${n} ${pluralRu(n, 'день', 'дні', 'днів')}`, trashReport: 'Рапорт', trashFile: 'Файл',
   setHistory: 'Журнал змін', histFilter: 'Фільтр за журналом…', histEmpty: 'Записів поки немає', histCard: 'Історія змін',
-  hist: { extend: 'строк служби', remind: 'нагадування', create: 'створено', edit: 'змінено', delete: 'видалено в кошик', restore: 'відновлено з кошика', restore_file: 'файл відновлено', received: 'дата отримання',
+  hist: { cloud: 'копія в OneDrive', extend: 'строк служби', remind: 'нагадування', create: 'створено', edit: 'змінено', delete: 'видалено в кошик', restore: 'відновлено з кошика', restore_file: 'файл відновлено', received: 'дата отримання',
     order_date: 'дата наказу', attach: 'прикріплено файл', unlink: 'файл відкріплено', pack: 'зібрано пакет', unpack: 'пакет скасовано', move_date: 'перенесено дату відправлення', import: 'імпорт з Excel' },
   docPrint: 'Друк / зберегти в PDF', docWord: 'Зберегти для Word (.doc)', docInventory: 'Опис пакета', docSaved: p => `Збережено: ${p}`,
   invTitle: 'ОПИС ДОКУМЕНТІВ ПАКЕТА', invDoc: 'Документ', invFile: 'Файл', invDate: 'Дата', invReportDoc: 'Рапорт', invSheet: s => `Відомість — ${s}`, invOrder: 'Наказ',
@@ -124,6 +141,23 @@ Object.assign(I18N.uk, {
   keysTitle: 'Гарячі клавіші', keysBtn: 'Гарячі клавіші (F1)',
   keys: [['← →', 'попередній / наступний місяць (тиждень)'], ['T', 'сьогодні'], ['W', 'місяць / тиждень'], ['N', 'новий рапорт'], ['1–6', 'Головна, Календар, Календар рапортів, Рапорти, Звіти, Налаштування'],
     ['Ctrl+K', 'швидкі команди: розділи, рапорти, теми, нагадування'], ['Ctrl+F', 'пошук'], ['Esc', 'закрити вікно / очистити пошук'], ['? F1', 'ця підказка']],
+  showList: 'Показати список', cloudTitle: 'Копії пакетів в OneDrive', cloudDir: 'Папка OneDrive', cloudPick: 'Вибрати…',
+  cloudUse: p => `Узяти OneDrive: ${p}`, cloudNoOd: 'OneDrive на цьому компʼютері не знайдено — оберіть будь-яку папку (хмара, флешка, мережевий диск).',
+  cloudAuto: 'Копіювати в OneDrive одразу після збирання пакета', cloudAll: 'Скопіювати всі пакети',
+  cloudHint: 'Зібрані пакети копіюються цілком в окрему папку; OneDrive сам вивантажить їх у хмару. Повторна копія замінює попередню.',
+  cloudBtn: 'Копія в OneDrive', cloudRefresh: 'Оновити копію', cloudNone: 'Копії в OneDrive немає', cloudAt: d => `копія в OneDrive від ${d}`,
+  cloudStale: 'пакет змінився після копіювання', cloudDone: n => `Скопійовано в OneDrive: ${n} файл(ів)`,
+  cloudAllDone: (n, f) => `Скопійовано пакетів: ${n}` + (f ? ` · помилок: ${f}` : ''), cloudNeedDir: 'Спершу вкажіть папку OneDrive в налаштуваннях',
+  hSheetsGot: 'отримано', hReportsClosed: 'закрито', hPicture: 'Загальна картина', hSheets: 'Відомості', hReports: 'Рапорти й накази', hBySvc: 'За службами', hBySvcHint: 'клік — рапорти служби',
+  hMonthly: 'Динаміка за місяцями', hTodo: 'Що варто зробити', hTodoNone: 'Термінових справ немає — все під контролем',
+  hRem: 'Нагадування', hRemHint: 'кому і коли нагадували', hRemNone: 'Нагадувань ще не було — кнопка «📋 Нагадування» запише перше',
+  rDoneOrd: 'виконані, наказ є', rDoneNoOrd: 'виконані, без наказу', rOpen: 'в роботі', rLate: 'прострочені',
+  tdRemind: (svc, n, last) => `${svc}: прострочено відомостей — ${n}` + (last ? `, останнє нагадування ${last}` : ', нагадувань не було'),
+  tdSoon: n => `Строк спливає протягом 5 днів: ${n} відомост(ей) — нагадайте заздалегідь`,
+  tdNoOrder: n => `Виконані, але без наказу: ${n} рапорт(ів)`, tdNoFile: n => `Немає файлу рапорту: ${n}`,
+  tdPack: n => `Готові до архіву, пакет не зібрано: ${n}`, tdCloud: n => `Пакети без свіжої копії в OneDrive: ${n}`,
+  tdDueSoon: n => `Продовжений строк спливає протягом 3 днів: ${n}`,
+  tdRemindBtn: 'Нагадати', tdShow: 'Показати', tdPackAll: 'Зібрати всі', tdCopyAll: 'Скопіювати',
   remindLogged: 'відмічено в журналі нагадувань', remindN: n => `нагадано ${n}×`, remindLast: d => `ост. ${d}`,
   remHist: 'Нагадування', remAdd: 'Відмітити', remNotePh: 'як і кому: дзвінок, лист, ПІБ…', remNone: 'Нагадувань ще не було',
   remTip: 'Журнал нагадувань цій службі', remDel: 'Видалити запис',
@@ -582,10 +616,11 @@ async function checkWeekly() {
 function renderHome() {
   const box = $('#homeBody');
   const reports = S.reports.filter(matches);
-  const late = [], soon = [], recent = [];
+  const late = [], soon = [], recent = [], rows = [];
   let waiting = 0;
   const weekAgo = addDays(S.today, -7);
   for (const r of reports) for (const s of visibleServices(r)) {
+    rows.push({ r, s });
     if (pending(s)) {
       waiting++;
       if (s.overdue) late.push({ r, s });
@@ -609,7 +644,7 @@ function renderHome() {
       <span class="h-when">${ru(due).slice(0, 5)}</span><span class="h-name"><b>${hl(s.name)}</b> · ${hl(reportName(r))}</span>${svcMarks(s)}<span class="grow"></span>
       <span class="muted small">${t('inDays', CH.diff(S.today, due))}</span>
       <button class="icon-btn" data-remind="${s.id}" title="${esc(t('remindOne'))}">📋</button></div>`).join('') : `<div class="muted small h-empty">${t('hNothingSoon')}</div>`;
-  const recentHtml = recent.length ? recent.sort((a, b) => b.s.received_date.localeCompare(a.s.received_date)).slice(0, 12).map(({ r, s }) => `<div class="h-row" data-open="${r.id}">
+  const recentHtml = recent.length ? recent.sort((a, b) => b.s.received_date.localeCompare(a.s.received_date)).slice(0, 10).map(({ r, s }) => `<div class="h-row" data-open="${r.id}">
       <span class="h-when">${ru(s.received_date).slice(0, 5)}</span><span class="h-name"><b>${hl(s.name)}</b> · ${hl(reportName(r))}</span><span class="grow"></span>
       <span class="muted small ${s.overdue ? 'late-t' : ''}">${t('days', s.days ?? 0)}</span></div>`).join('') : `<div class="muted small h-empty">${t('hNoRecent')}</div>`;
   const listCard = (title, list, btn) => list.length ? `<div class="glass h-card"><div class="h-title">${title}<span class="muted">${list.length}</span></div>
@@ -621,22 +656,154 @@ function renderHome() {
       <div class="muted">${t('homeHello')}</div></div><span class="grow"></span>
       <button class="btn" data-week-doc>🖨 ${t('printSummary')}</button></div>
     <div class="summary h-kpis" style="--i:1">
-      <div class="kpi glass ${late.length ? 'k-late' : ''}"><span>${t('kOverdueSvc')}</span><b style="color:var(--late)" data-count="${late.length}">0</b></div>
-      <div class="kpi glass"><span>${t('kSoon')}</span><b style="color:var(--p75)" data-count="${soon.length}">0</b></div>
-      <div class="kpi glass"><span>${t('kWaiting')}</span><b style="color:var(--recv)" data-count="${waiting}">0</b></div>
-      <div class="kpi glass"><span>${t('wRecv')} · 7 ${t('dShort')}</span><b style="color:var(--done)" data-count="${w.recv.length}">0</b></div>
-      <div class="kpi glass"><span>${t('kNoOrderDone')}</span><b style="color:var(--order)" data-count="${noOrder.length}">0</b></div>
+      <button class="kpi glass kpi-link ${late.length ? 'k-late' : ''}" data-scroll="#hAttention" title="${esc(t('showList'))}"><span>${t('kOverdueSvc')}</span><b style="color:var(--late)" data-count="${late.length}">0</b></button>
+      <button class="kpi glass kpi-link" data-scroll="#hSoon" title="${esc(t('showList'))}"><span>${t('kSoon')}</span><b style="color:var(--p75)" data-count="${soon.length}">0</b></button>
+      <button class="kpi glass kpi-link" data-rfilter="open" title="${esc(t('showList'))}"><span>${t('kWaiting')}</span><b style="color:var(--recv)" data-count="${waiting}">0</b></button>
+      <button class="kpi glass kpi-link" data-scroll="#hRecent" title="${esc(t('showList'))}"><span>${t('wRecv')} · 7 ${t('dShort')}</span><b style="color:var(--done)" data-count="${w.recv.length}">0</b></button>
+      <button class="kpi glass kpi-link" data-rfilter="noorder" title="${esc(t('showList'))}"><span>${t('kNoOrderDone')}</span><b style="color:var(--order)" data-count="${noOrder.length}">0</b></button>
     </div>
+    ${homeTodo({ late, soon, groups, toPack, noOrder, reports })}
+    ${homeCharts(reports, rows)}
     <div class="h-grid">
-      <div class="glass h-card h-main" style="--i:2"><div class="h-title">⚠ ${t('hAttention')}<span class="muted small">${t('hAttentionHint')}</span></div>${lateHtml}</div>
+      <div class="glass h-card h-main" id="hAttention" style="--i:4"><div class="h-title">⚠ ${t('hAttention')}<span class="muted small">${t('hAttentionHint')}</span></div>${lateHtml}</div>
       <div class="h-side">
-        <div class="glass h-card" style="--i:3"><div class="h-title">⏳ ${t('hSoon')}<span class="muted small">${t('hSoonHint')}</span></div>${soonHtml}</div>
-        <div class="glass h-card" style="--i:4"><div class="h-title">↙ ${t('hRecent')}<span class="muted small">${t('hRecentHint')}</span></div>${recentHtml}</div>
-        <div style="--i:5">${listCard('🗀 ' + t('hToPack'), toPack, r => `<button class="btn sm primary" data-pack="${r.id}">${t('packNow')}</button>`)}</div>
-        <div style="--i:6">${listCard('⚖ ' + t('hNoOrder'), noOrder, r => `<button class="btn sm" data-pick="order:${r.id}">＋ ${t('attachOrder')}</button>`)}</div>
+        <div class="glass h-card" id="hSoon" style="--i:5"><div class="h-title">⏳ ${t('hSoon')}<span class="muted small">${t('hSoonHint')}</span></div>${soonHtml}</div>
+        <div class="glass h-card" id="hRem" style="--i:6"><div class="h-title">🔔 ${t('hRem')}<span class="muted small">${t('hRemHint')}</span></div>${homeReminders()}</div>
+        <div class="glass h-card" id="hRecent" style="--i:7"><div class="h-title">↙ ${t('hRecent')}<span class="muted small">${t('hRecentHint')}</span></div>${recentHtml}</div>
+        <div style="--i:8">${listCard('🗀 ' + t('hToPack'), toPack, r => `<button class="btn sm primary" data-pack="${r.id}">${t('packNow')}</button>`)}</div>
+        <div style="--i:9">${listCard('⚖ ' + t('hNoOrder'), noOrder, r => `<button class="btn sm" data-pick="order:${r.id}">＋ ${t('attachOrder')}</button>`)}</div>
       </div>
-    </div>`;
+    </div>
+    ${rows.length ? `<div class="glass dash-card wide h-monthly" style="--i:10"><div class="dash-card-t">📈 ${t('hMonthly')}</div>${monthlyChart(rows, norm())}</div>` : ''}`;
   if (ui.animate) countUp(box); else $$('[data-count]', box).forEach(el => { el.textContent = el.dataset.count; });
+}
+
+/** Подсказки «что сделать»: короткий список дел с кнопкой прямо в строке. */
+function homeTodo({ late, soon, groups, toPack, noOrder, reports }) {
+  const items = [];
+  for (const list of groups) {
+    const last = list.map(x => x.s.last_reminder).filter(Boolean).sort().pop();
+    // напоминали недавно (2 дня) — не дёргаем
+    if (last && CH.diff(last.slice(0, 10), S.today) < 2) continue;
+    items.push({ ic: '📋', kind: 'late', text: t('tdRemind', list[0].s.name, list.length, last && shortDate(last)),
+      btn: `<button class="btn sm" data-remind-svc="${esc(list[0].s.name)}">${t('tdRemindBtn')}</button>` });
+  }
+  const dueSoon = late.length + soon.length ? soon.filter(x => x.s.due_date && x.due <= addDays(S.today, 3)) : [];
+  if (dueSoon.length) items.push({ ic: '⏱', kind: 'warn', text: t('tdDueSoon', dueSoon.length), btn: `<button class="btn sm ghost" data-scroll="#hSoon">${t('tdShow')}</button>` });
+  else if (soon.length) items.push({ ic: '⏳', kind: 'warn', text: t('tdSoon', soon.length), btn: `<button class="btn sm ghost" data-scroll="#hSoon">${t('tdShow')}</button>` });
+  if (toPack.length) items.push({ ic: '🗀', kind: 'ok', text: t('tdPack', toPack.length), btn: `<button class="btn sm primary" data-pack-all>${t('tdPackAll')}</button>` });
+  if (S.settings.cloud_dir) {
+    const stale = reports.filter(r => r.packed && (!r.cloud_at || (r.packed_at && r.cloud_at < r.packed_at)));
+    if (stale.length) items.push({ ic: '☁', kind: 'ok', text: t('tdCloud', stale.length), btn: `<button class="btn sm" data-cloud-all>${t('tdCopyAll')}</button>` });
+  }
+  if (noOrder.length) items.push({ ic: '⚖', kind: 'order', text: t('tdNoOrder', noOrder.length), btn: `<button class="btn sm ghost" data-rfilter="noorder">${t('tdShow')}</button>` });
+  const noFile = reports.filter(r => !r.files.length);
+  if (noFile.length) items.push({ ic: '📄', kind: 'order', text: t('tdNoFile', noFile.length), btn: `<button class="btn sm ghost" data-missing="#mNoFile">${t('tdShow')}</button>` });
+  return `<div class="glass h-card h-todo" style="--i:2"><div class="h-title">💡 ${t('hTodo')}</div>
+    ${items.length ? items.map(x => `<div class="td-row td-${x.kind}"><span class="td-ic">${x.ic}</span><span class="td-text">${esc(x.text)}</span>${x.btn}</div>`).join('')
+      : `<div class="h-ok">✓ ${t('hTodoNone')}</div>`}</div>`;
+}
+
+/** Графики главной: ведомости, рапорты/приказы, загрузка служб. */
+function homeCharts(reports, rows) {
+  if (!rows.length) return '';
+  const c = { ok: 0, lateRecv: 0, wait: 0, over: 0 };
+  for (const { s } of rows) {
+    if (s.done || s.received_date) (s.days != null && svcNorm(s) && s.days > svcNorm(s) ? c.lateRecv++ : c.ok++);
+    else (s.overdue ? c.over++ : c.wait++);
+  }
+  const r = { doneOrd: 0, doneNo: 0, open: 0, late: 0 };
+  for (const x of reports) {
+    if (x.complete) (x.has_order ? r.doneOrd++ : r.doneNo++);
+    else (x.overdue ? r.late++ : r.open++);
+  }
+  const svc = serviceSummary(reports).slice(0, 8);
+  const max = Math.max(1, ...svc.map(g => g.total));
+  const bars = svc.map(g => `<button class="hs-row" data-svc-search="${esc(g.name)}" title="${esc(t('hBySvcHint'))}">
+      <span class="hs-name">${esc(g.name)}</span>
+      <span class="hs-bar" style="--w:${(g.total / max * 100).toFixed(1)}%"><i class="ok" style="flex:${g.got}"></i><i class="wait" style="flex:${g.wait - g.late}"></i><i class="late" style="flex:${g.late}"></i></span>
+      <span class="hs-num">${g.got}/${g.total}${g.late ? ` <b class="late-t">${g.late}</b>` : ''}</span></button>`).join('');
+  return `<div class="h-charts" style="--i:3">
+    <div class="glass dash-card"><div class="dash-card-t">${t('hSheets')}</div>${donutChart([
+      { value: c.ok, color: 'var(--done)', label: t('chInTerm') },
+      { value: c.lateRecv, color: 'var(--p75)', label: t('chLateRecv') },
+      { value: c.wait, color: 'rgba(var(--ink-rgb),.28)', label: t('chWaiting') },
+      { value: c.over, color: 'var(--late)', label: t('chOverdue') },
+    ], Math.round((c.ok + c.lateRecv) / rows.length * 100), t('hSheetsGot'))}</div>
+    <div class="glass dash-card"><div class="dash-card-t">${t('hReports')}</div>${donutChart([
+      { value: r.doneOrd, color: 'var(--done)', label: t('rDoneOrd') },
+      { value: r.doneNo, color: 'var(--order)', label: t('rDoneNoOrd') },
+      { value: r.open, color: 'var(--sent)', label: t('rOpen') },
+      { value: r.late, color: 'var(--late)', label: t('rLate') },
+    ], Math.round(r.doneOrd / Math.max(1, reports.length) * 100), t('hReportsClosed'))}</div>
+    <div class="glass dash-card"><div class="dash-card-t">${t('hBySvc')}<span class="muted small"> · ${t('hBySvcHint')}</span></div><div class="hs-list">${bars}</div>
+      <div class="hs-legend muted small"><i class="ok"></i>${t('chInTerm').split(' ')[0]} <i class="wait"></i>${t('chWaiting')} <i class="late"></i>${t('chOverdue')}</div></div>
+  </div>`;
+}
+
+/** Последние напоминания: когда, какой службе, по какому рапорту. */
+function homeReminders() {
+  const list = (S.recent_reminders || []).slice(0, 8);
+  if (!list.length) return `<div class="muted small h-empty">${t('hRemNone')}</div>`;
+  return list.map(m => {
+    const r = findReport(m.report_id);
+    return `<div class="h-row" data-open="${m.report_id}"><span class="h-when">${ru(m.at.slice(0, 10)).slice(0, 5)}</span>
+      <span class="h-name"><b>${hl(m.service)}</b> · ${r ? hl(reportName(r)) : '—'}${m.note ? ` <span class="muted">— ${esc(m.note)}</span>` : ''}</span>
+      <span class="grow"></span><span class="muted small nowrap">${m.at.slice(11, 16)}</span></div>`;
+  }).join('');
+}
+
+/* ---------- Отсутствующие файлы: кнопки прикрепить ---------- */
+function missBtns(r) {
+  return (r.files.length ? '' : `<button class="btn sm" data-pick="report:${r.id}">＋ ${t('addReport')}</button>`)
+    + (r.has_order ? '' : `<button class="btn sm" data-pick="order:${r.id}">＋ ${t('addOrder')}</button>`);
+}
+
+/* ---------- Копии пакетов в OneDrive ---------- */
+function cloudRow(r) {
+  const has = !!r.cloud_at, stale = has && r.packed_at && r.cloud_at < r.packed_at;
+  return `<div class="arch-row cloud ${has && !stale ? 'ok' : ''}"><span class="arch-ic">☁</span>
+    <div class="grow">${has ? `<b>${t('cloudAt', ru(r.cloud_at.slice(0, 10)) + ' ' + r.cloud_at.slice(11, 16))}</b>${stale ? ` <span class="late-t small">· ${t('cloudStale')}</span>` : ''}
+      <div class="muted small path">${esc(r.cloud_path || '')}</div>` : `<span class="muted">${t('cloudNone')}</span>`}</div>
+    ${has && r.cloud_path ? `<button class="btn sm" data-open-folder="${esc(r.cloud_path)}">📂</button>` : ''}
+    <button class="btn sm ${has && !stale ? '' : 'primary'}" data-cloud="${r.id}">☁ ${t(has ? 'cloudRefresh' : 'cloudBtn')}</button></div>`;
+}
+function cloudSettings(st) {
+  const od = S.onedrive, sugg = od && `${od}\\Рапорт-Контроль`;
+  return `<div class="cloud-set"><div class="h3">☁ ${t('cloudTitle')}</div>
+    <label class="field">${t('cloudDir')}
+      <div class="path-row"><code class="grow">${st.cloud_dir ? esc(st.cloud_dir) : `<span class="muted">${t('notSet')}</span>`}</code>
+        <button class="btn" id="btnCloudDir">${t('cloudPick')}</button>
+        ${st.cloud_dir ? `<button class="btn ghost" data-open-folder="${esc(st.cloud_dir)}">📂</button>` : ''}</div>
+      ${sugg && st.cloud_dir !== sugg ? `<button class="btn sm ghost cloud-use" data-cloud-use="${esc(sugg)}">${esc(t('cloudUse', sugg))}</button>` : ''}
+      ${od ? '' : `<small>${t('cloudNoOd')}</small>`}
+      <small>${t('cloudHint')}</small></label>
+    <label class="check"><input type="checkbox" id="setCloudAuto" ${st.cloud_auto === '1' ? 'checked' : ''}><span class="switch"></span>${t('cloudAuto')}</label>
+    ${st.cloud_dir ? `<button class="btn" data-cloud-all>☁ ${t('cloudAll')}</button>` : ''}</div>`;
+}
+async function cloudOne(id) {
+  if (!S.settings.cloud_dir) { toast(t('cloudNeedDir'), 'bad'); return go('settings'); }
+  const res = await call('backup_package', id);
+  setState(res.state);
+  toast('☁ ' + t('cloudDone', res.files) + `<br><span class="small">${esc(res.path)}</span>`, 'good');
+}
+async function cloudAll() {
+  if (!S.settings.cloud_dir) { toast(t('cloudNeedDir'), 'bad'); return go('settings'); }
+  const res = await call('backup_all_packages', false);
+  setState(res.state);
+  toast('☁ ' + t('cloudAllDone', res.done, res.failed.length) + res.failed.map(f => `<br><span class="small">${esc(f.label)}: ${esc(f.error)}</span>`).join(''), res.failed.length ? 'bad' : 'good');
+}
+/** Перейти к списку рапортов с фильтром (из боковой сводки, плашек и подсказок). */
+function gotoReports(f) {
+  go('reports');
+  ui.filter = f;
+  $$('#reportFilter button').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+  ui.animate = true; renderReports(); ui.animate = false;
+}
+function scrollToEl(sel) {
+  const el = $(sel); if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 
 /* ================= Календарь: неделя ================= */
@@ -1130,7 +1297,7 @@ function bindFeatures() {
   $('#view-reports').addEventListener('click', e => { const b = e.target.closest('[data-bulk]'); if (b) bulkAction(b.dataset.bulk, b); });
   // общие кнопки новых разделов (до общего обработчика app.js — тот на document)
   document.body.addEventListener('click', async e => {
-    const el = e.target.closest('[data-tag],[data-remind],[data-remind-svc],[data-doc-inv],[data-week-doc],[data-undo],[data-doc-act],[data-trash-restore],[data-trash-purge],[data-unremind],[data-due-edit],[data-due-reset],[data-due-save],[data-rem-open],[data-rem-add],[data-rem-del],#btnTrashClear,#btnImportExcel,#btnKeys,[data-pick-theme],#btnKeysSide');
+    const el = e.target.closest('[data-tag],[data-remind],[data-remind-svc],[data-doc-inv],[data-week-doc],[data-undo],[data-doc-act],[data-trash-restore],[data-trash-purge],[data-unremind],[data-rfilter],[data-scroll],[data-missing],[data-cloud],[data-cloud-all],[data-cloud-use],[data-pack-all],#btnCloudDir,[data-due-edit],[data-due-reset],[data-due-save],[data-rem-open],[data-rem-add],[data-rem-del],#btnTrashClear,#btnImportExcel,#btnKeys,[data-pick-theme],#btnKeysSide');
     if (!el) return;
     const d = el.dataset;
     if (d.tag !== undefined) { e.stopPropagation(); return setTag(d.tag); }
@@ -1138,6 +1305,22 @@ function bindFeatures() {
     if (d.remindSvc) { e.stopPropagation(); const list = pendingBy(d.remindSvc); if (list.length) remindAndLog(list); return; }
     if (d.docInv) { e.stopPropagation(); const r = findReport(+d.docInv); if (r) docMenu(el, () => inventoryDoc(r)); return; }
     if (d.weekDoc !== undefined) { e.stopPropagation(); return docMenu(el, () => weekDoc(thisWeek())); }
+    if (d.rfilter) { e.stopPropagation(); return gotoReports(d.rfilter); }
+    if (d.scroll) { e.stopPropagation(); return scrollToEl(d.scroll); }
+    if (d.missing) {
+      e.stopPropagation(); go('analytics'); ui.anTab = 'missing';
+      $$('#anTabs button').forEach(b => b.classList.toggle('active', b.dataset.t === 'missing')); renderAnalytics();
+      return setTimeout(() => scrollToEl(d.missing), 80);
+    }
+    if (d.cloud) { e.stopPropagation(); return cloudOne(+d.cloud); }
+    if (d.cloudAll !== undefined) { e.stopPropagation(); return cloudAll(); }
+    if (d.cloudUse) { e.stopPropagation(); setState(await call('save_settings', { cloud_dir: d.cloudUse })); return toast(t('settingsSaved'), 'good'); }
+    if (el.id === 'btnCloudDir') return setState(await call('pick_cloud_dir'));
+    if (d.packAll !== undefined) {
+      e.stopPropagation();
+      for (const r of S.reports.filter(x => x.needs_pack)) await packReport(r.id, true);
+      return;
+    }
     if (d.unremind) { e.stopPropagation(); $('#toast').classList.remove('show'); return setState(await call('delete_reminder', d.unremind.split(',').map(Number))); }
     if (d.dueEdit || d.dueReset || d.dueSave || d.remOpen || d.remAdd || d.remDel) { e.stopPropagation(); return svcCtlClick(el, d); }
     if (d.undo) { e.stopPropagation(); $('#toast').classList.remove('show'); return undoDelete(d.undo); }
@@ -1161,6 +1344,7 @@ function bindFeatures() {
       const data = e.target.checked ? { theme: 'auto', [cur.dark ? 'theme_dark' : 'theme_light']: cur.id } : { theme: cur.id };
       return setState(await call('save_settings', data));
     }
+    if (id === 'setCloudAuto') { setState(await call('save_settings', { cloud_auto: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
     if (id === 'setOcr') { setState(await call('save_settings', { ocr: e.target.checked ? '1' : '0' })); if (e.target.checked) api.index_files().catch(() => { }); return toast(t('settingsSaved'), 'good'); }
     if (id === 'setWeekly') { setState(await call('save_settings', { weekly: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
   });

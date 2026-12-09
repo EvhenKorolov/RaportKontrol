@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS service_dir (
 INSERT OR IGNORE INTO settings(key, value) VALUES ('ocr', '1');
 INSERT OR IGNORE INTO settings(key, value) VALUES ('theme', 'dark');
 INSERT OR IGNORE INTO settings(key, value) VALUES ('weekly', '1');
+INSERT OR IGNORE INTO settings(key, value) VALUES ('cloud_dir', '');
+INSERT OR IGNORE INTO settings(key, value) VALUES ('cloud_auto', '0');
 ";
 
 pub const TRASH_DAYS: i64 = 30;
@@ -58,6 +60,13 @@ pub fn migrate(c: &Connection) -> rusqlite::Result<()> {
             "ALTER TABLE services ADD COLUMN due_date TEXT;
              ALTER TABLE services ADD COLUMN due_reason TEXT NOT NULL DEFAULT '';",
         )?;
+    }
+    // копия пакета в облачной папке (OneDrive): куда и когда
+    let has_cloud: bool = c
+        .prepare("SELECT 1 FROM pragma_table_info('reports') WHERE name = 'cloud_at'")?
+        .exists([])?;
+    if !has_cloud {
+        c.execute_batch("ALTER TABLE reports ADD COLUMN cloud_at TEXT; ALTER TABLE reports ADD COLUMN cloud_path TEXT;")?;
     }
     // журнал напоминаний службам: когда и как напомнили
     c.execute_batch(
@@ -419,6 +428,144 @@ pub fn set_sent_date(db: State<Db>, report_id: i64, date: String) -> Res<Value> 
         log(&c, Some(report_id), "move_date", &format!("{} → {}", fmt_date(&old), fmt_date(&date)));
     }
     build_state(&c)
+}
+
+// ---------- копия пакетов в OneDrive ----------
+
+/// Папка OneDrive текущего пользователя (личный или рабочий), если он установлен.
+pub fn onedrive_root() -> Option<String> {
+    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
+        .iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .find(|p| !p.trim().is_empty() && Path::new(p).is_dir())
+}
+
+/// Когда и куда последний раз копировался пакет: id рапорта → (время, путь).
+pub fn cloud_stamps(c: &Connection) -> HashMap<i64, (String, String)> {
+    let mut out = HashMap::new();
+    if let Ok(mut st) = c.prepare("SELECT id, cloud_at, COALESCE(cloud_path, '') FROM reports WHERE cloud_at IS NOT NULL") {
+        if let Ok(rows) = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))) {
+            for (id, at, p) in rows.flatten() {
+                out.insert(id, (at, p));
+            }
+        }
+    }
+    out
+}
+
+fn copy_dir(src: &Path, dst: &Path) -> std::io::Result<usize> {
+    std::fs::create_dir_all(dst)?;
+    let mut n = 0;
+    for e in std::fs::read_dir(src)? {
+        let e = e?;
+        let to = dst.join(e.file_name());
+        if e.file_type()?.is_dir() {
+            n += copy_dir(&e.path(), &to)?;
+        } else {
+            std::fs::copy(e.path(), &to)?;
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+fn norm_path(p: &Path) -> String {
+    std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf()).to_string_lossy().to_lowercase().trim_end_matches(['\\', '/']).to_string()
+}
+
+/// Скопировать собранный пакет рапорта в облачную папку. Копия заменяется целиком,
+/// чтобы в облаке не оставались файлы, убранные из пакета. Возвращает (путь копии, число файлов).
+pub fn backup_one(c: &Connection, report_id: i64) -> Res<(String, usize)> {
+    let root = setting(c, "cloud_dir");
+    if root.trim().is_empty() {
+        return Err(tr(c, "Не задана папка OneDrive (Настройки → Пакеты)", "Не задано папку OneDrive (Налаштування → Пакети)"));
+    }
+    let archive: Option<String> = c.query_row("SELECT archive_path FROM reports WHERE id=?1", [report_id], |r| r.get(0)).map_err(err)?;
+    let Some(src) = archive.filter(|a| Path::new(a).is_dir()) else {
+        return Err(tr(c, "Пакет ещё не собран — сначала соберите его", "Пакет ще не зібрано — спершу зберіть його"));
+    };
+    let src = PathBuf::from(src);
+    let root_p = PathBuf::from(root.trim());
+    std::fs::create_dir_all(&root_p).map_err(|e| format!("{}: {} ({e})", tr(c, "Папка OneDrive недоступна", "Папка OneDrive недоступна"), root_p.display()))?;
+    // облачная папка не должна совпадать с архивом или лежать внутри пакета — иначе копия затрёт оригинал
+    let (ns, nr) = (norm_path(&src), norm_path(&root_p));
+    let parent = src.parent().map(norm_path).unwrap_or_default();
+    if nr == ns || nr.starts_with(&format!("{ns}\\")) || nr == parent {
+        return Err(tr(c, "Папка OneDrive совпадает с папкой архива — выберите другую", "Папка OneDrive збігається з папкою архіву — оберіть іншу"));
+    }
+    let name = src.file_name().ok_or("bad archive path")?;
+    let dst = root_p.join(name);
+    let tmp = root_p.join(format!("{}.copying", name.to_string_lossy()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let n = copy_dir(&src, &tmp).map_err(|e| {
+        let _ = std::fs::remove_dir_all(&tmp);
+        format!("{}: {e}", tr(c, "Не удалось скопировать пакет", "Не вдалося скопіювати пакет"))
+    })?;
+    if dst.exists() {
+        std::fs::remove_dir_all(&dst).map_err(err)?;
+    }
+    std::fs::rename(&tmp, &dst).map_err(err)?;
+    let at = Local::now().format("%Y-%m-%d %H:%M").to_string();
+    c.execute("UPDATE reports SET cloud_at=?1, cloud_path=?2 WHERE id=?3", params![at, dst.to_string_lossy(), report_id]).map_err(err)?;
+    log(c, Some(report_id), "cloud", &dst.to_string_lossy());
+    Ok((dst.to_string_lossy().to_string(), n))
+}
+
+#[tauri::command]
+pub fn backup_package(db: State<Db>, report_id: i64) -> Res<Value> {
+    let c = db.0.lock().map_err(err)?;
+    let (path, files) = backup_one(&c, report_id)?;
+    Ok(json!({ "path": path, "files": files, "state": build_state(&c)? }))
+}
+
+/// Скопировать все собранные пакеты, у которых копии нет или она старее сборки.
+#[tauri::command]
+pub fn backup_all_packages(db: State<Db>, force: bool) -> Res<Value> {
+    let c = db.0.lock().map_err(err)?;
+    let ids: Vec<i64> = c
+        .prepare("SELECT id FROM reports WHERE archive_path IS NOT NULL AND (?1 OR cloud_at IS NULL OR packed_at IS NULL OR cloud_at < packed_at) ORDER BY sent_date")
+        .and_then(|mut st| st.query_map([force], |r| r.get(0)).map(|rows| rows.flatten().collect()))
+        .map_err(err)?;
+    let (mut done, mut failed) = (0, Vec::new());
+    for id in ids {
+        match backup_one(&c, id) {
+            Ok(_) => done += 1,
+            Err(e) => {
+                // не собранные (папки нет) пропускаем молча
+                if Path::new(&c.query_row("SELECT archive_path FROM reports WHERE id=?1", [id], |r| r.get::<_, String>(0)).unwrap_or_default()).is_dir() {
+                    failed.push(json!({ "label": report_label(&c, id), "error": e }));
+                }
+            }
+        }
+    }
+    Ok(json!({ "done": done, "failed": failed, "state": build_state(&c)? }))
+}
+
+/// Выбор облачной папки: диалог открывается в OneDrive, если он есть.
+#[tauri::command]
+pub fn pick_cloud_dir(window: WebviewWindow, db: State<Db>) -> Res<Value> {
+    let title = tr(&*db.0.lock().map_err(err)?, "Папка OneDrive для копий пакетов", "Папка OneDrive для копій пакетів");
+    let mut dlg = rfd::FileDialog::new().set_title(&title).set_parent(&window);
+    if let Some(od) = onedrive_root() {
+        dlg = dlg.set_directory(od);
+    }
+    let picked = dlg.pick_folder();
+    let c = db.0.lock().map_err(err)?;
+    if let Some(dir) = picked {
+        c.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('cloud_dir', ?1)", [dir.to_string_lossy()]).map_err(err)?;
+    }
+    build_state(&c)
+}
+
+/// Последние напоминания для главной: когда, какой службе, по какому рапорту, с какой пометкой.
+pub fn recent_reminders(c: &Connection, limit: i64) -> Res<Value> {
+    Ok(Value::Array(rows_json(
+        c,
+        "SELECT m.id, m.at, m.note, m.user, m.service_id, s.name AS service, s.report_id
+         FROM reminders m JOIN services s ON s.id = m.service_id
+         ORDER BY m.at DESC, m.id DESC LIMIT ?1",
+        &[&limit],
+    )?))
 }
 
 /// Сводка напоминаний по службам: id службы → (сколько раз, когда последний).
@@ -824,6 +971,38 @@ mod tests {
         let st = build_state(&c).unwrap();
         assert_eq!(st["reports"][0]["services"][0]["overdue"], true);
         assert_eq!(st["reports"][0]["services"][0]["due_reason"], "");
+    }
+
+    #[test]
+    fn package_backup_mirrors_folder_and_refuses_archive_itself() {
+        let c = db();
+        sample(&c);
+        let base = std::env::temp_dir().join(format!("raporty-cloud-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let pkg = base.join("archive").join("2026-12-01 Рапорт № 1");
+        std::fs::create_dir_all(pkg.join("ЗББ")).unwrap();
+        std::fs::write(pkg.join("рапорт.txt"), "r").unwrap();
+        std::fs::write(pkg.join("ЗББ").join("v.pdf"), "v").unwrap();
+        c.execute("UPDATE reports SET archive_path=?1 WHERE id=1", [pkg.to_string_lossy()]).unwrap();
+        assert!(backup_one(&c, 1).is_err()); // папка OneDrive не задана
+        let cloud = base.join("OneDrive");
+        c.execute("UPDATE settings SET value=?1 WHERE key='cloud_dir'", [cloud.to_string_lossy()]).unwrap();
+        let (path, n) = backup_one(&c, 1).unwrap();
+        assert_eq!(n, 2);
+        assert!(Path::new(&path).join("ЗББ").join("v.pdf").is_file());
+        // файл убран из пакета — после повторной копии его нет и в облаке
+        std::fs::remove_file(pkg.join("рапорт.txt")).unwrap();
+        backup_one(&c, 1).unwrap();
+        assert!(!Path::new(&path).join("рапорт.txt").exists());
+        assert!(!cloud.join("2026-12-01 Рапорт № 1.copying").exists());
+        let st = build_state(&c).unwrap();
+        assert!(st["reports"].as_array().unwrap().iter().any(|r| r["id"] == 1 && r["cloud_at"].is_string()));
+        assert_eq!(history_list(&c, Some(1), 1).unwrap()[0]["action"], "cloud");
+        // облачная папка = папка архива: копия затёрла бы сам пакет
+        c.execute("UPDATE settings SET value=?1 WHERE key='cloud_dir'", [base.join("archive").to_string_lossy()]).unwrap();
+        assert!(backup_one(&c, 1).is_err());
+        assert!(pkg.join("ЗББ").join("v.pdf").is_file());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

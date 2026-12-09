@@ -337,11 +337,11 @@ function renderStats() {
   const waiting = S.reports.reduce((a, r) => a + r.services.filter(s => !s.done).length, 0);
   const noOrder = S.reports.filter(r => !r.has_order).length;
   const html = `
-    <div class="stat"><span>${t('stReports')}</span><b data-count="${all}">${all}</b></div>
-    <div class="stat"><span>${t('stDone')}</span><b style="color:var(--done)" data-count="${done}">${done}</b></div>
-    <div class="stat"><span>${t('stWaiting')}</span><b style="color:var(--recv)" data-count="${waiting}">${waiting}</b></div>
-    <div class="stat"><span>${t('stLate')}</span><b style="color:var(--late)" data-count="${late}">${late}</b></div>
-    <div class="stat"><span>${t('stNoOrder')}</span><b style="color:var(--order)" data-count="${noOrder}">${noOrder}</b></div>`;
+    <button class="stat" data-rfilter="all" title="${esc(t('showList'))}"><span>${t('stReports')}</span><b data-count="${all}">${all}</b></button>
+    <button class="stat" data-rfilter="done" title="${esc(t('showList'))}"><span>${t('stDone')}</span><b style="color:var(--done)" data-count="${done}">${done}</b></button>
+    <button class="stat" data-rfilter="open" title="${esc(t('showList'))}"><span>${t('stWaiting')}</span><b style="color:var(--recv)" data-count="${waiting}">${waiting}</b></button>
+    <button class="stat" data-rfilter="late" title="${esc(t('showList'))}"><span>${t('stLate')}</span><b style="color:var(--late)" data-count="${late}">${late}</b></button>
+    <button class="stat" data-rfilter="noorder" title="${esc(t('showList'))}"><span>${t('stNoOrder')}</span><b style="color:var(--order)" data-count="${noOrder}">${noOrder}</b></button>`;
   const box = $('#sideStats');
   if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html; countUp(box); }
   renderSideServices();
@@ -794,6 +794,7 @@ function archiveBlock(r) {
       ${!r.files.length ? `<button class="btn sm" data-pick="report:${r.id}">＋ ${t('addReport')}</button>` : ''}
       ${!r.has_order ? `<button class="btn sm" data-pick="order:${r.id}">＋ ${t('addOrder')}</button>` : ''}</div>`;
   }
+  if (r.archive_path) body += cloudRow(r);
   return `<div class="dash-card-t">${t('secArchive')}</div>${body}`;
 }
 
@@ -805,7 +806,9 @@ async function packReport(id, silent = false) {
   if (res.failed.length) msg += '<br>' + t('packFailed', esc(res.failed.join('; ')));
   const miss = [res.no_report && t('missReport'), res.no_order && t('missOrder')].filter(Boolean);
   if (miss.length) msg += '<br>' + t('packIncomplete') + ': ' + miss.join(', ');
-  toast(msg, res.missing.length || res.failed.length ? 'bad' : silent || miss.length ? '' : 'good');
+  if (res.cloud?.path) msg += '<br>☁ ' + t('cloudDone', res.cloud.files);
+  if (res.cloud?.error) msg += '<br>☁ ' + esc(res.cloud.error);
+  toast(msg, res.missing.length || res.failed.length || res.cloud?.error ? 'bad' : silent || miss.length ? '' : 'good');
 }
 
 async function unpackReport(id) {
@@ -1169,24 +1172,26 @@ function renderAnalytics() {
     const noOrder = $('#anService').value ? [] : ordersData().filter(r => !r.has_order);
     body.innerHTML = `
       <div class="summary" style="--i:0">
-        <div class="kpi glass"><span>${t('mNoSheets')}</span><b style="color:var(--late)" data-count="${out.filter(x => !x.s.files.length).length}">0</b></div>
-        <div class="kpi glass"><span>${t('mNoReportFile')}</span><b style="color:var(--warn)" data-count="${noReportFile.length}">0</b></div>
-        <div class="kpi glass"><span>${t('mNoOrder')}</span><b style="color:var(--order)" data-count="${noOrder.length}">0</b></div>
+        <button class="kpi glass kpi-link" data-scroll="#mSheets"><span>${t('mNoSheets')}</span><b style="color:var(--late)" data-count="${out.filter(x => !x.s.files.length).length}">0</b></button>
+        <button class="kpi glass kpi-link" data-scroll="#mNoFile"><span>${t('mNoReportFile')}</span><b style="color:var(--warn)" data-count="${noReportFile.length}">0</b></button>
+        <button class="kpi glass kpi-link" data-scroll="#mNoOrder"><span>${t('mNoOrder')}</span><b style="color:var(--order)" data-count="${noOrder.length}">0</b></button>
       </div>
-      ${noOrder.length ? `<div class="h2" style="--i:1">${t('mReportsNoOrder')}</div>
+      ${noOrder.length ? `<div class="h2" id="mNoOrder" style="--i:1">${t('mReportsNoOrder')}</div>
       <div class="glass table-wrap" style="--i:2"><table><tr><th>${t('thReport')}</th><th>${t('thSent')}</th><th>${t('thTopic')}</th><th>${t('thPassed')}</th><th></th></tr>
         ${noOrder.map(r => `<tr class="click" data-open="${r.id}"><td>${hl(reportName(r))}</td><td>${ru(r.sent_date)}</td><td>${hl(r.title)}</td>
-          <td class="num">${CH.diff(r.sent_date, S.today)}</td><td><button class="btn sm" data-pick="order:${r.id}">＋ ${t('attachOrder')}</button></td></tr>`).join('')}
+          <td class="num">${Math.max(0, CH.diff(r.sent_date, S.today))}</td><td class="btn-cell">${missBtns(r)}</td></tr>`).join('')}
       </table></div>` : ''}
-      <div class="h2" style="--i:1">${t('mLackSheets')}</div>
+      <div class="h2" id="mSheets" style="--i:1">${t('mLackSheets')}</div>
       <div class="glass table-wrap" style="--i:2"><table>
-        <tr><th>${t('thReport')}</th><th>${t('thSent')}</th><th>${t('thService')}</th><th>${t('thPassed')}</th><th>${t('thLack')}</th></tr>
+        <tr><th>${t('thReport')}</th><th>${t('thSent')}</th><th>${t('thService')}</th><th>${t('thPassed')}</th><th>${t('thLack')}</th><th></th></tr>
         ${out.map(({ r, s, what }) => `<tr class="click" data-open="${r.id}"><td>${hl(reportName(r))}</td><td>${ru(r.sent_date)}</td><td>${hl(s.name)}</td>
-          <td class="num" style="${s.overdue ? 'color:var(--late)' : ''}">${s.days ?? s.open_days}</td><td>${esc(what)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">${t('mAllHere')}</td></tr>`}
+          <td class="num" style="${s.overdue ? 'color:var(--late)' : ''}">${s.days ?? s.open_days}</td><td>${esc(what)}</td>
+          <td class="btn-cell">${s.files.length ? '' : `<button class="btn sm" data-pick="service:${s.id}">＋ ${t('attachSheet')}</button>`}${pending(s) ? `<button class="btn sm ghost" data-remind="${s.id}" title="${esc(t('remindOne'))}">📋</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">${t('mAllHere')}</td></tr>`}
       </table></div>
-      ${noReportFile.length ? `<div class="h2" style="--i:3">${t('mReportsNoFile')}</div>
-      <div class="glass table-wrap" style="--i:4"><table><tr><th>${t('thReport')}</th><th>${t('thSent')}</th><th>${t('thTopic')}</th></tr>
-        ${noReportFile.map(r => `<tr class="click" data-open="${r.id}"><td>${hl(reportName(r))}</td><td>${ru(r.sent_date)}</td><td>${hl(r.title)}</td></tr>`).join('')}
+      ${noReportFile.length ? `<div class="h2" id="mNoFile" style="--i:3">${t('mReportsNoFile')}</div>
+      <div class="glass table-wrap" style="--i:4"><table><tr><th>${t('thReport')}</th><th>${t('thSent')}</th><th>${t('thTopic')}</th><th>${t('thPassed')}</th><th></th></tr>
+        ${noReportFile.map(r => `<tr class="click" data-open="${r.id}"><td>${hl(reportName(r))}</td><td>${ru(r.sent_date)}</td><td>${hl(r.title)}</td>
+          <td class="num">${Math.max(0, CH.diff(r.sent_date, S.today))}</td><td class="btn-cell">${missBtns(r)}</td></tr>`).join('')}
       </table></div>` : ''}`;
   }
   if (ui.animate) countUp(body); else $$('[data-count]', body).forEach(el => { el.textContent = el.dataset.count; });
@@ -1346,6 +1351,7 @@ function renderSettings() {
         <label class="radio"><input type="radio" name="amode" value="move" ${st.archive_mode === 'move' ? 'checked' : ''}> ${t('modeMove')}</label>
       </div>
       <label class="check"><input type="checkbox" id="setAuto" ${st.auto_pack === '1' ? 'checked' : ''}><span class="switch"></span>${t('setAuto')}</label>
+      ${cloudSettings(st)}
       <p class="muted small">${esc(t('setData'))}</p>
     </div>
     <div class="glass panel wide-panel" style="--i:3">
@@ -1769,6 +1775,9 @@ function makeApi() {
     pack_report: reportId => inv('pack_report', { reportId }),
     unpack_report: reportId => inv('unpack_report', { reportId }),
     pick_archive_dir: () => inv('pick_archive_dir'),
+    pick_cloud_dir: () => inv('pick_cloud_dir'),
+    backup_package: reportId => inv('backup_package', { reportId }),
+    backup_all_packages: force => inv('backup_all_packages', { force }),
     pick_emblem: () => inv('pick_emblem'),
     clear_emblem: () => inv('clear_emblem'),
     get_emblem: () => inv('get_emblem'),
