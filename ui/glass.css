@@ -26,10 +26,10 @@ body.light {
 }
 
 /* ================= Нижняя плавающая панель (по центру окна) ================= */
-body .view { padding-bottom: 104px; scroll-padding-bottom: 104px; }
+body .view { padding-bottom: 84px; scroll-padding-bottom: 84px; }
 body .dock {
-  position: fixed; left: max(50%, 580px); bottom: 16px; z-index: 40; transform: translateX(-50%);
-  display: flex; flex-direction: row; align-items: stretch; gap: 2px; padding: 6px 8px;
+  position: fixed; left: max(50%, 520px); bottom: 12px; z-index: 40; transform: translateX(-50%);
+  display: flex; flex-direction: row; align-items: stretch; gap: 0; padding: 4px 6px;
   border-radius: 999px; border: 1px solid rgba(255,255,255,.1);
   background: linear-gradient(180deg, rgba(var(--base-rgb), .66), rgba(var(--base-rgb), .46));
   backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8);
@@ -47,8 +47,8 @@ body.light .dock {
 
 body .dock .nav-btn {
   position: relative; z-index: 2; flex-direction: column; justify-content: center; gap: 3px;
-  min-width: 84px; padding: 7px 14px 5px; border-radius: 999px; overflow: visible;
-  background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 650; letter-spacing: .1px;
+  min-width: 66px; padding: 5px 10px 4px; gap: 1px; border-radius: 999px; overflow: visible;
+  background: transparent; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .1px;
   transition: color .3s ease;
 }
 body .dock .nav-btn::before { display: none; }
@@ -57,8 +57,8 @@ body .dock .nav-btn:hover, body .dock .nav-btn.active { background: transparent;
 body .dock .nav-btn:hover { color: var(--text); }
 body .dock .nav-btn.active { color: var(--accent); }
 body.light .dock .nav-btn.active { color: color-mix(in srgb, var(--accent) 88%, black); }
-body .dock .nav-btn .ico { width: 26px; height: 26px; font-size: 0; display: grid; place-items: center; }
-body .dock .nav-btn .ico svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8;
+body .dock .nav-btn .ico { width: 21px; height: 21px; font-size: 0; display: grid; place-items: center; }
+body .dock .nav-btn .ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round; transition: transform .45s cubic-bezier(.3,1.5,.5,1), fill .3s ease; }
 body .dock .nav-btn .ico svg .f { fill: currentColor; stroke: none; }
 body .dock .nav-btn.active .ico svg { fill: rgba(var(--accent-rgb), .28); transform: scale(1.1); }
@@ -67,7 +67,7 @@ body .dock .nav-btn.active .lbl { transform: scale(1.04); }
 
 /* линза — прозрачная капсула, выступает за края панели, едет с пружиной и «увеличивает» */
 body .dock-lens {
-  position: absolute; left: 0; top: -7px; bottom: -7px; width: 0; z-index: 1; pointer-events: none;
+  position: absolute; left: 0; top: -4px; bottom: -4px; width: 0; z-index: 1; pointer-events: none;
   border-radius: 999px;
   background:
     radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.16), transparent 60%),
@@ -350,17 +350,14 @@ body:not(.light) {
 /* фон: средний тон палитры + насыщенные пятна её цветов */
 body:not(.light) .bg {
   background:
-    radial-gradient(70% 80% at 6% 4%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 70%),
-    radial-gradient(60% 70% at 96% 6%, var(--blob1), transparent 70%),
-    radial-gradient(60% 70% at 96% 6%, var(--blob1), transparent 70%),
-    radial-gradient(75% 80% at 82% 100%, var(--blob3), transparent 70%),
-    radial-gradient(75% 80% at 82% 100%, var(--blob3), transparent 70%),
-    radial-gradient(55% 60% at 40% 55%, var(--blob2), transparent 72%),
-    radial-gradient(50% 55% at 8% 96%, color-mix(in srgb, var(--sent) 22%, transparent), transparent 70%),
-    linear-gradient(160deg,
-      color-mix(in srgb, color-mix(in srgb, rgb(var(--base-rgb)) 55%, var(--accent)) 90%, white) 0%,
-      color-mix(in srgb, rgb(var(--base-rgb)) 70%, var(--accent)) 50%,
-      color-mix(in srgb, var(--bg-top) 75%, var(--accent)) 100%);
+    radial-gradient(65% 75% at 4% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    radial-gradient(60% 70% at 100% 0%, var(--blob1), transparent 70%),
+    radial-gradient(60% 70% at 100% 0%, var(--blob1), transparent 70%),
+    radial-gradient(80% 80% at 85% 100%, var(--blob3), transparent 70%),
+    radial-gradient(80% 80% at 85% 100%, var(--blob3), transparent 70%),
+    radial-gradient(60% 60% at 40% 55%, var(--blob2), transparent 72%),
+    radial-gradient(55% 60% at 5% 100%, color-mix(in srgb, var(--sent) 18%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, rgb(var(--base-rgb)) 82%, var(--accent)) 0%, var(--bg-top) 55%, var(--bg-bottom) 100%);
 }
 /* мягкое «зерно света» сверху, чтобы фон не был плоским */
 body:not(.light) .bg::after {
@@ -371,8 +368,8 @@ body:not(.light) .bg::after {
 /* панели — прозрачное стекло с тонкой светлой кромкой */
 body:not(.light) .glass:not(.sheet):not(.drawer),
 body:not(.light) .cal.glass, body:not(.light) .day-panel.glass {
-  background: linear-gradient(155deg, rgba(255,255,255,.1) 0%, rgba(0,0,0,.1) 40%, rgba(0,0,0,.18) 100%);
-  border: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(155deg, rgba(255,255,255,.095) 0%, rgba(255,255,255,.035) 45%, rgba(255,255,255,.055) 100%);
+  border: 1px solid rgba(255,255,255,.13);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.04),
     0 24px 60px -28px rgba(0,0,0,.45);
 }
@@ -410,22 +407,22 @@ body:not(.light) .btn { border-color: rgba(255,255,255,.14); }
 body:not(.light) .day-panel .panel-tabs { background: rgba(0,0,0,.12); }
 body:not(.light) input, body:not(.light) select, body:not(.light) textarea { background-color: rgba(0,0,0,.14); }
 
-/* нижняя панель в тёмных темах — нейтральное дымчатое стекло, белая прозрачная линза */
+/* нижняя панель в тёмных темах: зеркало светлой — нейтральное графитовое стекло, как Dock в macOS */
 body:not(.light) .dock {
-  border-color: rgba(255,255,255,.2);
-  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.07));
-  box-shadow: 0 20px 44px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.18),
-    inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(255,255,255,.05);
+  border-color: rgba(255,255,255,.14);
+  background: linear-gradient(180deg, rgba(44,44,50,.72), rgba(26,26,30,.66));
+  box-shadow: 0 18px 40px rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.3);
 }
-body:not(.light) .dock .nav-btn { color: rgba(255,255,255,.66); }
+body:not(.light) .dock .nav-btn { color: rgba(235,235,245,.6); }
 body:not(.light) .dock .nav-btn:hover { color: #fff; }
 body:not(.light) .dock .nav-btn.active { color: #fff; }
-body:not(.light) .dock .nav-btn.active .ico svg { stroke: var(--accent); fill: rgba(var(--accent-rgb), .3); }
+body:not(.light) .dock .nav-btn.active .ico svg { stroke: var(--accent); fill: rgba(var(--accent-rgb), .22); }
 body:not(.light) .dock-lens {
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.3), transparent 62%),
-    linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), inset 0 2px 2px rgba(255,255,255,.35),
-    inset 0 -4px 10px rgba(255,255,255,.06), 0 10px 24px rgba(0,0,0,.3);
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.22), transparent 62%),
+    linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), inset 0 1px 1px rgba(255,255,255,.3),
+    0 6px 16px rgba(0,0,0,.35);
 }
-body:not(.light) .dock-lens::after { opacity: .45; }
+body:not(.light) .dock-lens::after { opacity: .35; }
