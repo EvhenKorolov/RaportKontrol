@@ -29,7 +29,7 @@ Object.assign(I18N.ru, {
   bulkPack: 'Собрать пакеты', bulkExcel: 'В Excel', bulkPrint: 'Печать / Word', bulkRemind: 'Напоминания', bulkDel: 'В корзину',
   bulkDelAsk: n => `Переместить в корзину ${n} ${pluralRu(n, 'рапорт', 'рапорта', 'рапортов')}? Их можно восстановить в течение 30 дней.`, bulkPacked: n => `Пакетов собрано: ${n}`,
   bulkNoPending: 'У выбранных рапортов нет ожидаемых ведомостей',
-  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', tagsAll: 'Все', tagsTitle: 'Метки',
+  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
   movedToTrash: 'Перемещено в корзину', undo: 'Отменить', restored: 'Восстановлено',
   setLook: 'Оформление и поиск', setTheme: 'Тема', themesDark: 'Тёмные', themesLight: 'Светлые', themeAuto: 'Как в Windows',
   themeAutoHint: 'Тёмная или светлая — по режиму Windows. Выберите по одной теме в каждом ряду.',
@@ -111,7 +111,7 @@ Object.assign(I18N.uk, {
   bulkPack: 'Зібрати пакети', bulkExcel: 'В Excel', bulkPrint: 'Друк / Word', bulkRemind: 'Нагадування', bulkDel: 'У кошик',
   bulkDelAsk: n => `Перемістити в кошик ${n} ${pluralRu(n, 'рапорт', 'рапорти', 'рапортів')}? Їх можна відновити протягом 30 днів.`, bulkPacked: n => `Пакетів зібрано: ${n}`,
   bulkNoPending: 'У вибраних рапортах немає очікуваних відомостей',
-  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', tagsAll: 'Усі', tagsTitle: 'Мітки',
+  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
   movedToTrash: 'Переміщено в кошик', undo: 'Скасувати', restored: 'Відновлено',
   setLook: 'Оформлення і пошук', setTheme: 'Тема', themesDark: 'Темні', themesLight: 'Світлі', themeAuto: 'Як у Windows',
   themeAutoHint: 'Темна чи світла — за режимом Windows. Оберіть по одній темі в кожному ряду.',
@@ -294,6 +294,45 @@ function themeCss() {
   }, true);
 })();
 
+/* ================= Переключатели: капсула с шариком, в шарике — значок действия ================= */
+const SW_ICONS = {
+  setThemeAuto: '<circle cx="12" cy="12" r="7.5"/><path d="M12 4.5v15a7.5 7.5 0 0 0 0-15z" class="f"/>',
+  setCloudAuto: '<path d="M7.5 18.5h9.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 11.2a3.7 3.7 0 0 0 .5 7.3z"/>',
+  setOcr: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 10h8M8 14h5"/>',
+  setWeekly: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  impSkipDup: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 5.5V5a1.5 1.5 0 0 0-1.5-1.5h-9A1.5 1.5 0 0 0 4 5v9a1.5 1.5 0 0 0 1.5 1.5H6"/>',
+  setNotify: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+  setTray: '<path d="M4 14.5h4.5l1.5 2h4l1.5-2H20M4 14.5 6.5 6h11l2.5 8.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/>',
+  setAutostart: '<path d="M12 3.5v8M7.2 6.6a7 7 0 1 0 9.6 0"/>',
+  pinDesk: '<path d="M9 3.5h6l-1 6 3.5 3.5h-11L10 9.5zM12 13v7.5"/>',
+  setAuto: '<path d="M4 7.5 12 3.5l8 4v9l-8 4-8-4zM4 7.5l8 4 8-4M12 11.5v9"/>',
+  trFiles: '<path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5zM14 3.5v4h4"/>',
+  _: '<path d="M5.5 12.5 10 17l8.5-9.5"/>',
+};
+function decorateSwitches(root) {
+  (root.querySelectorAll ? root : document).querySelectorAll('.check .switch:not(.sw-on)').forEach(sw => {
+    const inp = sw.previousElementSibling;
+    const key = inp && (inp.id || (inp.hasAttribute('data-imp-skip') ? 'impSkipDup' : ''));
+    sw.classList.add('sw-on');
+    sw.innerHTML = `<span class="sw-orb"><svg viewBox="0 0 24 24" aria-hidden="true">${SW_ICONS[key] || SW_ICONS._}</svg></span>`;
+  });
+}
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) decorateSwitches(n); })
+  .observe(document.documentElement, { childList: true, subtree: true });
+
+/* ================= Нижняя панель: подсказки с клавишей и счётчик просроченных ================= */
+function paintDock() {
+  const dock = $('#dock'); if (!dock) return;
+  $$('.nav-btn', dock).forEach((b, i) => { b.title = `${b.querySelector('.lbl')?.textContent || ''} · ${i + 1}`; });
+  const late = (S.reports || []).filter(r => !r.complete && r.overdue).length;
+  const rb = $('.nav-btn[data-view="reports"] .ico', dock); if (!rb) return;
+  let badge = $('.dock-badge', rb);
+  if (!late) { if (badge) badge.hidden = true; return; }
+  if (!badge) { badge = document.createElement('b'); badge.className = 'dock-badge'; rb.appendChild(badge); }
+  badge.hidden = false;
+  badge.textContent = late > 99 ? '99+' : late; badge.title = `${late} ${t('dockLate')}`;
+}
+
 /** Какая палитра сейчас: выбранная или (в режиме «как в Windows») пара тёмная/светлая. */
 function currentThemeId() {
   const s = S.settings || {}, th = s.theme || 'dark';
@@ -408,9 +447,14 @@ function editorTags(r) {
   renderTagSugg();
 }
 function renderTagSugg() {
-  const f = $('#editForm'), cur = f.tags.value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-  $('#tagSugg').innerHTML = allTags().filter(x => !cur.includes(x.name.toLowerCase())).slice(0, 12)
-    .map(x => `<button type="button" class="tag-chip" data-add-tag="${esc(x.name)}">#${esc(x.name)}</button>`).join('');
+  const tags = formTags(), cur = tags.map(x => x.toLowerCase());
+  // метки этого рапорта — отдельно и с крестиком, чтобы их было видно и легко убрать
+  $('#tagCur').innerHTML = tags.map((x, i) => `<button type="button" class="tag-chip on" data-del-tag="${i}" title="${esc(t('tagDel'))}">#${esc(x)}<i>×</i></button>`).join('');
+  $('.tag-in').classList.toggle('has', tags.length > 0);
+  $('#tagClear').title = t('tagClear');
+  const sugg = allTags().filter(x => !cur.includes(x.name.toLowerCase())).slice(0, 12);
+  $('#tagSugg').innerHTML = sugg.length ? `<span class="tag-sugg-lbl">${t('tagAdd')}</span>` + sugg
+    .map(x => `<button type="button" class="tag-chip add" data-add-tag="${esc(x.name)}">+ #${esc(x.name)}</button>`).join('') : '';
 }
 function formTags() { return $('#editForm').tags.value.split(/[,;\n]+/).map(x => x.trim().replace(/^#/, '')).filter(Boolean); }
 
@@ -1366,6 +1410,12 @@ function bindFeatures() {
     const f = $('#editForm'), cur = formTags(); cur.push(b.dataset.addTag);
     f.tags.value = cur.join(', '); renderTagSugg();
   });
+  $('#tagCur').addEventListener('click', e => {
+    const b = e.target.closest('[data-del-tag]'); if (!b) return;
+    const cur = formTags(); cur.splice(+b.dataset.delTag, 1);
+    $('#editForm').tags.value = cur.join(', '); renderTagSugg();
+  });
+  $('#tagClear').addEventListener('click', () => { const f = $('#editForm'); f.tags.value = ''; renderTagSugg(); f.tags.focus(); });
   // выбор рапортов: щелчок по галочке не открывает карточку
   $('#reportList').addEventListener('click', e => {
     const s = e.target.closest('[data-sel]'); if (!s) return;

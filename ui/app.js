@@ -303,6 +303,7 @@ function renderAll() {
   document.body.classList.toggle('searching', !!q());
   renderLogo();
   renderStats();
+  paintDock();
   renderSearchCount();
   if (ui.view === 'home') renderHome();
   if (ui.view === 'calendar' || ui.view === 'doccal') renderCalendar();

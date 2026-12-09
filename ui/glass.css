@@ -580,3 +580,169 @@ body.light input[type="date"]::-webkit-calendar-picker-indicator { filter: none;
 body .cmd-list::-webkit-scrollbar { width: 8px; }
 body .cmd-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 body.light .cmd-list::-webkit-scrollbar-thumb { background-color: rgba(20,30,60,.16); }
+
+/* =====================================================================
+   Раунд 32. Переключатели — маленькая копия переключателя темы:
+   стеклянная капсула и шарик со значком того, что включает переключатель.
+   ===================================================================== */
+body .check .switch.sw-on {
+  width: 54px; height: 30px; border-radius: 999px; position: relative; flex: none;
+  border: 1px solid rgba(255,255,255,.12);
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.3), inset 0 4px 10px rgba(0,0,0,.28);
+  transition: background .45s ease, border-color .45s ease, box-shadow .45s ease;
+}
+body .check .switch.sw-on::after { display: none; }
+body .check .switch.sw-on::before { inset: 1px 6px auto 6px; height: 42%; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0)); }
+body .sw-orb {
+  position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 999px;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.5), rgba(255,255,255,.16) 60%, rgba(255,255,255,.26));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), inset 0 1px 1px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,0,0,.2), 0 2px 5px rgba(0,0,0,.35);
+  transition: left .55s cubic-bezier(.4,1.35,.5,1), width .22s ease, background .45s ease, box-shadow .45s ease;
+}
+body .sw-orb svg {
+  width: 13px; height: 13px; fill: none; stroke: rgba(255,255,255,.8); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  transition: stroke .4s ease, transform .55s cubic-bezier(.3,1.4,.4,1);
+}
+body .sw-orb svg .f { fill: rgba(255,255,255,.8); stroke: none; transition: fill .4s ease; }
+/* жидкое стекло: при нажатии шарик растягивается */
+body .check:active .sw-orb { width: 28px; }
+body .check input:checked + .switch.sw-on {
+  border-color: rgba(var(--done-rgb), .5);
+  background: linear-gradient(180deg, rgba(var(--done-rgb), .34), rgba(var(--done-rgb), .16));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.25), inset 0 4px 10px rgba(0,0,0,.18);
+}
+body .check input:checked + .switch .sw-orb {
+  left: calc(100% - 25px);
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--done) 60%, white), var(--done) 58%, color-mix(in srgb, var(--done) 78%, black));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -2px 4px rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.35);
+}
+body .check:active input:checked + .switch .sw-orb { left: calc(100% - 31px); }
+body .check input:checked + .switch .sw-orb svg { stroke: rgba(0,0,0,.62); transform: rotate(-12deg); }
+body .check input:checked + .switch .sw-orb svg .f { fill: rgba(0,0,0,.62); }
+body .check input:disabled + .switch.sw-on { opacity: .45; }
+body .check input:focus-visible + .switch.sw-on { outline: 2px solid rgba(var(--accent-rgb), .7); outline-offset: 2px; }
+/* светлые темы */
+body.light .check .switch.sw-on {
+  border-color: rgba(20,30,60,.08);
+  background: linear-gradient(180deg, rgba(20,30,60,.09), rgba(20,30,60,.04));
+  box-shadow: inset 0 1px 3px rgba(20,30,60,.16), 0 1px 0 #fff;
+}
+body.light .sw-orb {
+  background: radial-gradient(circle at 35% 28%, #fff, #f1f3f8 60%, #e6e9f0);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), inset 0 -2px 3px rgba(20,30,60,.06), 0 2px 6px rgba(20,30,60,.25);
+}
+body.light .sw-orb svg { stroke: rgba(20,30,60,.45); }
+body.light .sw-orb svg .f { fill: rgba(20,30,60,.45); }
+body.light .check input:checked + .switch.sw-on {
+  border-color: rgba(var(--done-rgb), .4);
+  background: linear-gradient(180deg, rgba(var(--done-rgb), .24), rgba(var(--done-rgb), .12));
+  box-shadow: inset 0 1px 3px rgba(var(--done-rgb), .25), 0 1px 0 #fff;
+}
+body.light .check input:checked + .switch .sw-orb {
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,0,0,.12), 0 3px 8px rgba(var(--done-rgb), .4);
+}
+body.light .check input:checked + .switch .sw-orb svg { stroke: #fff; }
+body.light .check input:checked + .switch .sw-orb svg .f { fill: #fff; }
+
+/* =====================================================================
+   Метки в редакторе: свои — с крестиком, подсказки — «+», кнопка «очистить»
+   ===================================================================== */
+.tag-in { position: relative; }
+.tag-in input { width: 100%; padding-right: 38px; }
+.tag-clear {
+  position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 26px; height: 26px; border-radius: 999px; border: 0;
+  display: none; place-items: center; cursor: pointer; color: var(--muted);
+  background: rgba(127,127,127,.16);
+}
+.tag-clear:hover { color: #fff; background: var(--late); }
+.tag-clear svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.tag-in.has .tag-clear { display: grid; }
+.tag-cur { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.tag-cur:empty { display: none; }
+.tag-cur .tag-chip i { font-style: normal; font-size: 14px; line-height: 1; opacity: .65; margin-left: 2px; }
+.tag-cur .tag-chip:hover { background: rgba(var(--late-rgb), .22); border-color: rgba(var(--late-rgb), .6); }
+.tag-cur .tag-chip:hover i { opacity: 1; }
+.tag-sugg { align-items: center; }
+.tag-sugg-lbl { font-size: 11.5px; color: var(--faint); margin-right: 2px; }
+.tag-chip.add { background: transparent; border-style: dashed; }
+
+/* =====================================================================
+   Поле поиска в заголовке: без тёмной подложки у самого поля ввода
+   ===================================================================== */
+body .tb-search input, body .tb-search input:focus, body .tb-search input:hover {
+  background: transparent; background-color: transparent; border: 0; box-shadow: none;
+}
+
+/* =====================================================================
+   Нижняя панель в цвет темы, линза с оттенком акцента, счётчик, увеличение значка
+   ===================================================================== */
+body:not(.light) .dock {
+  border-color: rgba(255,255,255,.13);
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), .12), rgba(var(--accent-rgb), .04)),
+    linear-gradient(180deg, rgba(var(--base-rgb), .8), color-mix(in srgb, rgba(var(--base-rgb), .74) 70%, rgba(0,0,0,.74)));
+  box-shadow: 0 18px 40px rgba(0,0,0,.42), 0 2px 8px rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.3);
+}
+body:not(.light) .dock .nav-btn { color: rgba(var(--ink-rgb), .62); }
+body:not(.light) .dock .nav-btn:hover { color: rgb(var(--ink-rgb)); }
+body:not(.light) .dock-lens {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.2), transparent 62%),
+    linear-gradient(180deg, rgba(var(--accent-rgb), .24), rgba(var(--accent-rgb), .1));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.3), 0 4px 12px rgba(0,0,0,.3);
+}
+body:not(.light) .dock-lens::after { opacity: 0; }   /* без цветного ободка */
+body.light .dock {
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), .08), rgba(var(--accent-rgb), .03)),
+    linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.6));
+}
+body.light .dock-lens {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.9), transparent 60%),
+    linear-gradient(180deg, rgba(var(--accent-rgb), .16), rgba(var(--accent-rgb), .06));
+}
+body .dock .nav-btn:hover:not(.active) .ico svg { transform: translateY(-2px) scale(1.12); }
+body .dock .nav-btn .ico { position: relative; }
+body .dock-badge {
+  position: absolute; top: -6px; left: 13px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+  font: 700 9.5px/16px "Segoe UI", sans-serif; text-align: center; color: #fff; background: var(--late);
+  box-shadow: 0 0 0 2px rgb(var(--base-rgb));
+}
+body.light .dock-badge { box-shadow: 0 0 0 2px #fff; }
+body .dock-badge[hidden] { display: none; }
+
+/* =====================================================================
+   Тёмные темы: насыщенные цвета без дымки — убраны светлый «туман» сверху
+   и смешивание фона с акцентом (давало мутный коричневый); панели прозрачнее
+   ===================================================================== */
+body:not(.light) .bg {
+  background:
+    radial-gradient(60% 70% at 100% 0%, var(--blob1), transparent 70%),
+    radial-gradient(60% 70% at 100% 0%, var(--blob1), transparent 70%),
+    radial-gradient(70% 80% at 0% 0%, var(--blob3), transparent 70%),
+    radial-gradient(80% 80% at 85% 100%, var(--blob3), transparent 70%),
+    radial-gradient(80% 80% at 85% 100%, var(--blob3), transparent 70%),
+    radial-gradient(60% 60% at 40% 55%, var(--blob2), transparent 72%),
+    radial-gradient(55% 60% at 5% 100%, var(--blob4), transparent 70%),
+    linear-gradient(170deg, var(--bg-top), var(--bg-bottom));
+  filter: saturate(1.3);
+}
+body:not(.light) .bg::after { display: none; }
+body:not(.light) .glass:not(.sheet):not(.drawer),
+body:not(.light) .cal.glass, body:not(.light) .day-panel.glass {
+  background: linear-gradient(155deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.02) 45%, rgba(255,255,255,.035) 100%);
+  border-color: rgba(255,255,255,.11);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 24px 60px -28px rgba(0,0,0,.5);
+  backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+body:not(.light) .cal.glass::before, body:not(.light) .day-panel.glass::before { background: radial-gradient(120% 60% at 0% 0%, rgba(255,255,255,.05), transparent 55%); }
+body:not(.light) .stat, body:not(.light) .kpi, body:not(.light) .dash-card,
+body:not(.light) .day-panel .dgroup, body:not(.light) .day-panel .ml-row,
+body:not(.light) .day-panel .ml-kpis span, body:not(.light) .day-panel .yr {
+  background: linear-gradient(160deg, rgba(255,255,255,.065), rgba(255,255,255,.02));
+  border-color: rgba(255,255,255,.09);
+}
