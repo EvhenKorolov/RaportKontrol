@@ -1059,3 +1059,81 @@ body .side-foot.floating > button { border-radius: 999px; }
 .badge-legend { margin: -2px 0 12px 2px; line-height: 1.6; }
 .badge-legend span { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; font-weight: 600; }
 .badge-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+/* ================= Раунд 38: ровная главная и эффекты из примеров ================= */
+/* главная: карточки раскладываются по двум колонкам одинаковой высоты */
+body .h-grid.h-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+body .h-grid.h-even > .h-wrap { display: flex; flex-direction: column; }
+body .h-grid.h-even > .h-wrap > * { flex: 1; }
+body .h-grid.h-even > .h-wrap:empty { display: none; }
+body .h-grid.h-even > .h-wrap > * { margin: 0; }
+body .h-grid.h-even > .span2 { grid-column: 1 / -1; }
+@media (max-width: 1100px) { body .h-grid.h-even { grid-template-columns: 1fr; } }
+
+/* переключатели: стеклянная пилюля переезжает к выбранной кнопке с пружинкой */
+body .seg { position: relative; isolation: isolate; }
+body .seg > button { position: relative; z-index: 1; }
+body .seg.has-pill > button.active { background: transparent; box-shadow: none; }
+body .seg-pill {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -2px 6px rgba(255,255,255,.06), 0 3px 10px rgba(0,0,0,.3);
+  backdrop-filter: blur(3px) saturate(1.8); -webkit-backdrop-filter: blur(3px) saturate(1.8);
+  transition: transform .5s cubic-bezier(.3,1.35,.45,1), width .5s cubic-bezier(.3,1.35,.45,1), height .3s ease, opacity .2s ease;
+}
+/* преломление по краю, как у стекла в примере */
+body .seg-pill::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; opacity: .55;
+  background: linear-gradient(110deg, rgba(255,120,120,.9), rgba(255,255,255,.1) 30%, rgba(255,255,255,.1) 70%, rgba(120,170,255,.9));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+body .seg-pill.moving { animation: pill-squash .5s ease; }
+@keyframes pill-squash { 30% { scale: 1.12 .82; } 65% { scale: .97 1.05; } }
+body.light .seg-pill { background: linear-gradient(180deg, #fff, rgba(255,255,255,.8)); box-shadow: 0 2px 8px rgba(20,30,60,.16), inset 0 0 0 1px rgba(255,255,255,.95); }
+body.light .seg-pill::after { opacity: .35; }
+
+/* переливающийся пузырь (пример 2): пустые списки и свёрнутое нижнее меню */
+@keyframes orb-morph {
+  0%, 100% { border-radius: 46% 54% 52% 48% / 50% 44% 56% 50%; }
+  25% { border-radius: 58% 42% 45% 55% / 42% 58% 42% 58%; }
+  50% { border-radius: 42% 58% 60% 40% / 56% 40% 60% 44%; }
+  75% { border-radius: 52% 48% 40% 60% / 46% 56% 44% 54%; }
+}
+@keyframes orb-spin { to { rotate: 360deg; } }
+body div.empty::before {
+  content: ""; display: block; width: 62px; height: 62px; margin: 6px auto 14px; padding: 3px;
+  background: conic-gradient(from 0deg, #ff5f6d, #ffc371, #47e5bc, #4f8bff, #c86bfa, #ff5f6d);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: blur(1.2px) drop-shadow(0 0 8px rgba(160,140,255,.5)); opacity: .8;
+  animation: orb-morph 8s ease-in-out infinite, orb-spin 12s linear infinite;
+}
+body.light div.empty::before { opacity: .65; filter: blur(1px); }
+body .dock.min::before {
+  border: 0 !important; inset: -3px !important; padding: 3px; opacity: .9;
+  background: conic-gradient(from 0deg, #ff5f6d, #ffc371, #47e5bc, #4f8bff, #c86bfa, #ff5f6d) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: blur(1px); animation: orb-morph 7s ease-in-out infinite, orb-spin 10s linear infinite !important;
+}
+body .dock.min { animation: orb-morph 7s ease-in-out infinite; }
+
+/* нижнее меню (пример 3): мягкое свечение цветом темы под панелью */
+body .dock:not(.min) { box-shadow: 0 20px 46px rgba(0,0,0,.42), 0 3px 10px rgba(0,0,0,.24), 0 26px 44px -22px rgba(var(--accent-rgb), .75),
+  inset 0 1px 0 rgba(255,255,255,.15), inset 0 -1px 0 rgba(var(--accent-rgb), .35); }
+body.light .dock:not(.min) { box-shadow: 0 22px 44px rgba(20,30,60,.14), 0 3px 10px rgba(20,30,60,.07), 0 24px 40px -20px rgba(var(--accent-rgb), .55),
+  inset 0 1px 0 #fff, inset 0 -1px 0 rgba(var(--accent-rgb), .25); }
+
+/* окна (пример 4): цветной отблеск по краю матового стекла */
+body .sheet.glass { isolation: isolate; position: relative; }
+body .sheet.glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+  background: conic-gradient(from var(--sheen), rgba(var(--accent-rgb), .0), rgba(var(--accent-rgb), .7), rgba(255,170,120,.55), rgba(var(--accent-rgb), 0) 40%, rgba(var(--accent-rgb), 0) 70%, rgba(120,170,255,.5), rgba(var(--accent-rgb), 0));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: sheen-turn 9s linear infinite;
+}
+@property --sheen { syntax: '<angle>'; inherits: false; initial-value: 200deg; }
+@keyframes sheen-turn { to { --sheen: 560deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  body div.empty::before, body .dock.min, body .dock.min::before, body .sheet.glass::before { animation: none !important; }
+  body .seg-pill { transition: none; }
+}

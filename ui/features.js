@@ -955,17 +955,53 @@ function renderHome() {
     ${rows.length ? `<div class="glass h-card h-charts-card${foldCls('charts')}" data-sec="charts" style="--i:3">${foldHead('📊 ' + t('hCharts'))}
       ${homeCharts(reports, rows)}
       <div class="dash-card h-tile h-monthly"><div class="dash-card-t">📈 ${t('hMonthly')}</div>${monthlyChart(rows, norm())}</div></div>` : ''}
-    <div class="h-grid">
+    <div class="h-grid h-even">
       <div class="glass h-card h-main${foldCls('att')}" data-sec="att" id="hAttention" style="--i:4">${foldHead('⚠ ' + t('hAttention'), `<span class="muted small">${t('hAttentionHint')}</span>`)}${lateHtml}</div>
-      <div class="h-side">
-        <div class="glass h-card${foldCls('soon')}" data-sec="soon" id="hSoon" style="--i:5">${foldHead('⏳ ' + t('hSoon'), `<span class="muted small">${t('hSoonHint')}</span>`)}${soonHtml}</div>
-        <div class="glass h-card${foldCls('rem')}" data-sec="rem" id="hRem" style="--i:6">${foldHead('🔔 ' + t('hRem'), `<span class="muted small">${t('hRemHint')}</span>`)}${homeReminders()}</div>
-        <div class="glass h-card${foldCls('recent')}" data-sec="recent" id="hRecent" style="--i:7">${foldHead('↙ ' + t('hRecent'), `<span class="muted small">${t('hRecentHint')}</span>`)}${recentHtml}</div>
-        <div style="--i:8">${listCard('pack', '🗀 ' + t('hToPack'), toPack, r => `<button class="btn sm primary" data-pack="${r.id}">${t('packNow')}</button>`)}</div>
-        <div style="--i:9">${listCard('noorder', '⚖ ' + t('hNoOrder'), noOrder, r => `<button class="btn sm" data-pick="order:${r.id}">＋ ${t('attachOrder')}</button>`)}</div>
-      </div>
+      <div class="glass h-card${foldCls('soon')}" data-sec="soon" id="hSoon" style="--i:5">${foldHead('⏳ ' + t('hSoon'), `<span class="muted small">${t('hSoonHint')}</span>`)}${soonHtml}</div>
+      <div class="glass h-card${foldCls('rem')}" data-sec="rem" id="hRem" style="--i:6">${foldHead('🔔 ' + t('hRem'), `<span class="muted small">${t('hRemHint')}</span>`)}${homeReminders()}</div>
+      <div class="glass h-card${foldCls('recent')}" data-sec="recent" id="hRecent" style="--i:7">${foldHead('↙ ' + t('hRecent'), `<span class="muted small">${t('hRecentHint')}</span>`)}${recentHtml}</div>
+      <div class="h-wrap" style="--i:8">${listCard('pack', '🗀 ' + t('hToPack'), toPack, r => `<button class="btn sm primary" data-pack="${r.id}">${t('packNow')}</button>`)}</div>
+      <div class="h-wrap" style="--i:9">${listCard('noorder', '⚖ ' + t('hNoOrder'), noOrder, r => `<button class="btn sm" data-pick="order:${r.id}">＋ ${t('attachOrder')}</button>`)}</div>
     </div>`;
   if (ui.animate) countUp(box); else $$('[data-count]', box).forEach(el => { el.textContent = el.dataset.count; });
+  // нечётное число карточек — последняя на всю ширину, чтобы ряды были ровными
+  const cards = $$('.h-even > *', box).filter(el => !(el.classList.contains('h-wrap') && !el.children.length));
+  if (cards.length % 2) cards[cards.length - 1].classList.add('span2');
+}
+
+/* ---------- Переключатели: стеклянная пилюля переезжает к выбранной кнопке ---------- */
+const segPos = {};
+function segPills() {
+  $$('.seg').forEach(seg => {
+    const key = seg.id || seg.className;
+    const act = seg.querySelector(':scope > button.active');
+    let pill = seg.querySelector(':scope > .seg-pill');
+    if (!act || !act.offsetWidth) { if (pill) pill.style.opacity = 0; return; }
+    const pos = { x: act.offsetLeft, y: act.offsetTop, w: act.offsetWidth, h: act.offsetHeight };
+    if (!pill) {
+      pill = document.createElement('i'); pill.className = 'seg-pill'; seg.prepend(pill); seg.classList.add('has-pill');
+      const prev = segPos[key];
+      if (prev) { pill.style.transition = 'none'; placePill(pill, prev); void pill.offsetWidth; pill.style.transition = ''; }
+    }
+    const prev = segPos[key];
+    if (prev && prev.x !== pos.x) { pill.classList.remove('moving'); void pill.offsetWidth; pill.classList.add('moving'); }
+    placePill(pill, pos);
+    segPos[key] = pos;
+  });
+}
+function placePill(pill, p) {
+  pill.style.opacity = 1;
+  pill.style.width = p.w + 'px'; pill.style.height = p.h + 'px';
+  pill.style.transform = `translate(${p.x}px, ${p.y}px)`;
+}
+function bindSegPills() {
+  let raf = 0;
+  const kick = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; segPills(); }); };
+  new MutationObserver(list => {
+    if (list.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => n.nodeType === 1 && !n.classList?.contains('seg-pill')) : m.target.closest?.('.seg, .view'))) kick();
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', kick);
+  kick();
 }
 
 /* ---------- Календарь (Apple iCloud) ---------- */
@@ -1663,6 +1699,7 @@ function bindFeatures() {
   bindDayPanelToggle();
   bindHomeFold();
   bindDockMin();
+  bindSegPills();
   ui.calRange = localStorage.getItem('calRange') || 'month';
   ui.week = null;          // понедельник показанной недели
   ui.sel = new Set();      // выбранные рапорты в списке
