@@ -501,7 +501,7 @@ function alignBottomBar() {
 /* ================= Нижняя панель: подсказки с клавишей и счётчик просроченных ================= */
 function paintDock() {
   const dock = $('#dock'); if (!dock) return;
-  $$('.nav-btn', dock).forEach((b, i) => { b.title = `${b.querySelector('.lbl')?.textContent || ''} · ${i + 1}`; });
+  $$('.nav-btn', dock).forEach(b => { b.title = ''; b.setAttribute('aria-label', b.querySelector('.lbl')?.textContent || ''); });
   const late = (S.reports || []).filter(r => !r.complete && r.overdue).length;
   const today = (S.reports || []).filter(r => (r.created_at || '').startsWith(S.today)).length;
   dockBadge('reports', late, 'dockLate', '');
@@ -530,7 +530,7 @@ function dockBadge(view, n, label, cls) {
   if (!n) { if (badge) badge.hidden = true; return; }
   if (!badge) { badge = document.createElement('b'); badge.className = 'dock-badge ' + cls; ico.appendChild(badge); }
   badge.hidden = false;
-  badge.textContent = n > 99 ? '99+' : (cls === 'today' ? '+' + n : n); badge.title = `${n} ${t(label)}`;
+  badge.textContent = n > 99 ? '99+' : (cls === 'today' ? '+' + n : n); badge.setAttribute('aria-label', `${n} ${t(label)}`);
 }
 
 /** Какая палитра сейчас: выбранная или (в режиме «как в Windows») пара тёмная/светлая. */
@@ -1133,7 +1133,7 @@ function bindDockMin() {
   const set = min => {
     dock.classList.toggle('min', min); document.body.classList.toggle('dock-min', min);
     localStorage.setItem('dock_min', min ? '1' : '0');
-    btn.title = t('dockHide'); dock.title = min ? t('dockShow') : '';
+    btn.setAttribute('aria-label', t('dockHide')); dock.setAttribute('aria-label', min ? t('dockShow') : '');
     dock.classList.remove('pop'); void dock.offsetWidth; dock.classList.add('pop');
     requestAnimationFrame(() => { moveDockLens(true); alignBottomBar(); });
   };
