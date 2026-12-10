@@ -1108,13 +1108,7 @@ body div.empty::before {
   animation: orb-morph 8s ease-in-out infinite, orb-spin 12s linear infinite;
 }
 body.light div.empty::before { opacity: .65; filter: blur(1px); }
-body .dock.min::before {
-  border: 0 !important; inset: -3px !important; padding: 3px; opacity: .9;
-  background: conic-gradient(from 0deg, #ff5f6d, #ffc371, #47e5bc, #4f8bff, #c86bfa, #ff5f6d) !important;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  filter: blur(1px); animation: orb-morph 7s ease-in-out infinite, orb-spin 10s linear infinite !important;
-}
-body .dock.min { animation: orb-morph 7s ease-in-out infinite; }
+body .dock.min::before { display: none !important; }
 
 /* нижнее меню (пример 3): мягкое свечение цветом темы под панелью */
 body .dock:not(.min) { box-shadow: 0 20px 46px rgba(0,0,0,.42), 0 3px 10px rgba(0,0,0,.24), 0 26px 44px -22px rgba(var(--accent-rgb), .75),
@@ -1137,3 +1131,12 @@ body .sheet.glass::before {
   body div.empty::before, body .dock.min, body .dock.min::before, body .sheet.glass::before { animation: none !important; }
   body .seg-pill { transition: none; }
 }
+
+/* ===== Темы ДШВ и Україна: рисунок на всё окно поверх фона, под интерфейсом ===== */
+.bg-art { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--art, none) center / cover no-repeat;
+  transition: opacity .45s ease; }
+body:not(.has-art) .bg-art { opacity: 0; }
+.theme-row-t.group { display: flex; align-items: center; gap: 8px; }
+.ts-kbd + .ts-kbd { margin-left: 4px; }
+.ts-kbd2 { cursor: pointer; }
+.ts-kbd2:hover { color: var(--text); }

@@ -33,7 +33,7 @@ Object.assign(I18N.ru, {
     gcalSync: 'Синхронизировать', gcalHistory: 'Выгрузить всю историю', gcalHistoryAsk: 'Добавить в календарь события всех прежних рапортов, а не только новых?', gcalRep: 'Рапорт отправлен', gcalSvc: 'Ведомость получена', gcalPack: 'Пакет собран', gcalOrd: 'Напоминание «Сделать приказ»', gcalNever: 'Ещё не синхронизировался', gcalLast: x => `Синхронизация: ${x}`, gcalErr: x => `Ошибка: ${x}`,
     setWorkdays: 'Считать срок в рабочих днях (суббота и воскресенье не входят)', escT1: 'Напомнить', escT2: 'Повторно', escT3: 'Доложить командиру', escHint: 'Уровень по дням просрочки: до 6 — напомнить, 7–13 — повторное напоминание, 14 и больше — доложить командиру', setBadges: 'Кружки на значке в панели задач', setBadgesHint: 'По углам значка программы: красный — просроченные рапорты, зелёный — созданные сегодня, синий — все ведомости собраны, ждут приказ, жёлтый — срок истекает в ближайшие 2 дня. Если программа закреплена на панели задач, Windows разрешает только одну метку — на ней самое важное число в его цвете (сначала просроченные).', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
   movedToTrash: 'Перемещено в корзину', undo: 'Отменить', restored: 'Восстановлено',
-  setLook: 'Оформление и поиск', setTheme: 'Тема', themesDark: 'Тёмные', themesLight: 'Светлые', themeAuto: 'Как в Windows',
+  setLook: 'Оформление и поиск', setTheme: 'Тема', themesDark: 'Тёмные', themesLight: 'Светлые', themes_dshv: 'ДШВ', themes_ua: 'Украина', themeAuto: 'Как в Windows',
   themeAutoHint: 'Тёмная или светлая — по режиму Windows. Выберите по одной теме в каждом ряду.',
   setOcr: 'Распознавать сканы (PDF-картинки, фото) для поиска по содержимому', setOcrHint: 'Встроенное распознавание текста Windows, работает без интернета. Скан страницы читается 1–2 секунды; лучше всего — с установленным языковым пакетом (русский или украинский).',
   setWeekly: 'Недельная сводка: каждый понедельник — уведомление «что пришло за неделю и что просрочено»',
@@ -117,7 +117,7 @@ Object.assign(I18N.uk, {
     gcalSync: 'Синхронізувати', gcalHistory: 'Вивантажити всю історію', gcalHistoryAsk: 'Додати до календаря події всіх попередніх рапортів, а не лише нових?', gcalRep: 'Рапорт відправлено', gcalSvc: 'Відомість отримано', gcalPack: 'Пакет зібрано', gcalOrd: 'Нагадування «Зробити наказ»', gcalNever: 'Ще не синхронізувався', gcalLast: x => `Синхронізація: ${x}`, gcalErr: x => `Помилка: ${x}`,
     setWorkdays: 'Рахувати строк у робочих днях (субота й неділя не входять)', escT1: 'Нагадати', escT2: 'Повторно', escT3: 'Доповісти командиру', escHint: 'Рівень за днями прострочення: до 6 — нагадати, 7–13 — повторне нагадування, 14 і більше — доповісти командиру', setBadges: 'Кружечки на значку в панелі завдань', setBadgesHint: 'По кутах значка програми: червоний — прострочені рапорти, зелений — створені сьогодні, синій — усі відомості зібрано, чекають наказ, жовтий — строк спливає найближчі 2 дні. Якщо програму закріплено на панелі завдань, Windows дозволяє лише одну мітку — на ній найважливіше число в його кольорі (спершу прострочені).', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
   movedToTrash: 'Переміщено в кошик', undo: 'Скасувати', restored: 'Відновлено',
-  setLook: 'Оформлення і пошук', setTheme: 'Тема', themesDark: 'Темні', themesLight: 'Світлі', themeAuto: 'Як у Windows',
+  setLook: 'Оформлення і пошук', setTheme: 'Тема', themesDark: 'Темні', themesLight: 'Світлі', themes_dshv: 'ДШВ', themes_ua: 'Україна', themeAuto: 'Як у Windows',
   themeAutoHint: 'Темна чи світла — за режимом Windows. Оберіть по одній темі в кожному ряду.',
   setOcr: 'Розпізнавати скани (PDF-зображення, фото) для пошуку за вмістом', setOcrHint: 'Вбудоване розпізнавання тексту Windows, працює без інтернету. Скан сторінки читається 1–2 секунди; найкраще — зі встановленим мовним пакетом (українська або російська).',
   setWeekly: 'Тижневе зведення: щопонеділка — сповіщення «що надійшло за тиждень і що прострочено»',
@@ -324,7 +324,42 @@ const THEMES = [
   { id: 'vanilla', dark: false, ru: 'Ваниль', uk: "Ваніль", bg: '#f7f2e3', text: '#312b16', base: '254,253,250', ink: '49,43,22', shade: '102,90,51', top: '#fcfaf5', bottom: '#f3ecd5',
     blobs: ['rgba(176,83,44,.18)', 'rgba(214,133,92,.14)', 'rgba(209,183,97,.18)', 'rgba(140,158,217,.10)'],
     accent: '#b0532c', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' },
+  // ---- ДШВ: эмблема (крылья и топоры) на всё окно ----
+  { id: 'dshv_bordo', group: 'dshv', dark: true, ru: 'ДШВ · Бордо', uk: 'ДШВ · Бордо', bg: '#1b0a10', text: '#f1e7e9', base: '46,20,28', ink: '242,230,233', top: '#260d16', bottom: '#12060a',
+    blobs: ['rgba(150,30,55,.38)', 'rgba(212,162,76,.10)', 'rgba(120,24,48,.34)', 'rgba(212,162,76,.12)'],
+    accent: '#d4a24c', sent: '#6b9cf0', recv: '#a99be0', done: '#4cbf8e', late: '#ef6f80', warn: '#dcae46', p50: '#d6c13f', p75: '#e2873a', order: '#d4a24c',
+    art: 'dshv', artC: { wing: '#e8eaf0', edge: '#ffffff', axe: '#d8a845', axeEdge: '#f3cc72', op: .09 } },
+  { id: 'dshv_night', group: 'dshv', dark: true, ru: 'ДШВ · Ночь', uk: 'ДШВ · Ніч', bg: '#0c0f16', text: '#e7eaf1', base: '24,28,38', ink: '228,232,240', top: '#111521', bottom: '#080a10',
+    blobs: ['rgba(130,24,48,.26)', 'rgba(90,110,150,.12)', 'rgba(70,90,140,.20)', 'rgba(212,162,76,.08)'],
+    accent: '#c9a24e', sent: '#6b9cf0', recv: '#9a8ce0', done: '#3fb98a', late: '#e0697a', warn: '#d9a83c', p50: '#d6c13f', p75: '#e2873a', order: '#c9a54a',
+    art: 'dshv', artC: { wing: '#c9d0de', edge: '#ffffff', axe: '#c9a24e', axeEdge: '#e8c574', op: .08 } },
+  { id: 'dshv_day', group: 'dshv', dark: false, ru: 'ДШВ · День', uk: 'ДШВ · День', bg: '#f3edec', text: '#2a1519', base: '253,251,251', ink: '42,21,25', shade: '92,40,50', top: '#faf6f5', bottom: '#ece3e1',
+    blobs: ['rgba(142,27,50,.16)', 'rgba(200,150,60,.12)', 'rgba(142,27,50,.12)', 'rgba(200,150,60,.10)'],
+    accent: '#8e1b32', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18',
+    art: 'dshv', artC: { wing: '#8e1b32', edge: '#5c0f1f', axe: '#c08a2e', axeEdge: '#8a5f16', op: .11 } },
+  { id: 'dshv_sand', group: 'dshv', dark: false, ru: 'ДШВ · Песок', uk: 'ДШВ · Пісок', bg: '#efe8da', text: '#2e2618', base: '252,250,245', ink: '46,38,24', shade: '96,82,52', top: '#f8f3e9', bottom: '#e6dcc6',
+    blobs: ['rgba(122,28,44,.12)', 'rgba(184,140,60,.16)', 'rgba(140,120,80,.14)', 'rgba(122,28,44,.08)'],
+    accent: '#7a1c2c', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18',
+    art: 'dshv', artC: { wing: '#6b5a3a', edge: '#3e321c', axe: '#b8862e', axeEdge: '#7e5a16', op: .12 } },
+  // ---- Україна: прапор, поле, вишиванка ----
+  { id: 'ua_flag', group: 'ua', dark: true, ru: 'Украина · Флаг', uk: 'Україна · Прапор', bg: '#091222', text: '#e8edf6', base: '20,30,50', ink: '230,236,246', top: '#0c1830', bottom: '#070d18',
+    blobs: ['rgba(0,87,183,.30)', 'rgba(255,213,0,.08)', 'rgba(0,87,183,.22)', 'rgba(255,213,0,.10)'],
+    accent: '#ffcf33', sent: '#5b9cf0', recv: '#9a8ce0', done: '#3fb98a', late: '#e0697a', warn: '#e0b43a', p50: '#d6c13f', p75: '#e2873a', order: '#e6be3c',
+    art: 'flag', artC: { blue: 'rgba(0,87,183,.30)', yellow: 'rgba(255,213,0,.11)', line: 'rgba(255,255,255,.05)' } },
+  { id: 'ua_vysh_night', group: 'ua', dark: true, ru: 'Украина · Вышиванка ночь', uk: 'Україна · Вишиванка ніч', bg: '#120d0d', text: '#f0e9e6', base: '34,26,26', ink: '240,233,230', top: '#191212', bottom: '#0b0808',
+    blobs: ['rgba(190,40,40,.26)', 'rgba(220,170,80,.08)', 'rgba(150,30,30,.20)', 'rgba(220,170,80,.08)'],
+    accent: '#e0574a', sent: '#6b9cf0', recv: '#a99be0', done: '#4cbf8e', late: '#f0707a', warn: '#dcae46', p50: '#d6c13f', p75: '#e2873a', order: '#d4a24c',
+    art: 'vyshyvanka', artC: { red: 'rgba(210,50,45,.55)', black: 'rgba(230,190,120,.30)' } },
+  { id: 'ua_field', group: 'ua', dark: false, ru: 'Украина · Поле', uk: 'Україна · Поле', bg: '#eef2f8', text: '#16233a', base: '252,253,255', ink: '22,35,58', shade: '50,70,110', top: '#f7f9fd', bottom: '#f4efdc',
+    blobs: ['rgba(0,87,183,.16)', 'rgba(255,213,0,.16)', 'rgba(0,87,183,.12)', 'rgba(255,213,0,.12)'],
+    accent: '#0057b7', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18',
+    art: 'field', artC: { sky: 'rgba(0,87,183,.14)', gold: 'rgba(255,205,0,.28)', wheat: 'rgba(170,120,15,.36)' } },
+  { id: 'ua_vysh', group: 'ua', dark: false, ru: 'Украина · Вышиванка', uk: 'Україна · Вишиванка', bg: '#f6f2ea', text: '#2a1f1c', base: '255,253,250', ink: '42,31,28', shade: '90,60,50', top: '#fbf9f4', bottom: '#efe8dc',
+    blobs: ['rgba(180,38,30,.12)', 'rgba(40,40,40,.06)', 'rgba(180,38,30,.10)', 'rgba(200,160,90,.10)'],
+    accent: '#b3261e', sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18',
+    art: 'vyshyvanka', artC: { red: 'rgba(190,36,32,.5)', black: 'rgba(30,26,24,.4)' } },
 ];
+const THEME_GROUPS = ['dshv', 'ua'];
 const themeById = id => THEMES.find(x => x.id === id);
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ');
 const STATUS_KEYS = ['accent', 'sent', 'recv', 'done', 'late', 'warn', 'p50', 'p75', 'order'];
@@ -335,6 +370,7 @@ function themeCss() {
     const v = [`--bg:${x.bg}`, `--text:${x.text}`, `--base-rgb:${x.base}`, `--ink-rgb:${x.ink}`, `--bg-top:${x.top}`, `--bg-bottom:${x.bottom}`,
       ...x.blobs.map((b, i) => `--blob${i + 1}:${b}`), ...STATUS_KEYS.flatMap(k => [`--${k}:${x[k]}`, `--${k}-rgb:${hexRgb(x[k])}`])];
     if (x.shade) v.push(`--shade-rgb:${x.shade}`);
+    if (x.art) v.push(`--art:${artUrl(x)}`);
     return `body${x.dark ? '' : '.light'}[data-theme="${x.id}"]{${v.join(';')}}`;
   }).join('\n');
 }
@@ -517,11 +553,12 @@ function applyTheme() {
   }
   b.dataset.theme = th.id;
   b.classList.toggle('light', !th.dark);
+  b.classList.toggle('has-art', !!th.art);
   syncModeSw();
 }
 /** Карточка-превью палитры: фон, кусочек стекла, акцентная полоса и точки статусов. */
 function themeCard(x, active) {
-  const bg = `radial-gradient(90% 80% at 10% 0%, ${x.blobs[0]}, transparent 70%), radial-gradient(80% 80% at 100% 100%, ${x.blobs[2]}, transparent 70%), linear-gradient(180deg, ${x.top}, ${x.bottom})`;
+  const bg = `${x.art ? artUrl(x) + ' center / cover no-repeat, ' : ''}radial-gradient(90% 80% at 10% 0%, ${x.blobs[0]}, transparent 70%), radial-gradient(80% 80% at 100% 100%, ${x.blobs[2]}, transparent 70%), linear-gradient(180deg, ${x.top}, ${x.bottom})`;
   const glass = x.dark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.7)';
   return `<button class="theme-card${active ? ' active' : ''}" data-pick-theme="${x.id}" title="${esc(x[LANG] || x.ru)}" style="--tc-accent:${x.accent}">
     <span class="tc-prev" style="background:${bg}">
@@ -537,9 +574,10 @@ function themeCard(x, active) {
 function themePicker() {
   const s = S.settings, auto = s.theme === 'auto', cur = currentThemeId();
   const isOn = x => auto ? x.id === (x.dark ? (s.theme_dark || 'dark') : (s.theme_light || 'light')) : x.id === cur;
-  const row = dark => `<div class="theme-row-t">${t(dark ? 'themesDark' : 'themesLight')}</div>
-    <div class="theme-grid">${THEMES.filter(x => x.dark === dark).map(x => themeCard(x, isOn(x))).join('')}</div>`;
-  return `<div class="theme-pick" id="themePick">${row(true)}${row(false)}
+  const row = (title, list) => `<div class="theme-row-t">${title}</div>
+    <div class="theme-grid">${list.map(x => themeCard(x, isOn(x))).join('')}</div>`;
+  return `<div class="theme-pick" id="themePick">${row(t('themesDark'), THEMES.filter(x => x.dark && !x.group))}${row(t('themesLight'), THEMES.filter(x => !x.dark && !x.group))}
+    ${THEME_GROUPS.map(g => row(t('themes_' + g), THEMES.filter(x => x.group === g))).join('')}
     <label class="check" style="margin-top:10px"><input type="checkbox" id="setThemeAuto" ${auto ? 'checked' : ''}><span class="switch"></span>${t('themeAuto')}</label>
     <small class="muted" style="display:block;margin:-4px 0 12px">${t('themeAutoHint')}</small></div>`;
 }
@@ -733,6 +771,7 @@ function cmdItems(q) {
   for (const r of S.reports) for (const s of r.services) if (pending(s) && s.overdue) { const k = s.name.trim().toUpperCase(); lateBy.set(k, (lateBy.get(k) || { name: s.name.trim(), n: 0 })); lateBy.get(k).n++; }
   for (const { name, n } of [...lateBy.values()].sort((a, b) => b.n - a.n)) add('cmdAct', '📋', t('cmdRemind', name), () => remindAndLog(pendingBy(name)), `${n} · ${t('fLate')}`);
   for (const x of THEMES) add('cmdTheme', '◐', `${t('cmdTheme')}: ${x[LANG] || x.ru}`, () => pickTheme(x.id), t(x.dark ? 'themesDark' : 'themesLight'));
+  // раньше список обрезался на 40 строках, и светлые темы в него не попадали
   if (q) {
     const x = quickParse(q);
     out.unshift({ kind: 'cmdNew', icon: '＋', label: `${t('cmdQuick')}: ${[x.date && ru(x.date), x.title, x.services.join(', ')].filter(Boolean).join(' · ')}`,
@@ -740,7 +779,7 @@ function cmdItems(q) {
     const reps = S.reports.filter(r => [r.number, r.title, reportName(r), ...(r.tags || [])].some(v => String(v || '').toLowerCase().includes(q))).slice(0, 8);
     for (const r of reps) out.push({ kind: 'cmdRep', icon: '📄', label: reportName(r), hint: ru(r.sent_date), run: () => openDetail(r.id) });
   }
-  return out.slice(0, 40);
+  return out.slice(0, 150);
 }
 function openPalette() {
   let o = $('#cmdOverlay');
@@ -1796,3 +1835,8 @@ function bindFeatures() {
     if (e.target.id === 'histFilter') { ui.histFilter = e.target.value; clearTimeout(fillHistory._t); fillHistory._t = setTimeout(() => fillHistory($('#histAll'), null, ui.histFilter), 200); }
   });
 }
+
+/* Подсказка Ctrl+K в поле поиска: щелчок по ней тоже открывает быстрые команды */
+document.addEventListener('mousedown', e => {
+  if (e.target.closest?.('.ts-kbd2')) { e.preventDefault(); openPalette(); }
+});
