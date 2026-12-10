@@ -17,6 +17,7 @@ mod badge;
 mod caldav;
 mod calsync;
 mod textindex;
+mod tools;
 
 use chrono::{Local, NaiveDate};
 use rusqlite::{params, Connection};
@@ -145,6 +146,7 @@ fn open_db() -> rusqlite::Result<Connection> {
         conn.execute_batch("ALTER TABLE reports ADD COLUMN packed_at TEXT")?;
     }
     extra::migrate(&conn)?;
+    conn.execute_batch(tools::SCHEMA)?;
     Ok(conn)
 }
 
@@ -642,6 +644,10 @@ fn set_service_note(db: State<Db>, service_id: i64, note: String) -> Res<Value> 
     let c = db.0.lock().map_err(err)?;
     c.execute("UPDATE services SET note=?1 WHERE id=?2", params![note.trim(), service_id])
         .map_err(err)?;
+    if let Some((rid, name)) = extra::service_owner(&c, service_id) {
+        let txt = if note.trim().is_empty() { "—".to_string() } else { note.trim().to_string() };
+        extra::log(&c, Some(rid), "note", &format!("{name}: {txt}"));
+    }
     build_state(&c)
 }
 
@@ -2080,6 +2086,11 @@ fn main() {
             extra::get_reminders,
             extra::delete_reminder,
             extra::backup_package,
+            tools::backup_db,
+            tools::backup_info,
+            tools::pick_tool_dir,
+            tools::watch_dir_scan,
+            tools::attach_sheets,
             extra::backup_all_packages,
             extra::pick_cloud_dir,
             calsync::cal_sync,
