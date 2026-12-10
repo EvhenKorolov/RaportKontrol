@@ -9,6 +9,12 @@ what has come back and on time, and what is still missing.
 Written in Rust (Tauri 2): a single `RaportKontrol.exe` (~5 MB), no installer, no Python.
 It needs WebView2, which is already part of Windows 10/11. The interface is available in **English, Ukrainian and Russian**.
 
+| Dark theme | Light theme |
+| --- | --- |
+| ![Home](docs/screenshots/home-dark.jpg) | ![Calendar](docs/screenshots/calendar-light.jpg) |
+
+📸 **[Every window and feature — screenshots in the dark and light themes](docs/SCREENSHOTS.md)** (descriptions in Russian with English headings; the interface is shown in Ukrainian)
+
 ## Getting started
 Double-click **RaportKontrol.exe**. Starting it again does not open a second window; it brings the open one forward.
 Switch the language with the **RU / UA / EN** buttons at the bottom of the sidebar or in **Settings → General**.
