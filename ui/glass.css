@@ -1401,3 +1401,7 @@ body.light .ds-r b { color: var(--late); }
 .wg-steps li { margin: 2px 0; }
 .wg-steps li::marker { color: var(--accent); font-weight: 700; }
 #wgBox h3 .lic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+
+/* кнопка горячих клавиш рядом с языками: ровный круг, значок по центру */
+body .side-foot > .keys-side { width: 39px; height: 39px; min-width: 39px; align-self: center; flex: none; padding: 0; }
+body .side-foot > .keys-side .lic { margin: 0; }
