@@ -169,14 +169,21 @@ setTimeout(() => widgetRun(false), 8000);
 
 /* ---------- настройки ---------- */
 function widgetBox() {
-  return `<div class="tool-box" id="wgBox"><h3>${svgIc("mobile")}${t('wgTitle')}</h3><p class="muted small">${t('wgHint')}</p>
-    <ol class="wg-steps">${t('wgSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-    <div class="tool-path" id="wgPath"></div>
-    <div class="tool-row"><button class="btn sm primary" data-wg="find">${t('wgFind')}</button>
-      <button class="btn sm" data-wg="pick">${t('wgPick')}</button>
-      <button class="btn sm" data-wg="now">${t('wgNow')}</button>
-      <button class="btn sm ghost" data-wg="open">${t('bkOpen')}</button></div>
-    <div class="muted small" id="wgStat"></div></div>`;
+  // отдельный раздел настроек, сразу под «Apple Календарь»: слева шаги, справа папка и кнопки
+  return `<div class="glass panel wide-panel wg-panel" id="wgBox" style="--i:4">
+    <h2>${svgIc("mobile")}${t('wgTitle')}</h2>
+    <p class="muted small" style="margin-top:0">${t('wgHint')}</p>
+    <div class="wg-grid">
+      <ol class="wg-steps">${t('wgSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      <div class="wg-side">
+        <div class="tool-path" id="wgPath"></div>
+        <div class="tool-row"><button class="btn sm primary" data-wg="find">${t('wgFind')}</button>
+          <button class="btn sm" data-wg="pick">${t('wgPick')}</button></div>
+        <div class="tool-row"><button class="btn sm" data-wg="now">${t('wgNow')}</button>
+          <button class="btn sm ghost" data-wg="open">${t('bkOpen')}</button></div>
+        <div class="muted small" id="wgStat"></div>
+      </div>
+    </div></div>`;
 }
 function fillWidget() {
   const p = $('#wgPath'); if (!p) return;
@@ -187,7 +194,9 @@ function fillWidget() {
 const _settingsExtra4 = settingsExtra;
 settingsExtra = function (box) {
   _settingsExtra4(box);
-  $('#toolsPanel .tools-grid')?.insertAdjacentHTML('beforeend', widgetBox());
+  const cal = box.querySelector('.gcal-panel');
+  if (cal) cal.insertAdjacentHTML('afterend', widgetBox());
+  else (box.querySelector('#toolsPanel') || box.lastElementChild)?.insertAdjacentHTML('beforebegin', widgetBox());
   fillWidget();
 };
 document.addEventListener('click', async e => {
