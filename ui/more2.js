@@ -293,3 +293,60 @@ document.addEventListener('mousedown', async e => {
 });
 $('#search')?.addEventListener('focus', () => renderSearchDrop());
 $('#search')?.addEventListener('input', () => setTimeout(renderSearchDrop, 0));
+
+/* ================= Перетаскивание мышью вместо HTML5 ================= */
+/* В окне программы Tauri забирает себе HTML5 drag-and-drop (ради файлов из Проводника),
+   поэтому карточки доски и блоки «Главной» таскаем указателем, а обработчикам
+   отдаём привычные события dragstart / dragover / drop / dragend. */
+document.addEventListener('dragstart', e => {
+  if (e.isTrusted && e.target.closest?.('[draggable="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+let pd = null, pdClickBlock = false;
+const pdFire = (type, el, e, dt) => {
+  const ev = new DragEvent(type, { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, dataTransfer: dt });
+  el.dispatchEvent(ev);
+  return ev;
+};
+document.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || e.target.closest('button, input, select, textarea, a, label, .qa')) return;
+  const src = e.target.closest('[draggable="true"]');
+  if (src) pd = { src, x: e.clientX, y: e.clientY, on: false, dt: null, ghost: null };
+});
+const pdStop = () => {
+  if (!pd) return;
+  pd.ghost?.remove(); document.body.classList.remove('pdragging');
+  pd = null;
+};
+window.addEventListener('pointermove', e => {
+  if (!pd) return;
+  if (!pd.on) {
+    if (Math.hypot(e.clientX - pd.x, e.clientY - pd.y) < 7) return;
+    pd.on = true; pd.dt = new DataTransfer();
+    if (pdFire('dragstart', pd.src, e, pd.dt).defaultPrevented) { pd = null; return; }
+    const r = pd.src.getBoundingClientRect();
+    pd.dx = e.clientX - r.left; pd.dy = e.clientY - r.top;
+    pd.ghost = pd.src.cloneNode(true);
+    pd.ghost.classList.add('pd-ghost'); pd.ghost.classList.remove('dragging');
+    pd.ghost.style.width = r.width + 'px'; pd.ghost.style.height = Math.min(r.height, 260) + 'px';
+    document.body.appendChild(pd.ghost); document.body.classList.add('pdragging');
+    getSelection()?.removeAllRanges();
+  }
+  pd.ghost.style.transform = `translate(${e.clientX - pd.dx}px, ${e.clientY - pd.dy}px) rotate(1.5deg)`;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (el) pdFire('dragover', el, e, pd.dt);
+});
+window.addEventListener('pointerup', e => {
+  if (!pd) return;
+  const p = pd;
+  if (!p.on) { pd = null; return; }
+  p.ghost.remove(); document.body.classList.remove('pdragging');
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (el) pdFire('drop', el, e, p.dt);
+  pdFire('dragend', p.src, e, p.dt);
+  pd = null;
+  pdClickBlock = true; setTimeout(() => { pdClickBlock = false; }, 80);
+});
+window.addEventListener('pointercancel', () => { if (pd?.on) pdFire('dragend', pd.src, {}, pd.dt); pdStop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pd?.on) { pdFire('dragend', pd.src, {}, pd.dt); pdStop(); } });
+// после перетаскивания карточка не должна ещё и открыться по клику
+document.addEventListener('click', e => { if (pdClickBlock) { e.stopPropagation(); e.preventDefault(); } }, true);

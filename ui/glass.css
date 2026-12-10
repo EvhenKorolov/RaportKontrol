@@ -1264,3 +1264,23 @@ body.compact .kpi { padding-top: 8px; padding-bottom: 8px; }
 #detailOverlay > #detail { width: min(820px, 62vw); max-height: none; height: 100%; animation: drawer-in .32s cubic-bezier(.2,.85,.25,1) both; }
 @media (max-width: 1100px) { #detailOverlay > #detail { width: min(820px, 94vw); } }
 @media (prefers-reduced-motion: reduce) { #detailOverlay > #detail { animation: none; } .qa { transition: none; } }
+
+/* ===== Перетаскивание указателем ===== */
+.pd-ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: .9; overflow: hidden; margin: 0;
+  box-shadow: 0 14px 34px rgba(0,0,0,.35); border-radius: 12px; transition: none; }
+body.pdragging, body.pdragging * { cursor: grabbing !important; user-select: none !important; }
+.bd-card[draggable="true"], #homeBody.h-edit [draggable="true"] { user-select: none; }
+.bd-card.dragging, .h-even > .dragging { opacity: .4; }
+
+/* ===== Красные счётчики на светлых темах: светлый фон, тёмно-красная цифра ===== */
+body.light .ss-late { background: color-mix(in srgb, var(--late) 16%, white); color: color-mix(in srgb, var(--late) 80%, black);
+  box-shadow: inset 0 0 0 1px rgba(var(--late-rgb), .35); }
+
+/* ===== Карточка рапорта сбоку: шире, без обрезки справа, меню внизу прячется ===== */
+#detailOverlay > #detail { width: min(940px, 68vw); overflow-x: hidden; }
+#detail .svc { grid-template-columns: minmax(0, 1fr) 150px minmax(0, 150px); }
+#detail .svc > .dropzone, #detail .svc .dropzone { grid-column: 1 / -1; min-width: 0; }
+#detail .dropzone .file, #detail .dropzone .file-chip, #detail .dropzone [data-file] { min-width: 0; max-width: 100%; }
+#detail .dropzone * { overflow-wrap: anywhere; }
+body:has(#detailOverlay:not(.hidden)) .dock { opacity: 0; pointer-events: none; transform: translate(-50%, 24px); }
+body .dock { transition: opacity .2s, transform .2s; }
