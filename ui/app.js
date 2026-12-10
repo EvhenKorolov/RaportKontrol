@@ -103,7 +103,7 @@ async function call(name, ...args) {
 
 function setState(st) {
   if (st) S = st;
-  LANG = S.settings.lang === 'uk' ? 'uk' : 'ru';
+  LANG = ['uk', 'en'].includes(S.settings.lang) ? S.settings.lang : 'ru';
   markDuplicates();
   scheduleIndex();
   const nowComplete = new Set(S.reports.filter(r => r.complete).map(r => r.id));
@@ -656,7 +656,7 @@ function renderMonthList() {
     const folded = ui.mlFold.has(date);
     html += `<div class="ml-group${folded ? ' folded' : ''}" style="--i:${i++}">
       <div class="ml-head">
-        <button class="ml-fold" data-mlfold="${date}" aria-expanded="${!folded}" title="${t('mlFoldHint')}"><span class="ml-caret">▾</span><b>${d.getDate()}</b><span>${t('monthsGen')[d.getMonth()]}, ${t('weekdays')[d.getDay()].toLowerCase()}</span></button>
+        <button class="ml-fold" data-mlfold="${date}" aria-expanded="${!folded}" title="${t('mlFoldHint')}"><span class="ml-caret">▾</span><b>${d.getDate()}</b><span>${t('monthsGen')[d.getMonth()]}, ${LANG === 'en' ? t('weekdays')[d.getDay()] : t('weekdays')[d.getDay()].toLowerCase()}</span></button>
         <span class="ml-dots">${rs.map(r => `<i class="${LEVEL_CLASS[reportLevel(r)] || 'open'}"></i>`).join('')}</span>
         <span class="ml-n">${t('nReports', rs.length)}</span>
         <button class="ml-go dg-chev" data-goto="${date}" title="${t('openDay')}">›</button></div>
@@ -1308,7 +1308,7 @@ function renderSettings() {
     <div class="glass panel" style="--i:0">
       <h2>${t('setGeneral')}</h2>
       <label class="field">${t('setLang')}
-        <div class="seg" id="setLang"><button data-lang="ru" class="${LANG === 'ru' ? 'active' : ''}">Русский</button><button data-lang="uk" class="${LANG === 'uk' ? 'active' : ''}">Українська</button></div>
+        <div class="seg" id="setLang"><button data-lang="ru" class="${LANG === 'ru' ? 'active' : ''}">Русский</button><button data-lang="uk" class="${LANG === 'uk' ? 'active' : ''}">Українська</button><button data-lang="en" class="${LANG === 'en' ? 'active' : ''}">English</button></div>
       </label>
       <label class="field">${t('setUnit')}<input id="setUnit" value="${esc(st.unit_name || '')}"></label>
       <label class="field">${t('setNorm')}<input type="number" min="0" id="setNorm" value="${esc(st.norm_days ?? 10)}">

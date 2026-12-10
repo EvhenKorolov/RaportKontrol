@@ -979,7 +979,7 @@ function renderHome() {
       ${list.length > 8 ? `<div class="muted small">${t('impMore', list.length - 8)}</div>` : ''}</div>` : '';
   box.classList.toggle('stagger', ui.animate);
   box.innerHTML = `
-    <div class="h-top" style="--i:0"><div><div class="h-date">${d.getDate()} ${t('monthsGen')[d.getMonth()]} ${d.getFullYear()}, ${t('weekdays')[d.getDay()].toLowerCase()}</div>
+    <div class="h-top" style="--i:0"><div><div class="h-date">${d.getDate()} ${t('monthsGen')[d.getMonth()]} ${d.getFullYear()}, ${LANG === 'en' ? t('weekdays')[d.getDay()] : t('weekdays')[d.getDay()].toLowerCase()}</div>
       <div class="muted">${t('homeHello')}</div></div><span class="grow"></span>
       <button class="btn ghost" data-fold-all>${homeFolded().size ? t('unfoldAll') : t('foldAll')}</button>
       <button class="btn" data-week-doc>🖨 ${t('printSummary')}</button></div>

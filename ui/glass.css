@@ -1374,3 +1374,24 @@ body:not(.light) #detailOverlay > #detail { border: 1px solid rgba(var(--accent-
 .rcard-top > div:first-child { min-width: 0; flex: 1 1 auto; }
 .rcard-top h3 { overflow-wrap: anywhere; }
 .rcard-top .badge { flex: none; margin-top: 1px; }
+.lang-switch { grid-template-columns: repeat(3, 1fr); }
+
+/* ===== Дисциплина служб ===== */
+.ds-list { display: flex; flex-direction: column; gap: 4px; }
+.ds-row { display: grid; grid-template-columns: minmax(80px, 140px) 1fr 44px 16px; align-items: center; gap: 10px; width: 100%;
+  padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.ds-row:hover { background: rgba(var(--accent-rgb), .08); border-color: var(--edge-soft); }
+.ds-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-bar { height: 6px; border-radius: 6px; background: rgba(var(--ink-rgb), .08); overflow: hidden; }
+.ds-bar i { display: block; height: 100%; border-radius: 6px; animation: grow-w .7s cubic-bezier(.2,.8,.2,1) both; }
+.ds-g .ds-bar i { background: var(--done); } .ds-y .ds-bar i { background: var(--p50); } .ds-r .ds-bar i { background: var(--late); }
+.ds-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.ds-g b { color: var(--done); } .ds-r b { color: var(--late-ink); }
+body.light .ds-r b { color: var(--late); }
+.ds-tr { font-style: normal; font-size: 10px; } .ds-tr.up { color: var(--done); } .ds-tr.down { color: var(--late); }
+.h-title-t .lic, .h-title .lic { margin-right: 6px; }
+
+/* ===== Повторяющиеся шаблоны и нерабочие дни ===== */
+.tpl-rep { font-size: 10.5px; font-weight: 700; color: var(--accent); margin-right: 5px; }
+#tplDay { width: 150px; }
+.hol-field textarea { width: 100%; resize: vertical; min-height: 48px; font: inherit; }

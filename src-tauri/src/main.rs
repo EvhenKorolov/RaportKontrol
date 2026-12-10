@@ -161,7 +161,46 @@ fn setting(c: &Connection, key: &str) -> String {
 
 /// Строка на языке интерфейса: русский или украинский.
 fn tr(c: &Connection, ru: &str, uk: &str) -> String {
-    if setting(c, "lang") == "uk" { uk.to_string() } else { ru.to_string() }
+    match setting(c, "lang").as_str() {
+        "uk" => uk.to_string(),
+        "en" => en_text(ru).unwrap_or(ru).to_string(),
+        _ => ru.to_string(),
+    }
+}
+
+/// Английский вариант строк программы (по русскому тексту).
+fn en_text(ru: &str) -> Option<&'static str> {
+    Some(match ru {
+        "от" => "of",
+        "приказ" => "order",
+        "рапорт" => "report",
+        "Не задана папка OneDrive (Настройки → Пакеты)" => "The OneDrive folder is not set (Settings → Packages)",
+        "Пакет ещё не собран — сначала соберите его" => "The package is not built yet — build it first",
+        "Папка OneDrive недоступна" => "The OneDrive folder is not available",
+        "Папка OneDrive совпадает с папкой архива — выберите другую" => "The OneDrive folder is the same as the archive folder — choose another one",
+        "Не удалось скопировать пакет" => "Could not copy the package",
+        "срок по нормативу" => "standard deadline",
+        "Файлы ведомости" => "Sheet files",
+        "Файл приказа" => "Order file",
+        "Файлы рапорта" => "Report files",
+        "Сохранить отчёт" => "Save report",
+        "Сформирован" => "Generated",
+        "Нет данных" => "No data",
+        "Сохранить архив для переноса" => "Save the transfer archive",
+        "Рапорт-Контроль перенос" => "Report Control transfer",
+        "Архив для переноса (.zip)" => "Transfer archive (.zip)",
+        "Куда распаковать файлы рапортов и ведомостей" => "Where to unpack report and sheet files",
+        "Папка для копий недоступна" => "The backup folder is not available",
+        "Папка, куда сохраняются сканы ведомостей" => "Folder where sheet scans are saved",
+        "Папка для резервных копий базы" => "Folder for database backups",
+        "из папки сканов" => "from the scan folder",
+        "Не задана папка архива (Настройки)" => "The archive folder is not set (Settings)",
+        "Папка архива недоступна" => "The archive folder is not available",
+        "Рапорт-Контроль работает в трее" => "Report Control is running in the tray",
+        "Напоминания о сроках будут приходить и дальше. Открыть — значок у часов; выйти — правый щелчок → «Выйти»." =>
+            "Deadline reminders will keep coming. Open it from the icon by the clock; to quit, right-click → “Quit”.",
+        _ => return None,
+    })
 }
 
 fn same_dir(a: &Path, b: &Path) -> bool {
@@ -177,18 +216,47 @@ fn now() -> String {
     Local::now().format("%Y-%m-%dT%H:%M:%S").to_string()
 }
 
-/// Сколько календарных дней занимают `n` рабочих дней, начиная со дня после `sent` (суббота и воскресенье — выходные).
-fn workdays_span(sent: &str, n: i64) -> i64 {
+/// Нерабочие дни из настроек: «31.12.2026» — один день, «01.01» — каждый год, «2026-05-09» тоже понимается.
+#[derive(Default)]
+struct Holidays {
+    dates: std::collections::HashSet<NaiveDate>,
+    yearly: std::collections::HashSet<(u32, u32)>,
+}
+impl Holidays {
+    fn parse(s: &str) -> Self {
+        let mut h = Holidays::default();
+        for tok in s.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-')).filter(|x| !x.is_empty()) {
+            if let Ok(d) = NaiveDate::parse_from_str(tok, "%Y-%m-%d").or_else(|_| NaiveDate::parse_from_str(tok, "%d.%m.%Y")) {
+                h.dates.insert(d);
+            } else if let [d, m] = tok.trim_matches('.').split('.').collect::<Vec<_>>()[..] {
+                if let (Ok(d), Ok(m)) = (d.parse::<u32>(), m.parse::<u32>()) {
+                    if (1..=31).contains(&d) && (1..=12).contains(&m) {
+                        h.yearly.insert((d, m));
+                    }
+                }
+            }
+        }
+        h
+    }
+    fn has(&self, d: NaiveDate) -> bool {
+        use chrono::Datelike;
+        self.dates.contains(&d) || self.yearly.contains(&(d.day(), d.month()))
+    }
+}
+
+/// Сколько календарных дней занимают `n` рабочих дней, начиная со дня после `sent`
+/// (суббота, воскресенье и нерабочие дни из настроек не считаются).
+fn workdays_span(sent: &str, n: i64, hol: &Holidays) -> i64 {
     use chrono::Datelike;
     let Ok(mut d) = NaiveDate::parse_from_str(sent, "%Y-%m-%d") else { return n };
     if n <= 0 {
         return n;
     }
     let (mut left, mut span) = (n, 0);
-    while left > 0 {
+    while left > 0 && span < 3660 {
         d = d.succ_opt().unwrap_or(d);
         span += 1;
-        if d.weekday().number_from_monday() <= 5 {
+        if d.weekday().number_from_monday() <= 5 && !hol.has(d) {
             left -= 1;
         }
     }
@@ -240,6 +308,7 @@ fn build_state(c: &Connection) -> Res<Value> {
     let mut settings = Map::new();
     let mut norm: i64 = 0;
     let mut workdays = false;
+    let mut holidays = Holidays::default();
     {
         let mut st = c.prepare("SELECT key, value FROM settings").map_err(err)?;
         let rows = st
@@ -252,6 +321,9 @@ fn build_state(c: &Connection) -> Res<Value> {
             }
             if k == "workdays" {
                 workdays = v == "1";
+            }
+            if k == "holidays" {
+                holidays = Holidays::parse(&v);
             }
             if k == "ical_pass" {
                 settings.insert("ical_connected".into(), Value::String(if v.is_empty() { "0" } else { "1" }.into()));
@@ -346,7 +418,7 @@ fn build_state(c: &Connection) -> Res<Value> {
             let svc_norm = match days_between(Some(&sent), due_date.as_deref()) {
                 Some(d) => d.max(0),
                 // срок в рабочих днях: переводим в календарные от даты отправления (сб и вс не считаются)
-                None if workdays => workdays_span(&sent, base_norm),
+                None if workdays => workdays_span(&sent, base_norm, &holidays),
                 None => base_norm,
             };
             let (rem_n, rem_last) = reminders.get(&id).cloned().unwrap_or((0, String::new()));
@@ -990,10 +1062,10 @@ fn pack_report(db: State<Db>, report_id: i64) -> Res<Value> {
     let uk = setting(&c, "lang") == "uk";
     let root = setting(&c, "archive_dir");
     if root.is_empty() {
-        return Err(if uk { "Не задано папку архіву (Налаштування)" } else { "Не задана папка архива (Настройки)" }.into());
+        return Err(tr(&c, "Не задана папка архива (Настройки)", "Не задано папку архіву (Налаштування)"));
     }
     if let Err(e) = std::fs::create_dir_all(&root) {
-        return Err(if uk { format!("Папка архіву недоступна: {root} ({e})") } else { format!("Папка архива недоступна: {root} ({e})") });
+        return Err(format!("{}: {root} ({e})", tr(&c, "Папка архива недоступна", "Папка архіву недоступна")));
     }
     let move_files = setting(&c, "archive_mode") == "move";
     let (number, title, sent, archive): (String, String, String, Option<String>) = c
@@ -2036,12 +2108,10 @@ fn main() {
                 if setting(&c, "tray_hinted") != "1" {
                     let _ = c.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('tray_hinted', '1')", []);
                     register_aumid(&notify_icon(&c), "Рапорт-Контроль");
-                    let (t, b) = if setting(&c, "lang") == "uk" {
-                        ("Рапорт-Контроль працює у треї", "Нагадування про строки й надалі приходитимуть. Відкрити — значок біля годинника; вийти — правий клік → «Вийти».")
-                    } else {
-                        ("Рапорт-Контроль работает в трее", "Напоминания о сроках будут приходить и дальше. Открыть — значок у часов; выйти — правый щелчок → «Выйти».")
-                    };
-                    let _ = show_toast(window.app_handle(), t, b);
+                    let t = tr(&c, "Рапорт-Контроль работает в трее", "Рапорт-Контроль працює у треї");
+                    let b = tr(&c, "Напоминания о сроках будут приходить и дальше. Открыть — значок у часов; выйти — правый щелчок → «Выйти».",
+                        "Нагадування про строки й надалі приходитимуть. Відкрити — значок біля годинника; вийти — правий клік → «Вийти».");
+                    let _ = show_toast(window.app_handle(), &t, &b);
                 }
             }
         })
@@ -2126,11 +2196,15 @@ mod tests {
     #[test]
     fn workdays_skip_weekends() {
         // пятница 2026-12-04 + 1 рабочий день = понедельник, то есть 3 календарных
-        assert_eq!(workdays_span("2026-12-04", 1), 3);
+        assert_eq!(workdays_span("2026-12-04", 1, &Holidays::default()), 3);
         // понедельник + 5 рабочих = следующий понедельник
-        assert_eq!(workdays_span("2026-12-07", 5), 7);
-        assert_eq!(workdays_span("2026-12-07", 10), 14);
-        assert_eq!(workdays_span("2026-12-07", 0), 0);
+        assert_eq!(workdays_span("2026-12-07", 5, &Holidays::default()), 7);
+        assert_eq!(workdays_span("2026-12-07", 10, &Holidays::default()), 14);
+        assert_eq!(workdays_span("2026-12-07", 0, &Holidays::default()), 0);
+        // нерабочие дни: разовый 08.12.2026 и ежегодный 09.12 пропускаются
+        let h = Holidays::parse("08.12.2026, 09.12; 2026-12-10");
+        assert_eq!(workdays_span("2026-12-07", 1, &h), 4);
+        assert!(h.has(NaiveDate::from_ymd_opt(2030, 12, 9).unwrap()));
     }
 
     #[test]

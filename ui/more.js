@@ -66,7 +66,7 @@ async function mx(cmd, args = {}) {
   try { return await window.__TAURI__.core.invoke(cmd, args); }
   catch (e) { console.error(e); toast(t('error') + ': ' + esc(e?.message || e), 'bad'); throw e; }
 }
-const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' МБ' : Math.max(1, Math.round(b / 1024)) + ' КБ';
+const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + (LANG === 'en' ? ' MB' : ' МБ') : Math.max(1, Math.round(b / 1024)) + (LANG === 'en' ? ' KB' : ' КБ');
 
 /* ================= Шаблоны рапортов ================= */
 function tplList() { try { return JSON.parse(S.settings.templates || '[]'); } catch { return []; } }

@@ -380,3 +380,6 @@ function statusPill() {
   h.replaceWith(row); row.append(h, b);
 }
 new MutationObserver(() => statusPill()).observe(document.body, { childList: true, subtree: true });
+
+/* статус «выполнено» — точка у капсулы уже есть, галочка в тексте лишняя */
+I18N.ru.stBadgeDone = 'Выполнено'; I18N.uk.stBadgeDone = 'Виконано';

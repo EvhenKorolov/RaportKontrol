@@ -287,6 +287,6 @@ function t(key, ...args) {
 function applyI18n(root = document) {
   root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   root.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
-  document.documentElement.lang = LANG === 'uk' ? 'uk' : 'ru';
+  document.documentElement.lang = LANG;
   document.title = t('appTitle');
 }
