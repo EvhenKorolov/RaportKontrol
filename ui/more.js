@@ -507,6 +507,11 @@ function placeDayTip(cell, day, item) {
   const w = tip.offsetWidth, h = tip.offsetHeight;
   let x = rc.right + 8, y = rc.top;
   if (x + w > innerWidth - 8) x = rc.left - w - 8;
+  if (x < 8) {
+    // узкое окно: сбоку места нет — под ячейкой (или над ней), не закрывая сам день
+    x = Math.min(Math.max(8, rc.left), innerWidth - w - 8);
+    y = rc.bottom + 8 + h <= innerHeight - 8 ? rc.bottom + 8 : rc.top - h - 8;
+  }
   if (y + h > innerHeight - 8) y = innerHeight - h - 8;
   tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
 }

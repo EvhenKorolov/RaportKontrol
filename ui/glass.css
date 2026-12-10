@@ -1284,3 +1284,50 @@ body.light .ss-late { background: color-mix(in srgb, var(--late) 16%, white); co
 #detail .dropzone * { overflow-wrap: anywhere; }
 body:has(#detailOverlay:not(.hidden)) .dock { opacity: 0; pointer-events: none; transform: translate(-50%, 24px); }
 body .dock { transition: opacity .2s, transform .2s; }
+
+/* ===== Тёмные темы: матовое стекло вместо прозрачного ===== */
+body:not(.light) .glass:not(.sheet):not(.drawer):not(.day-tip),
+body:not(.light) .cal.glass, body:not(.light) .day-panel.glass {
+  background: linear-gradient(155deg, rgba(255,255,255,.075) 0%, rgba(255,255,255,.02) 45%, rgba(255,255,255,.045) 100%), rgba(var(--base-rgb), .7);
+  backdrop-filter: blur(22px) saturate(1.35); -webkit-backdrop-filter: blur(22px) saturate(1.35);
+}
+body:not(.light) .rcard.glass:hover { background: linear-gradient(155deg, rgba(255,255,255,.11), rgba(255,255,255,.05)), rgba(var(--base-rgb), .74); }
+body:not(.light) .rcard.glass.done { background: linear-gradient(155deg, rgba(var(--done-rgb), .14), rgba(var(--done-rgb), .05)), rgba(var(--base-rgb), .72); }
+body:not(.light) .cal-grid .day.has-ev { background: rgba(var(--base-rgb), .38); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+body:not(.light) .bd-col { background: rgba(var(--base-rgb), .55); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); }
+body:not(.light) .bd-card { background: rgba(var(--base-rgb), .72); }
+
+/* ===== Подсказка дня: плотное матовое стекло, читается поверх любых блоков ===== */
+#dayTip.day-tip.glass { background: rgba(var(--base-rgb), .95); border: 1px solid rgba(255,255,255,.14);
+  backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: 0 18px 44px rgba(0,0,0,.5); max-width: min(340px, calc(100vw - 24px)); }
+body.light #dayTip.day-tip.glass { background: rgba(255,255,255,.97); border-color: rgba(0,0,0,.08); box-shadow: 0 16px 40px rgba(0,0,0,.18); }
+
+/* ===== Кнопки рапорта — стеклянные капсулы со значками ===== */
+.act-pills { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.act-pill { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.04));
+  border: 1px solid rgba(255,255,255,.15);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 8px 20px -8px rgba(0,0,0,.5);
+  backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); }
+#detail .act-pill .btn { background-image: none; }
+.act-pill .btn { width: 38px; height: 38px; padding: 0; border: 0; border-radius: 999px; background: transparent; box-shadow: none;
+  display: grid; place-items: center; color: var(--accent); transition: background .15s, transform .15s, color .15s; }
+#detail .act-pill .btn:hover { background: rgba(var(--accent-rgb), .18); transform: translateY(-1px); }
+.act-pill .btn:active { transform: scale(.94); }
+.act-pill .btn.danger { color: var(--late-ink); }
+#detail .act-pill .btn.danger:hover { background: rgba(var(--late-rgb), .2); }
+.act-pill .btn .lic { width: 20px; height: 20px; margin: 0; stroke-width: 1.6; }
+body.light .act-pill { background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.66)); border-color: rgba(255,255,255,.95);
+  box-shadow: inset 0 1px 0 #fff, 0 8px 22px -10px rgba(0,0,0,.25); }
+body.light .act-pill .btn.danger { color: var(--late); }
+
+/* остальные кнопки в карточке рапорта — мягкие стеклянные капсулы */
+#detail .btn.sm:not(.act-pill .btn), #detail .remind-btn, #detail .link-btn.btn {
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.13);
+  background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.03));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 4px 12px -6px rgba(0,0,0,.4); }
+#detail .btn.sm:not(.act-pill .btn):hover { background: rgba(var(--accent-rgb), .16); border-color: rgba(var(--accent-rgb), .4); }
+#detail .btn.sm .lic { color: var(--accent); }
+body.light #detail .btn.sm:not(.act-pill .btn) { background: linear-gradient(180deg, #fff, rgba(255,255,255,.7)); border-color: rgba(0,0,0,.07);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 10px -6px rgba(0,0,0,.25); }

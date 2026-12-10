@@ -52,12 +52,15 @@ const ICONS = {
   file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
   box: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
   open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
 };
 const svgIc = (k, cls = 'lic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 // эмодзи в начале надписи → значок
 const EMOJI_IC = { '📋': 'remind', '📎': 'clip', '⚖': 'order', '🗂': 'folder', '🗀': 'box', '📁': 'folder', '📅': 'cal', '🖨': 'print', '📊': 'chart',
   '📈': 'chart', '📝': 'doc', '📄': 'file', '💾': 'save', '🛟': 'shield', '⚠': 'warn', '⏳': 'clock', '⏱': 'clock', '🔔': 'bell', '💡': 'bulb', '🕓': 'history',
-  '☎': 'phone', '🗑': 'trash', '🎨': 'palette', '⇪': 'upload', '⌨': 'keyboard', '⚙': 'gear', '👁': 'eye', '🙈': 'eyeOff', '📦': 'box' };
+  '☎': 'phone', '+': 'plus', '✎': 'edit', '🗑': 'trash', '🎨': 'palette', '⇪': 'upload', '⌨': 'keyboard', '⚙': 'gear', '👁': 'eye', '🙈': 'eyeOff', '📦': 'box' };
 const EMOJI_RE = new RegExp('^\\s*(' + Object.keys(EMOJI_IC).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?\\s*');
 function iconize(root = document) {
   const sel = '.btn, .icon-btn, h2, h3, .h-title-t, .section-title, summary, .dash-card-t, .remind-btn, .link-btn, .tool-box h3';
@@ -350,3 +353,20 @@ window.addEventListener('pointercancel', () => { if (pd?.on) pdFire('dragend', p
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && pd?.on) { pdFire('dragend', pd.src, {}, pd.dt); pdStop(); } });
 // после перетаскивания карточка не должна ещё и открыться по клику
 document.addEventListener('click', e => { if (pdClickBlock) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+/* ================= Кнопки карточки рапорта: стеклянные капсулы ================= */
+Object.assign(I18N.ru, { pClose: 'Закрыть' }); Object.assign(I18N.uk, { pClose: 'Закрити' });
+function pillify() {
+  const tl = $('#detail .d-head .tools'); if (!tl || tl.dataset.pill) return;
+  const e = $('[data-edit]', tl), d = $('[data-del]', tl), c = $('[data-close]', tl);
+  if (!e || !d || !c) return;
+  tl.dataset.pill = '1';
+  for (const [b, ic, lbl] of [[e, 'edit', t('edit')], [d, 'trash', t('del')], [c, 'close', t('pClose')]]) {
+    b.innerHTML = svgIc(ic); b.title = lbl; b.setAttribute('aria-label', lbl);
+  }
+  const rest = [...tl.children].filter(x => x !== e && x !== d && x !== c);
+  const g1 = document.createElement('div'); g1.className = 'act-pill'; g1.append(...rest, e, d);
+  const g2 = document.createElement('div'); g2.className = 'act-pill'; g2.append(c);
+  tl.classList.add('act-pills'); tl.append(g1, g2);
+}
+new MutationObserver(() => pillify()).observe(document.body, { childList: true, subtree: true });
