@@ -1058,3 +1058,7 @@ body .side-foot.floating > button { border-radius: 999px; }
 .gcal-need { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(var(--accent-rgb), .08); border: 1px solid rgba(var(--accent-rgb), .25); }
 .gcal-need.hidden { display: none; }
 .gcal-need p { margin-top: 0; }
+
+.cal-block { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(127,127,127,.22); }
+.cal-block h3 { margin: 0 0 8px; font-size: 15px; }
+.ical-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 14px; }

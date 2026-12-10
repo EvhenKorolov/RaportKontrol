@@ -1522,6 +1522,12 @@ function bind() {
     }
     if (b.id === 'btnTestNotify') { try { await api.notify(t('appTitle'), t('testNotifyBody')); } catch (err) { toast(t('error') + ': ' + esc(err), 'bad'); } return; }
     if (b.id === 'btnGcalConnect') return gcalConnect(b);
+    if (b.id === 'btnIcalConnect') return icalConnect(b);
+    if (b.id === 'btnIcalApple') return api.ical_open_apple();
+    if (b.id === 'btnIcalOff') {
+      if (!(await ask(t('gcalOffAsk').replace('Google', 'Apple'), t('gcalOff'), true))) return;
+      return setState(await api.ical_disconnect());
+    }
     if (b.id === 'btnGcalConsole') return api.gcal_open_console();
     if (b.id === 'btnGcalKey') { if (await api.gcal_pick_key().catch(err => { toast(t('error') + ': ' + esc(err), 'bad'); return false; })) return gcalConnect($('#btnGcalConnect')); return; }
     if (b.id === 'btnGcalOff') {
@@ -1555,7 +1561,7 @@ function bind() {
     if (e.target.dataset.gcalKey) {
       const k = e.target.dataset.gcalKey, v = e.target.type === 'checkbox' ? (e.target.checked ? '1' : '0') : e.target.value.trim();
       setState(await call('save_settings', { [k]: v }));
-      if (S.settings.gcal_connected === '1') api.gcal_sync();
+      if (S.settings.gcal_connected === '1' || S.settings.ical_connected === '1') api.gcal_sync();
       return;
     }
     if (e.target.id === 'setWorkdays') { setState(await call('save_settings', { workdays: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
@@ -1837,6 +1843,9 @@ function makeApi() {
     gcal_all_history: () => inv('gcal_all_history'),
     gcal_pick_key: () => inv('gcal_pick_key'),
     gcal_open_console: () => inv('gcal_open_console'),
+    ical_connect: (user, pass) => inv('ical_connect', { user, pass }),
+    ical_disconnect: () => inv('ical_disconnect'),
+    ical_open_apple: () => inv('ical_open_apple'),
   };
 }
 
@@ -1852,6 +1861,7 @@ async function start() {
   setTimeout(() => { checkDeadlines(); checkWeekly(); }, 3000);
   window.__TAURI__.event.listen('tray-check', () => trayCheck());
   window.__TAURI__.event.listen('gcal', e => { S.settings.gcal_status = e.payload; gcalStatus(); });
+  window.__TAURI__.event.listen('ical', e => { S.settings.ical_status = e.payload; icalStatus(); });
   window.__TAURI__.event.listen('index-progress', e => { ui.content.progress = e.payload; ui.content.running = true; if (!renderSearchDrop._t) renderSearchDrop._t = setTimeout(() => { renderSearchDrop._t = null; renderSearchDrop(); }, 400); });
   window.__TAURI__.event.listen('index-done', () => { ui.content.progress = null; ui.content.running = false; ui.content.q = ''; if (q().length >= 2) runContentSearch(); });
   // раз в 15 минут обновляем счётчики дней и проверяем сроки

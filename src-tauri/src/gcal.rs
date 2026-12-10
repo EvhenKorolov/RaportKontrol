@@ -330,8 +330,11 @@ pub fn gcal_disconnect(db: tauri::State<Db>) -> Res<Value> {
             let _ = agent().post("https://oauth2.googleapis.com/revoke").send_form(&[("token", r.as_str())]);
         });
     }
-    for k in ["gcal_refresh", "gcal_email", "gcal_status", "gcal_since"] {
+    for k in ["gcal_refresh", "gcal_email", "gcal_status"] {
         set(&c, k, "")?;
+    }
+    if !super::caldav::connected(&c) {
+        set(&c, "gcal_since", "")?;
     }
     c.execute("DELETE FROM gcal_events", []).map_err(err)?;
     *TOKEN.lock().unwrap() = None;
@@ -362,6 +365,19 @@ pub fn request_sync(app: tauri::AppHandle) {
     }
     std::thread::spawn(move || loop {
         AGAIN.store(false, Ordering::SeqCst);
+        let (google, apple) = match app.state::<Db>().0.lock() {
+            Ok(c) => (!setting(&c, "gcal_refresh").is_empty(), super::caldav::connected(&c)),
+            Err(_) => (false, false),
+        };
+        if apple {
+            let res = super::caldav::sync_once(&app);
+            let msg = status_text(&app, &res);
+            if let Ok(c) = app.state::<Db>().0.lock() {
+                let _ = set(&c, "ical_status", &msg);
+            }
+            let _ = app.emit("ical", msg);
+        }
+        if google {
         let res = sync_once(&app);
         let msg = match &res {
             Ok((made, changed, gone)) => {
@@ -380,6 +396,7 @@ pub fn request_sync(app: tauri::AppHandle) {
             let _ = set(&c, "gcal_status", &msg);
         }
         let _ = app.emit("gcal", msg);
+        }
         if !AGAIN.load(Ordering::SeqCst) {
             SYNCING.store(false, Ordering::SeqCst);
             // запрос мог прийти между проверкой и сбросом флага
@@ -389,6 +406,21 @@ pub fn request_sync(app: tauri::AppHandle) {
             break;
         }
     });
+}
+
+fn status_text(app: &tauri::AppHandle, res: &Res<(usize, usize, usize)>) -> String {
+    match res {
+        Ok((made, changed, gone)) => {
+            let ukr = app.state::<Db>().0.lock().map(|c| uk(&c)).unwrap_or(false);
+            let time = Local::now().format("%H:%M").to_string();
+            if ukr {
+                format!("ok|{time} · додано {made}, змінено {changed}, прибрано {gone}")
+            } else {
+                format!("ok|{time} · добавлено {made}, изменено {changed}, убрано {gone}")
+            }
+        }
+        Err(e) => format!("err|{e}"),
+    }
 }
 
 fn access_token(app: &tauri::AppHandle) -> Res<String> {
