@@ -94,6 +94,8 @@ pub fn pick_tool_dir(window: WebviewWindow, db: State<Db>, kind: String) -> Res<
         let c = db.0.lock().map_err(err)?;
         if kind == "watch" {
             ("watch_dir", tr(&c, "Папка, куда сохраняются сканы ведомостей", "Папка, куди зберігаються скани відомостей"))
+        } else if kind == "widget" {
+            ("widget_dir", tr(&c, "Папка Scriptable в iCloud Drive", "Папка Scriptable в iCloud Drive"))
         } else {
             ("backup_dir", tr(&c, "Папка для резервных копий базы", "Папка для резервних копій бази"))
         }
@@ -372,4 +374,42 @@ mod tests {
         drop(copy);
         let _ = std::fs::remove_dir_all(&dir);
     }
+}
+
+// ---------- виджет для iPhone (Scriptable) ----------
+
+/// Папка Scriptable в iCloud Drive на этом компьютере (появляется, когда Scriptable установлен
+/// на iPhone и включён iCloud Drive в «iCloud для Windows»), и сам iCloud Drive.
+#[tauri::command]
+pub fn widget_detect() -> Value {
+    let home = std::env::var("USERPROFILE").unwrap_or_default();
+    let icloud = Path::new(&home).join("iCloudDrive");
+    let scr = icloud.join("iCloud~dk~simonbs~Scriptable");
+    let show = |p: &Path| if p.is_dir() { json!(p.to_string_lossy()) } else { Value::Null };
+    json!({ "scriptable": show(&scr), "icloud": show(&icloud) })
+}
+
+/// Записать сводку и скрипт виджета в выбранную папку. Сводка пишется через временный файл,
+/// чтобы iCloud не выгрузил половину; скрипт перезаписывается, только если изменился.
+#[tauri::command]
+pub fn widget_write(db: State<Db>, data: String, script: String) -> Res<Value> {
+    let c = db.0.lock().map_err(err)?;
+    let dir = setting(&c, "widget_dir");
+    if dir.is_empty() {
+        return Ok(json!({ "ok": false }));
+    }
+    let d = Path::new(&dir);
+    if !d.is_dir() {
+        return Err(tr(&c, "Папка виджета недоступна", "Папка віджета недоступна"));
+    }
+    let tmp = d.join("RaportKontrol.json.tmp");
+    std::fs::write(&tmp, data.as_bytes()).map_err(err)?;
+    std::fs::rename(&tmp, d.join("RaportKontrol.json")).map_err(err)?;
+    let sp = d.join("Raport-Kontrol.js");
+    if std::fs::read_to_string(&sp).ok().as_deref() != Some(script.as_str()) {
+        std::fs::write(&sp, script.as_bytes()).map_err(err)?;
+    }
+    let at = Local::now().format("%Y-%m-%dT%H:%M:%S").to_string();
+    c.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('widget_last', ?1)", [&at]).map_err(err)?;
+    Ok(json!({ "ok": true, "at": at }))
 }

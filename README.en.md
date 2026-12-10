@@ -73,6 +73,10 @@ You need Rust (`rustup`) and Visual Studio Build Tools (C++). Run **Собрат
 - **Move to another computer**: export everything into one .zip and import it on the new machine.
 
 ### Integrations and look
+- **iPhone widget** (Settings → iPhone widget): every 5 minutes the app writes a summary to iCloud Drive and the free
+  **Scriptable** app shows it as a Home Screen or Lock Screen widget — overdue, due within 5 days, waiting, received this week,
+  overdue by service and upcoming deadlines. Needs Scriptable on the iPhone and iCloud for Windows on the computer;
+  “Find the Scriptable folder” locates the folder and puts the “Raport-Kontrol” script there.
 - Apple Calendar (iCloud) sync: report sent, sheet received, package built, “make an order” reminder,
   **sheet due** (alert the day before and at 9:00 on the day) and **overdue** per service (every day at 9:00 until received).
   iPhone calendar alerts are mirrored to **Apple Watch** (Watch app → Calendar → Mirror my iPhone).
@@ -100,7 +104,7 @@ To restore a backup, close the app and replace `tracker.db` with the copy you ne
 
 ## Project layout
 - `ui/` — the interface: `app.js` (core logic), `features.js` (home, week view, tags, trash, log, directory, import, printing),
-  `more.js`, `more2.js`, `more3.js` (newer features), `charts.js` (SVG charts), `i18n.js` and `i18n-en.js` (translations),
+  `more.js` … `more4.js` (newer features, `more4.js` is the iPhone widget), `charts.js` (SVG charts), `i18n.js` and `i18n-en.js` (translations),
   `style.css`, `glass.css`, `features.css`, `theme-light.css`.
 - `src-tauri/src/main.rs` — SQLite storage, files, dialogs, Excel export; `extra.rs` — trash, log, directory, Excel import, Word, OCR;
   `tools.rs` — backups and the scan folder; `textindex.rs` — text extraction; `calsync.rs` / `caldav.rs` — calendar sync.
