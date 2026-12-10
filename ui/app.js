@@ -479,7 +479,7 @@ function renderCalendar() {
       }).join('');
       // события других рапортов (получение, наказ), не отправленных в этот день
       const rest = ev.filter(e => !ids.has(e.r.id));
-      const shownRest = rest.slice(0, 2).map(e => `<div class="chip ${chipClass(e)}" title="${esc(chipText(e))}">${hl(chipText(e))}</div>`).join('');
+      const shownRest = rest.slice(0, 2).map(e => `<div class="chip ${chipClass(e)}"${e.r ? ` data-rid="${e.r.id}"` : ''} title="${esc(chipText(e))}">${hl(chipText(e))}</div>`).join('');
       const moreRest = rest.length > 2 ? `<div class="chip more">${t('more', rest.length - 2)}</div>` : '';
       html += `<div class="${cls.join(' ')}" data-date="${key}" style="--i:${i}">
         <div class="dhead"><div class="num">${d.getDate()}</div><span class="rb-count" title="${t('nReports', sent.length)}"><b>${sent.length}</b><span> ${t('nRepShort')}</span></span></div>
@@ -511,7 +511,7 @@ function renderCalendar() {
     const slots = ordChip ? 2 : 3;
     const shown = ev.slice(0, slots).map(e => {
       const hit = q() && (e.type === 'recv' ? serviceHit(e.s) : reportHit(e.r)) ? ' hit' : '';
-      return `<div class="chip ${chipClass(e)}${hit}" ${e.type === 'sent' ? `data-drag="${e.r.id}"` : ''} title="${esc(chipText(e))}">${hl(chipText(e))}</div>`;
+      return `<div class="chip ${chipClass(e)}${hit}" ${e.type === 'sent' ? `data-drag="${e.r.id}"` : ''}${e.r ? ` data-rid="${e.r.id}"` : ''} title="${esc(chipText(e))}">${hl(chipText(e))}</div>`;
     }).join('');
     const more = ev.length > slots ? `<div class="chip more">${t('more', ev.length - slots)}</div>` : '';
     html += `<div class="${cls.join(' ')}" data-date="${key}" style="--i:${i}"><div class="dhead"><div class="num">${d.getDate()}</div>${dd}</div>${top}${shown}${ordChip}${more}${bar}</div>`;

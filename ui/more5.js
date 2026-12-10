@@ -451,3 +451,225 @@ THEMES.push(
 );
 THEME_GROUPS.push('scene');
 document.getElementById('themeVars').textContent = themeCss();
+
+/* ================= Закладки: приоритетные рапорты =================
+   Список хранится в настройках (pinned — JSON с id рапортов). Кнопка-закладка есть на плашке
+   в календаре, в списке дня, на карточках, на доске, в карточке рапорта и в «Стан на дату»;
+   на главной — карточка «Пріоритетні» со ссылками. */
+Object.assign(I18N.ru, { pinOn: 'Добавить в приоритетные', pinOff: 'Убрать из приоритетных', pinTitle: 'Приоритетные', pinHint: 'Отметьте рапорт закладкой — в календаре, в списке или в карточке, — и он появится здесь.',
+  pinAdded: 'Рапорт в приоритетных', pinRemoved: 'Убрано из приоритетных', pinLate: n => `просрочено: ${n}`, pinReady: 'все ведомости', pinNoOrd: 'ждёт приказ', pinClosed: 'закрыт', pinWait: (a, b) => `ведомостей ${a} из ${b}` });
+Object.assign(I18N.uk, { pinOn: 'Додати до пріоритетних', pinOff: 'Прибрати з пріоритетних', pinTitle: 'Пріоритетні', pinHint: 'Позначте рапорт закладкою — у календарі, у списку чи в картці, — і він з’явиться тут.',
+  pinAdded: 'Рапорт у пріоритетних', pinRemoved: 'Прибрано з пріоритетних', pinLate: n => `прострочено: ${n}`, pinReady: 'усі відомості', pinNoOrd: 'чекає наказ', pinClosed: 'закрито', pinWait: (a, b) => `відомостей ${a} з ${b}` });
+Object.assign(I18N.en, { pinOn: 'Add to priority', pinOff: 'Remove from priority', pinTitle: 'Priority', pinHint: 'Bookmark a report — in the calendar, a list or its card — and it shows up here.',
+  pinAdded: 'Report marked as priority', pinRemoved: 'Removed from priority', pinLate: n => `overdue: ${n}`, pinReady: 'all sheets in', pinNoOrd: 'awaiting order', pinClosed: 'closed', pinWait: (a, b) => `sheets ${a} of ${b}` });
+ICONS.bookmark = '<path d="M7 3.5h10a1 1 0 0 1 1 1V20.5l-6-4.2-6 4.2V4.5a1 1 0 0 1 1-1z"/>';
+const pinList = () => { try { return JSON.parse(S.settings?.pinned || '[]').filter(id => findReport(id)); } catch { return []; } };
+const isPinned = id => pinList().includes(+id);
+const pinBtn = (id, cls = '') => { const on = isPinned(id);
+  return `<button class="pin-btn ${cls}${on ? ' on' : ''}" data-pin="${id}" title="${esc(t(on ? 'pinOff' : 'pinOn'))}" aria-pressed="${on}">${svgIc('bookmark')}</button>`; };
+async function togglePin(id) {
+  id = +id; const p = pinList(), i = p.indexOf(id);
+  if (i >= 0) p.splice(i, 1); else p.unshift(id);
+  const v = JSON.stringify(p);
+  S.settings = { ...S.settings, pinned: v };
+  toast(t(i >= 0 ? 'pinRemoved' : 'pinAdded'), 'good');
+  setState(await call('save_settings', { pinned: v }));
+}
+// клик по закладке не должен открывать рапорт, начинать перетаскивание или разворачивать группу
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pin]'); if (!b) return;
+  e.stopPropagation(); e.preventDefault(); togglePin(b.dataset.pin);
+}, true);
+document.addEventListener('pointerdown', e => { if (e.target.closest('[data-pin]')) e.stopPropagation(); }, true);
+/** Ставит закладки туда, где их ещё нет (после каждой перерисовки). */
+function decoratePins() {
+  const put = (el, id, where, cls) => {
+    if (!el || !id) return;
+    const old = el.querySelector(':scope > .pin-btn, :scope .pin-btn[data-pin]');
+    if (old) { const on = isPinned(id); old.classList.toggle('on', on); old.title = t(on ? 'pinOff' : 'pinOn'); return; }
+    el.insertAdjacentHTML(where, pinBtn(id, cls));
+  };
+  $$('#calGrid .chip[data-rid]').forEach(el => el.classList.toggle('pinned', isPinned(el.dataset.rid)));
+  $$('#calGrid .rblock[data-rb]').forEach(el => { el.classList.toggle('pinned', isPinned(el.dataset.rb)); put(el.querySelector('.rb-top'), el.dataset.rb, 'beforeend', 'pb-chip'); });
+  $$('#dayPanel .dg-head[data-toggle]').forEach(h => put(h.querySelector('.dg-name'), h.dataset.toggle, 'beforeend', 'pb-sm'));
+  $$('.rcard[data-open]').forEach(c => { c.classList.toggle('pinned', isPinned(c.dataset.open)); put(c.querySelector('.rcard-top'), c.dataset.open, 'beforeend', 'pb-card'); });
+  $$('.bd-card[data-open]').forEach(c => put(c.querySelector('.bd-top'), c.dataset.open, 'beforeend', 'pb-sm'));
+  if (ui.openReportId) put($('#detail .d-head .act-pill'), ui.openReportId, 'afterbegin', 'pb-pill');
+  if (ui.dash) put($('#dash .dash-head-act'), ui.dash.reportId, 'afterbegin', 'pb-pill');
+}
+let pinQ = false;
+new MutationObserver(() => { if (pinQ) return; pinQ = true; requestAnimationFrame(() => { pinQ = false; decoratePins(); }); })
+  .observe(document.body, { childList: true, subtree: true });
+
+// главная: карточка «Пріоритетні» под сводкой
+function pinStatus(r) {
+  const n = r.services.length, late = r.services.filter(s => pending(s) && s.overdue).length;
+  if (late) return { cls: 'late', txt: t('pinLate', late) };
+  if (r.complete && r.has_order) return { cls: 'done', txt: t('pinClosed') };
+  if (r.complete) return { cls: 'order', txt: t('pinNoOrd') };
+  return { cls: 'sent', txt: t('pinWait', r.done_count, n) };
+}
+function pinsCard() {
+  const list = pinList().map(findReport);
+  const rows = list.map(r => {
+    const n = r.services.length, p = n ? Math.round(r.done_count / n * 100) : 0, st = pinStatus(r);
+    return `<div class="pin-row" data-open="${r.id}" style="--c:var(--${st.cls}-rgb)">
+      ${pinBtn(r.id, 'pb-sm')}
+      <div class="pin-main"><div class="pin-name">${hl(reportName(r))}</div>
+        <div class="pin-sub muted small">${t('sentOn', ru(r.sent_date))}${r.title ? ' · ' + hl(r.title) : ''}</div></div>
+      <div class="pin-prog"><i style="width:${Math.max(p, 4)}%"></i></div>
+      <span class="pin-st">${st.txt}</span><span class="dg-chev">›</span></div>`;
+  }).join('');
+  return `<div class="glass h-card pin-card${foldCls('pins')}" data-sec="pins" style="--i:2">${foldHead(svgIc('bookmark') + t('pinTitle'), list.length ? `<span class="muted">${list.length}</span>` : '')}
+    ${rows || `<div class="muted small h-empty">${t('pinHint')}</div>`}</div>`;
+}
+{
+  const _home5 = renderHome;
+  renderHome = function () {
+    _home5();
+    const k = $('#homeBody .h-kpis'); if (k && !$('#homeBody .pin-card')) k.insertAdjacentHTML('afterend', pinsCard());
+  };
+}
+
+/* ================= Карта руху рапортів (вкладка «Звіти») =================
+   Две интерактивные диаграммы потоков: путь рапортов по этапам и путь ведомостей от служб.
+   Наведение подсвечивает поток, щелчок — список рапортов этого потока под картой. */
+Object.assign(I18N.ru, { tabFlow: 'Карта движения', flTitle: 'Путь рапортов', flTitle2: 'Ведомости по службам', flHint: 'Наведите на поток — подсветится путь; щёлкните — ниже появится список рапортов.',
+  flSent: 'Отправлено', flAll: 'Все ведомости', flWait: 'Ждём, в срок', flLate: 'Просрочено', flOrd: 'Приказ есть', flNoOrd: 'Без приказа', flPack: 'Пакет собран', flNoPack: 'Пакет не собран',
+  flOnTime: 'Получено вовремя', flLateGot: 'Получено с опозданием', flWaiting: 'Ждём', flOverdue: 'Просрочено', flOther: 'Другие', flPick: 'Выберите поток на карте', flList: (a, n) => `${a}: ${n}`, flNone: 'За период рапортов нет', flUnit: 'рап.', flUnit2: 'вед.' });
+Object.assign(I18N.uk, { tabFlow: 'Карта руху', flTitle: 'Шлях рапортів', flTitle2: 'Відомості за службами', flHint: 'Наведіть на потік — підсвітиться шлях; клацніть — нижче з’явиться список рапортів.',
+  flSent: 'Відправлено', flAll: 'Усі відомості', flWait: 'Чекаємо, у строк', flLate: 'Прострочено', flOrd: 'Наказ є', flNoOrd: 'Без наказу', flPack: 'Пакет зібрано', flNoPack: 'Пакет не зібрано',
+  flOnTime: 'Отримано вчасно', flLateGot: 'Отримано із запізненням', flWaiting: 'Чекаємо', flOverdue: 'Прострочено', flOther: 'Інші', flPick: 'Оберіть потік на карті', flList: (a, n) => `${a}: ${n}`, flNone: 'За період рапортів немає', flUnit: 'рап.', flUnit2: 'від.' });
+Object.assign(I18N.en, { tabFlow: 'Flow map', flTitle: 'Report journey', flTitle2: 'Sheets by service', flHint: 'Hover a flow to highlight its path; click it to list the reports below.',
+  flSent: 'Sent', flAll: 'All sheets in', flWait: 'Waiting, on time', flLate: 'Overdue', flOrd: 'Order issued', flNoOrd: 'No order', flPack: 'Package built', flNoPack: 'No package',
+  flOnTime: 'Received on time', flLateGot: 'Received late', flWaiting: 'Waiting', flOverdue: 'Overdue', flOther: 'Other', flPick: 'Pick a flow on the map', flList: (a, n) => `${a}: ${n}`, flNone: 'No reports in this period', flUnit: 'rep.', flUnit2: 'sh.' });
+ICONS.flow = '<path d="M3.5 6h4c4 0 5 12 9 12h4M3.5 18h4c4 0 5-12 9-12h4"/>';
+const FL = { sel: null, graphs: [] };
+function flowReports() {
+  const from = $('#anFrom').value, to = $('#anTo').value, svc = $('#anService').value;
+  return S.reports.filter(r => (!from || r.sent_date >= from) && (!to || r.sent_date <= to) && matches(r) && (!svc || r.services.some(s => s.name === svc)));
+}
+/** Узлы и потоки: путь рапорта. Единица — рапорт. */
+function flowJourney(list) {
+  const N = [], L = [], node = (id, col, label, c) => (N.push({ id, col, label, c }), id);
+  const link = (s, tg, ids) => ids.length && L.push({ s, t: tg, ids });
+  node('sent', 0, t('flSent'), 'sent'); node('all', 1, t('flAll'), 'done'); node('wait', 1, t('flWait'), 'recv'); node('late', 1, t('flLate'), 'late');
+  node('ord', 2, t('flOrd'), 'order'); node('noord', 2, t('flNoOrd'), 'p75'); node('pack', 3, t('flPack'), 'done'); node('nopack', 3, t('flNoPack'), 'warn');
+  const late = list.filter(r => !r.complete && r.services.some(s => pending(s) && s.overdue)), all = list.filter(r => r.complete);
+  link('sent', 'all', all.map(r => r.id)); link('sent', 'wait', list.filter(r => !r.complete && !late.includes(r)).map(r => r.id)); link('sent', 'late', late.map(r => r.id));
+  const ord = all.filter(r => r.has_order);
+  link('all', 'ord', ord.map(r => r.id)); link('all', 'noord', all.filter(r => !r.has_order).map(r => r.id));
+  link('ord', 'pack', ord.filter(r => r.packed).map(r => r.id)); link('ord', 'nopack', ord.filter(r => !r.packed).map(r => r.id));
+  return { N, L, unit: t('flUnit') };
+}
+/** Узлы и потоки: служба → состояние ведомости. Единица — ведомость (рапорт × служба). */
+function flowServices(list) {
+  const N = [], L = [], by = new Map(), svcF = $('#anService').value;
+  for (const r of list) for (const s of visibleServices(r)) {
+    if (svcF && s.name !== svcF) continue;
+    const k = s.name.trim().toUpperCase();
+    const st = s.received_date ? (s.overdue ? 'lateGot' : 'onTime') : (s.overdue ? 'overdue' : 'waiting');
+    const g = by.get(k) || by.set(k, { name: s.name.trim(), n: 0, st: {} }).get(k);
+    g.n++; (g.st[st] ||= []).push(r.id);
+  }
+  let groups = [...by.values()].sort((a, b) => b.n - a.n);
+  if (groups.length > 9) {             // хвост — в «Інші»
+    const rest = groups.slice(8), o = { name: t('flOther'), n: 0, st: {} };
+    for (const g of rest) { o.n += g.n; for (const [k, v] of Object.entries(g.st)) (o.st[k] ||= []).push(...v); }
+    groups = [...groups.slice(0, 8), o];
+  }
+  const ST5 = [['onTime', t('flOnTime'), 'done'], ['lateGot', t('flLateGot'), 'p75'], ['waiting', t('flWaiting'), 'recv'], ['overdue', t('flOverdue'), 'late']];
+  groups.forEach((g, i) => N.push({ id: 'g' + i, col: 0, label: g.name, c: 'sent' }));
+  ST5.forEach(([k, lb, c]) => N.push({ id: k, col: 1, label: lb, c }));
+  groups.forEach((g, i) => ST5.forEach(([k]) => g.st[k]?.length && L.push({ s: 'g' + i, t: k, ids: g.st[k] })));
+  return { N, L, unit: t('flUnit2') };
+}
+/** Раскладка и рисование диаграммы потоков (SVG). */
+function sankeySvg(G, gi, W = 1000, H = 360) {
+  const cols = Math.max(...G.N.map(n => n.col)) + 1, NW = 14, PAD = 8, LBL = 150, RL = 230;
+  const byId = Object.fromEntries(G.N.map(n => [n.id, n]));
+  G.N.forEach(n => { n.in = G.L.filter(l => l.t === n.id).reduce((a, l) => a + l.ids.length, 0); n.out = G.L.filter(l => l.s === n.id).reduce((a, l) => a + l.ids.length, 0); n.v = Math.max(n.in, n.out); });
+  const nodes = G.N.filter(n => n.v > 0);
+  const colX = c => cols === 1 ? 0 : LBL + (W - LBL - RL - NW) * c / (cols - 1);
+  const maxSum = Math.max(...Array.from({ length: cols }, (_, c) => nodes.filter(n => n.col === c).reduce((a, n) => a + n.v, 0)));
+  const maxCnt = Math.max(...Array.from({ length: cols }, (_, c) => nodes.filter(n => n.col === c).length));
+  const k = (H - 20 - (maxCnt - 1) * PAD) / Math.max(1, maxSum);
+  for (let c = 0; c < cols; c++) {
+    const col = nodes.filter(n => n.col === c), sum = col.reduce((a, n) => a + n.v * k, 0) + (col.length - 1) * PAD;
+    let y = (H - sum) / 2;
+    for (const n of col) { n.x = colX(c); n.y = y; n.h = Math.max(2, n.v * k); n.oy = n.y; n.iy = n.y; y += n.h + PAD; }
+  }
+  const paths = G.L.map((l, li) => {
+    const a = byId[l.s], b = byId[l.t], w = l.ids.length * k;
+    const y0 = a.oy + w / 2, y1 = b.iy + w / 2; a.oy += w; b.iy += w;
+    const x0 = a.x + NW, x1 = b.x, mx = (x0 + x1) / 2;
+    return `<path class="fl-link" data-fl="${gi}:${li}" d="M${x0} ${y0.toFixed(1)} C${mx} ${y0.toFixed(1)} ${mx} ${y1.toFixed(1)} ${x1} ${y1.toFixed(1)}"
+      stroke="url(#flg${gi}-${li})" stroke-width="${Math.max(1.5, w).toFixed(1)}" style="--d:${li * 60}ms"><title>${esc(a.label)} → ${esc(b.label)}: ${l.ids.length} ${G.unit}</title></path>
+      <linearGradient id="flg${gi}-${li}" gradientUnits="userSpaceOnUse" x1="${x0}" x2="${x1}" y1="0" y2="0"><stop offset="0" stop-color="rgb(var(--${a.c}-rgb))"/><stop offset="1" stop-color="rgb(var(--${b.c}-rgb))"/></linearGradient>`;
+  }).join('');
+  const rects = nodes.map(n => {
+    const right = n.col === cols - 1, lx = right ? n.x + NW + 8 : n.x - 8;
+    return `<g class="fl-node" data-fln="${gi}:${n.id}"><rect x="${n.x}" y="${n.y.toFixed(1)}" width="${NW}" height="${n.h.toFixed(1)}" rx="4" fill="rgb(var(--${n.c}-rgb))"/>
+      <text x="${n.col === 0 ? n.x - 8 : right ? lx : n.x + NW + 8}" y="${(n.y + n.h / 2).toFixed(1)}" text-anchor="${n.col === 0 ? 'end' : 'start'}" dominant-baseline="middle">
+        <tspan class="fl-lbl">${esc(n.label)}</tspan><tspan class="fl-num" dx="6">${n.v}</tspan></text></g>`;
+  }).join('');
+  return `<svg class="fl-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${paths}${rects}</svg>`;
+}
+function flowListHtml() {
+  if (!FL.sel) return `<div class="muted small fl-pick">${t('flPick')}</div>`;
+  const ids = [...new Set(FL.sel.ids)], rs = ids.map(findReport).filter(Boolean);
+  return `<div class="fl-list-t">${esc(FL.sel.label)} <span class="muted">${rs.length}</span></div>
+    <div class="fl-list">${rs.map(r => { const st = pinStatus(r);
+      return `<div class="pin-row" data-open="${r.id}" style="--c:var(--${st.cls}-rgb)">${pinBtn(r.id, 'pb-sm')}<div class="pin-main"><div class="pin-name">${hl(reportName(r))}</div>
+        <div class="pin-sub muted small">${t('sentOn', ru(r.sent_date))}${r.title ? ' · ' + hl(r.title) : ''}</div></div><span class="pin-st">${st.txt}</span><span class="dg-chev">›</span></div>`; }).join('')}</div>`;
+}
+function renderFlow() {
+  const list = flowReports(), body = $('#anBody');
+  if (!list.length) { body.innerHTML = `<div class="glass panel empty">${t('flNone')}</div>`; return; }
+  FL.graphs = [flowJourney(list), flowServices(list)];
+  const svcH = Math.max(260, Math.min(520, FL.graphs[1].N.filter(n => n.col === 0).length * 46));
+  body.innerHTML = `<div class="glass panel fl-panel" style="--i:0"><div class="fl-head"><h3>${svgIc('flow')}${t('flTitle')}</h3><span class="muted small">${t('flHint')}</span></div>${sankeySvg(FL.graphs[0], 0, 1000, 330)}</div>
+    <div class="glass panel fl-panel" style="--i:1"><div class="fl-head"><h3>${svgIc('flow')}${t('flTitle2')}</h3></div>${sankeySvg(FL.graphs[1], 1, 1000, svcH)}</div>
+    <div class="glass panel fl-panel" id="flList" style="--i:2">${flowListHtml()}</div>`;
+}
+{
+  const _an5 = renderAnalytics;
+  renderAnalytics = function () {
+    if (ui.anTab !== 'flow') { $('#view-analytics').classList.remove('an-flow'); return _an5(); }
+    $('#view-analytics').classList.add('an-flow');
+    const sel = $('#anService'), cur = sel.value;     // список служб заполняет обычная вкладка — делаем то же
+    sel.innerHTML = `<option value="">${t('all')}</option>` + S.service_names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    renderFlow();
+  };
+  const tabs = $('#anTabs');
+  if (tabs && !tabs.querySelector('[data-t="flow"]')) tabs.insertAdjacentHTML('beforeend', `<button data-t="flow">${t('tabFlow')}</button>`);
+}
+function flSelect(el, persist) {
+  const svg = el.closest('.fl-svg'); if (!svg) return;
+  const [gi, key] = (el.dataset.fl || el.dataset.fln).split(':'), G = FL.graphs[+gi];
+  let ids, label, hot = new Set();
+  if (el.dataset.fl) { const l = G.L[+key]; ids = l.ids; label = `${G.N.find(n => n.id === l.s).label} → ${G.N.find(n => n.id === l.t).label}`; hot.add(+key); }
+  else { const ls = G.L.map((l, i) => [l, i]).filter(([l]) => l.s === key || l.t === key); ls.forEach(([, i]) => hot.add(i)); ids = ls.filter(([l]) => l.t === key).flatMap(([l]) => l.ids);
+    if (!ids.length) ids = ls.flatMap(([l]) => l.ids); label = G.N.find(n => n.id === key).label; }
+  svg.classList.add('fl-dim');
+  svg.querySelectorAll('.fl-link').forEach(p => p.classList.toggle('hot', hot.has(+p.dataset.fl.split(':')[1])));
+  if (persist) { FL.sel = { ids, label }; $('#flList').innerHTML = flowListHtml(); $('#flList').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+}
+document.addEventListener('mouseover', e => { const el = e.target.closest('.fl-link, .fl-node'); if (el) flSelect(el, false); });
+document.addEventListener('mouseout', e => { const svg = e.target.closest('.fl-svg'); if (svg && !svg.contains(e.relatedTarget)) svg.classList.remove('fl-dim'); });
+document.addEventListener('click', e => { const el = e.target.closest('.fl-link, .fl-node'); if (el) flSelect(el, true); });
+// быстрые команды и кнопка на главной
+{
+  const _cmd5 = cmdItems;
+  cmdItems = function (q) {
+    const out = _cmd5(q), lbl = t('tabFlow');
+    if (!q || lbl.toLowerCase().includes(q.trim().toLowerCase())) out.splice(Math.min(out.length, 7), 0, { kind: 'cmdGo', icon: svgIc('flow'), label: lbl, hint: t(TITLES.analytics), run: openFlow });
+    return out;
+  };
+}
+function openFlow() { ui.anTab = 'flow'; go('analytics'); $$('#anTabs button').forEach(b => b.classList.toggle('active', b.dataset.t === 'flow')); renderAnalytics(); }
+document.addEventListener('click', e => { if (e.target.closest('[data-open-flow]')) openFlow(); });
+{
+  const _home6 = renderHome;
+  renderHome = function () { _home6(); $('#homeBody [data-mx="month"]')?.insertAdjacentHTML('beforebegin', `<button class="btn ghost" data-open-flow>${svgIc('flow')}${t('tabFlow')}</button>`); };
+}

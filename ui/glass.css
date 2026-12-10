@@ -1642,3 +1642,67 @@ body #dayPanel div.empty::before {
 #view-settings .panel.folded > :not(h2[data-set-fold]) { display: none !important; }
 #view-settings .panel.folded { align-self: start; padding-bottom: 14px; }
 #view-settings .panel.folded > h2 { margin-bottom: 0; }
+
+/* =====================================================================
+   Закладки «Пріоритетні» (more5.js)
+   ===================================================================== */
+.pin-btn { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; padding: 0; border-radius: 50%; border: 0; background: transparent;
+  color: var(--muted); cursor: pointer; transition: color .15s, background .15s, transform .2s cubic-bezier(.3,1.6,.5,1), opacity .15s; }
+.pin-btn .lic { width: 15px; height: 15px; margin: 0; }
+.pin-btn:hover { background: rgba(var(--accent-rgb), .15); color: rgb(var(--accent-rgb)); }
+.pin-btn:active { transform: scale(.85); }
+.pin-btn.on { color: #f2b544; }
+.pin-btn.on .lic { fill: currentColor; filter: drop-shadow(0 1px 3px rgba(242,181,68,.55)); }
+body.light .pin-btn.on { color: #d08a0a; }
+/* на плашке календаря — маленькая, видна при наведении или если рапорт отмечен */
+.pin-btn.pb-chip { width: 18px; height: 18px; margin-left: auto; opacity: 0; }
+.pin-btn.pb-chip .lic { width: 12px; height: 12px; }
+.rblock:hover .pin-btn.pb-chip, .pin-btn.pb-chip.on { opacity: 1; }
+.rblock.pinned { box-shadow: inset 3px 0 0 #f2b544, 0 0 0 1px rgba(242,181,68,.35); }
+.pin-btn.pb-sm { width: 24px; height: 24px; margin-left: 4px; }
+.pin-btn.pb-card { margin-left: 6px; align-self: flex-start; }
+.rcard.pinned { box-shadow: 0 0 0 1px rgba(242,181,68,.45), 0 10px 26px -16px rgba(242,181,68,.6); }
+.pin-btn.pb-pill { width: 38px; height: 38px; }
+.pin-btn.pb-pill .lic { width: 18px; height: 18px; }
+.bd-top { display: flex; align-items: center; }
+.bd-top .pin-btn { margin-left: auto; }
+/* главная: «Пріоритетні» */
+.pin-card .h-title-t .lic { color: #f2b544; fill: rgba(242,181,68,.35); }
+.pin-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 4px 0; border-radius: 14px; cursor: pointer;
+  background: linear-gradient(90deg, rgba(var(--c), .1), rgba(var(--c), .02) 60%); border: 1px solid rgba(var(--c), .18); transition: background .15s, transform .12s; }
+.pin-row:hover { background: linear-gradient(90deg, rgba(var(--c), .2), rgba(var(--c), .05) 60%); transform: translateX(2px); }
+.pin-main { min-width: 0; flex: 1; }
+.pin-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pin-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pin-prog { width: 110px; height: 6px; border-radius: 99px; background: rgba(var(--ink-rgb), .1); overflow: hidden; flex: none; }
+.pin-prog i { display: block; height: 100%; border-radius: inherit; background: rgb(var(--c)); }
+.pin-st { font-size: 12px; font-weight: 650; color: rgb(var(--c)); white-space: nowrap; min-width: 120px; text-align: right; }
+
+/* =====================================================================
+   Карта руху рапортів (вкладка «Звіти»)
+   ===================================================================== */
+#view-analytics.an-flow #btnExport { display: none; }
+.fl-panel { margin-bottom: 14px; }
+.fl-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+.fl-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.fl-head h3 .lic { color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.fl-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.fl-link { fill: none; stroke-opacity: .42; cursor: pointer; transition: stroke-opacity .2s; animation: fl-in .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d); }
+@keyframes fl-in { from { stroke-opacity: 0; } }
+.fl-svg.fl-dim .fl-link { stroke-opacity: .1; }
+.fl-svg.fl-dim .fl-link.hot, .fl-link:hover { stroke-opacity: .8; }
+.fl-node { cursor: pointer; }
+.fl-node rect { filter: drop-shadow(0 2px 6px rgba(0,0,0,.3)); transition: transform .2s; }
+.fl-node text { font-size: 13px; fill: var(--text); }
+.fl-node .fl-num { font-weight: 750; fill: var(--muted); }
+.fl-node:hover .fl-lbl { text-decoration: underline; }
+.fl-list-t { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+.fl-pick { padding: 6px 2px; }
+.fl-list { max-height: 420px; overflow: auto; padding-right: 4px; }
+
+/* подписи узлов карты — с «подложкой» из цвета фона, чтобы читались поверх потоков */
+.fl-node text { paint-order: stroke; stroke: rgba(var(--base-rgb), .9); stroke-width: 5px; stroke-linejoin: round; }
+/* отмеченный рапорт на плашке календаря — золотой уголок-закладка */
+#calGrid .chip.pinned { position: relative; box-shadow: inset 3px 0 0 #f2b544; padding-right: 14px; }
+#calGrid .chip.pinned::after { content: ""; position: absolute; right: 4px; top: 50%; width: 7px; height: 10px; margin-top: -5px; background: #f2b544;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
