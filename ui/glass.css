@@ -1369,3 +1369,8 @@ body.light #detail .svc::before { opacity: .75; }
 /* выдвижная карточка прокручивается — отблеск края окна уезжал бы вместе с содержимым и висел рамкой посреди */
 body #detailOverlay > .sheet.glass::before { content: none; }
 body:not(.light) #detailOverlay > #detail { border: 1px solid rgba(var(--accent-rgb), .22); }
+
+/* статус на карточке рапорта не вылезает за край: название переносится, капсула не сжимается */
+.rcard-top > div:first-child { min-width: 0; flex: 1 1 auto; }
+.rcard-top h3 { overflow-wrap: anywhere; }
+.rcard-top .badge { flex: none; margin-top: 1px; }
