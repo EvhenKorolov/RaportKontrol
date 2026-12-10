@@ -1053,7 +1053,8 @@ function calPanel(st) {
     ${on ? `<div class="gcal-acc"><span class="gcal-dot"></span><b>${esc(t('gcalAs', st.ical_user || 'iCloud'))}</b>
         <span class="grow"></span><button class="btn" id="btnCalSync">⟳ ${t('gcalSync')}</button><button class="btn ghost" id="btnIcalOff">${t('gcalOff')}</button></div>
       <div class="gcal-status" id="icalStatus"></div>
-      <div class="gcal-sw">${sw('gcal_rep', 'gcalRep')}${sw('gcal_svc', 'gcalSvc')}${sw('gcal_pack', 'gcalPack')}${sw('gcal_ord', 'gcalOrd')}</div>
+      <div class="gcal-sw">${sw('gcal_rep', 'gcalRep')}${sw('gcal_svc', 'gcalSvc')}${sw('gcal_pack', 'gcalPack')}${sw('gcal_ord', 'gcalOrd')}${sw('gcal_due', 'gcalDue')}${sw('gcal_late', 'gcalLate')}</div>
+      <p class="hint">⌚ ${t('gcalWatch')}</p>
       <p class="muted small">${esc(t('icalWhere'))}</p>
       <button class="btn ghost" id="btnCalHistory">${t('gcalHistory')}</button>`
     : `<p class="muted small" style="margin-top:0">${esc(t('icalHint'))}</p>

@@ -73,7 +73,9 @@ You need Rust (`rustup`) and Visual Studio Build Tools (C++). Run **Собрат
 - **Move to another computer**: export everything into one .zip and import it on the new machine.
 
 ### Integrations and look
-- Apple Calendar (iCloud) sync: report sent, sheet received, package built, “make an order” reminder.
+- Apple Calendar (iCloud) sync: report sent, sheet received, package built, “make an order” reminder,
+  **sheet due** (alert the day before and at 9:00 on the day) and **overdue** per service (every day at 9:00 until received).
+  iPhone calendar alerts are mirrored to **Apple Watch** (Watch app → Calendar → Mirror my iPhone).
 - Import an existing log from Excel with automatic column detection.
 - 48 themes (dark, light, Air Assault and Ukraine themes), frosted-glass interface, compact mode, tray and autostart,
   taskbar icon badges, keyboard shortcuts (F1) and a command palette (**Ctrl+K**).

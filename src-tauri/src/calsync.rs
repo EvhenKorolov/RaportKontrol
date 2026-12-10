@@ -117,6 +117,8 @@ fn all_day(summary: String, description: String, date: &str, color: &str, key: &
 /// Список событий, которые должны быть в календаре сейчас: ключ → тело события.
 pub fn desired(state: &Value, c: &Connection) -> HashMap<String, Value> {
     let ukr = uk(c);
+    let lang = setting(c, "lang");
+    let tx = |ru: &'static str, uk: &'static str, en: &'static str| match lang.as_str() { "uk" => uk, "en" => en, _ => ru };
     let since = setting(c, "gcal_since");
     let on = |k: &str| setting(c, k) != "0";
     let today = super::today();
@@ -182,8 +184,67 @@ pub fn desired(state: &Value, c: &Connection) -> HashMap<String, Value> {
                 }),
             );
         }
+        // срок ведомости: событие на день срока в 9:00 с напоминанием накануне и в сам день —
+        // на iPhone и Apple Watch приходит уведомление, пока ведомость не получена
+        if on("gcal_due") {
+            for s in &svcs {
+                if !s["received_date"].is_null() || s["overdue"] == true {
+                    continue;
+                }
+                let Some(sid) = s["id"].as_i64() else { continue };
+                let due = match s["due_date"].as_str() {
+                    Some(d) => d.to_string(),
+                    None => match (s["norm"].as_i64().filter(|n| *n > 0), NaiveDate::parse_from_str(sent, "%Y-%m-%d")) {
+                        (Some(n), Ok(d0)) => (d0 + chrono::Duration::days(n)).format("%Y-%m-%d").to_string(),
+                        _ => continue,
+                    },
+                };
+                if due < today {
+                    continue;
+                }
+                let sn = s["name"].as_str().unwrap_or("");
+                let d = format!("{}: {name}\n{}: {}\n{}: {}\n\nРапорт-Контроль",
+                    tx("Рапорт", "Рапорт", "Report"), tx("Отправлен", "Відправлено", "Sent"), ru_date(sent),
+                    tx("Срок", "Строк", "Due"), ru_date(&due));
+                out.insert(format!("due:{sid}"), timed(
+                    format!("⏳ {} {sn} — {name}", tx("Срок ведомости", "Строк відомості", "Sheet due:")),
+                    d, &due, "6", &format!("due:{sid}"), &[0, 1440]));
+            }
+        }
+    }
+    // просрочка: одно событие на службу сегодня в 9:00 («переезжает» на каждый новый день),
+    // чтобы часы напоминали, пока ведомости не получены
+    if on("gcal_late") {
+        let mut by: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+        for r in state["reports"].as_array().into_iter().flatten() {
+            for s in r["services"].as_array().into_iter().flatten() {
+                if s["received_date"].is_null() && s["overdue"] == true {
+                    let sn = s["name"].as_str().unwrap_or("").trim().to_uppercase();
+                    let late = s["open_days"].as_i64().unwrap_or(0) - s["norm"].as_i64().unwrap_or(0);
+                    by.entry(sn).or_default().push(format!("• {} — +{late} {}", report_name(r, ukr), tx("дн.", "дн.", "d")));
+                }
+            }
+        }
+        for (sn, list) in by {
+            let d = format!("{}\n\nРапорт-Контроль", list.join("\n"));
+            let key = format!("late:{sn}");
+            out.insert(key.clone(), timed(
+                format!("⚠ {sn}: {} {}", tx("просрочено ведомостей", "прострочено відомостей", "overdue sheets"), list.len()),
+                d, &today, "11", &key, &[0]));
+        }
     }
     out
+}
+
+/// Событие в 9:00 нужного дня с напоминаниями за `alarms` минут (0 — в момент начала).
+fn timed(summary: String, description: String, day: &str, color: &str, key: &str, alarms: &[i64]) -> Value {
+    let off = Local::now().format("%:z").to_string();
+    json!({
+        "summary": summary, "description": description, "colorId": color,
+        "start": { "dateTime": format!("{day}T09:00:00{off}") }, "end": { "dateTime": format!("{day}T09:15:00{off}") },
+        "reminders": { "useDefault": false, "overrides": alarms.iter().map(|m| json!({ "method": "popup", "minutes": m })).collect::<Vec<_>>() },
+        "extendedProperties": { "private": { "raportKontrol": key } },
+    })
 }
 
 
@@ -201,12 +262,17 @@ mod tests {
               "complete": true, "has_order": false, "packed_at": "2026-12-05T12:00:00", "archive_path": "D:\\a\\22.08.25 (ЗББ)",
               "services": [ { "id": 7, "name": "ЗББ", "received_date": "2026-12-04", "days": 2 } ] },
             { "id": 2, "number": "старий", "sent_date": "2026-11-01", "created_at": "2026-11-01T10:00:00",
-              "complete": false, "has_order": false, "services": [ { "id": 8, "name": "ІС", "received_date": null } ] },
+              "complete": false, "has_order": false, "services": [ { "id": 8, "name": "ІС", "received_date": null, "overdue": true, "open_days": 39, "norm": 10 } ] },
+            { "id": 3, "number": "майбутній", "sent_date": "2100-01-01", "created_at": "2026-12-02T10:00:00",
+              "complete": false, "has_order": false, "services": [ { "id": 9, "name": "ЗББ", "received_date": null, "overdue": false, "norm": 10 } ] },
         ]});
         let d = desired(&state, &c);
         let mut keys: Vec<_> = d.keys().cloned().collect();
         keys.sort();
-        assert_eq!(keys, ["ord:1", "pack:1", "rep:1", "svc:7"]);
+        assert_eq!(keys, ["due:9", "late:ІС", "ord:1", "pack:1", "rep:1", "rep:3", "svc:7"]);
+        assert_eq!(d["due:9"]["start"]["dateTime"].as_str().unwrap()[..16], *"2100-01-11T09:00");
+        assert_eq!(d["due:9"]["reminders"]["overrides"][1]["minutes"], 1440);
+        assert!(d["late:ІС"]["summary"].as_str().unwrap().contains("прострочено відомостей 1"));
         assert_eq!(d["rep:1"]["start"]["date"], "2026-12-02");
         assert_eq!(d["rep:1"]["end"]["date"], "2026-12-03");
         assert!(d["svc:7"]["summary"].as_str().unwrap().contains("Відомість ЗББ"));

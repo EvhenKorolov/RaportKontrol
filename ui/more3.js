@@ -11,6 +11,8 @@ Object.assign(I18N.ru, {
   tplEvery: d => `каждый месяц ${d}-го`, tdTpl: (n, d) => `Ежемесячный рапорт «${n}» (${d}-го) — пора создать`, tdTplBtn: 'Создать',
   setHolidays: 'Нерабочие дни (праздники, выходные по приказу)',
   setHolidaysHint: 'Через запятую или с новой строки: «31.12.2026» — один день, «01.01» — каждый год. Учитываются, когда срок считается в рабочих днях.',
+  gcalDue: 'Срок ведомости (напоминание накануне и в день срока)', gcalLate: 'Просрочено (каждый день в 9:00, по службе)',
+  gcalWatch: 'Напоминания приходят на iPhone и Apple Watch. Если на часах их нет: приложение Watch на iPhone → Календарь → «Повтор iPhone».',
 });
 Object.assign(I18N.uk, {
   dsTitle: 'Дисципліна служб', dsHint: 'частка відомостей, зданих вчасно, за 90 днів', dsOnTime: (a, b) => `${a} з ${b} вчасно`,
@@ -20,6 +22,8 @@ Object.assign(I18N.uk, {
   tplEvery: d => `щомісяця ${d}-го`, tdTpl: (n, d) => `Щомісячний рапорт «${n}» (${d}-го) — час створити`, tdTplBtn: 'Створити',
   setHolidays: 'Неробочі дні (свята, вихідні за наказом)',
   setHolidaysHint: 'Через кому або з нового рядка: «31.12.2026» — один день, «01.01» — щороку. Враховуються, коли строк рахується в робочих днях.',
+  gcalDue: 'Строк відомості (нагадування напередодні й у день строку)', gcalLate: 'Прострочено (щодня о 9:00, по службі)',
+  gcalWatch: 'Нагадування приходять на iPhone і Apple Watch. Якщо на годиннику їх немає: застосунок Watch на iPhone → Календар → «Дублювати iPhone».',
 });
 Object.assign(I18N.en, {
   dsTitle: 'Service discipline', dsHint: 'share of sheets delivered on time, last 90 days', dsOnTime: (a, b) => `${a} of ${b} on time`,
@@ -29,6 +33,8 @@ Object.assign(I18N.en, {
   tplEvery: d => `every month on day ${d}`, tdTpl: (n, d) => `Monthly report “${n}” (day ${d}) — time to create it`, tdTplBtn: 'Create',
   setHolidays: 'Non-working days (holidays, days off by order)',
   setHolidaysHint: 'Comma or new line separated: “31.12.2026” — a single day, “01.01” — every year. Used when deadlines are counted in working days.',
+  gcalDue: 'Sheet due (alert the day before and on the day)', gcalLate: 'Overdue (every day at 9:00, per service)',
+  gcalWatch: 'Alerts arrive on iPhone and Apple Watch. If the watch does not show them: Watch app on iPhone → Calendar → “Mirror my iPhone”.',
 });
 
 /* ================= Рейтинг исполнительской дисциплины служб ================= */
