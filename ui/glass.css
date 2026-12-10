@@ -1365,3 +1365,7 @@ body.light #detail .btn.sm:not(.act-pill .btn) { background: linear-gradient(180
 #detail .svc:hover::before { animation-duration: 3.5s; opacity: 1; }
 body.light #detail .svc::before { opacity: .75; }
 @media (prefers-reduced-motion: reduce) { #detail .svc::before { animation: none !important; } }
+
+/* выдвижная карточка прокручивается — отблеск края окна уезжал бы вместе с содержимым и висел рамкой посреди */
+body #detailOverlay > .sheet.glass::before { content: none; }
+body:not(.light) #detailOverlay > #detail { border: 1px solid rgba(var(--accent-rgb), .22); }

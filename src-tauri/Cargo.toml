@@ -1,6 +1,6 @@
 [package]
 name = "raporty"
-version = "1.11.5"
+version = "1.11.6"
 description = "Учёт рапортов и ведомостей"
 edition = "2021"
 
