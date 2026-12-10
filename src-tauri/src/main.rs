@@ -18,6 +18,7 @@ mod caldav;
 mod calsync;
 mod textindex;
 mod tools;
+mod auto;
 
 use chrono::{Local, NaiveDate};
 use rusqlite::{params, Connection};
@@ -147,6 +148,7 @@ fn open_db() -> rusqlite::Result<Connection> {
     }
     extra::migrate(&conn)?;
     conn.execute_batch(tools::SCHEMA)?;
+    conn.execute_batch(auto::SCHEMA)?;
     Ok(conn)
 }
 
@@ -2168,6 +2170,9 @@ fn main() {
             tools::pick_tool_dir,
             tools::watch_dir_scan,
             tools::attach_sheets,
+            auto::pick_doc_file,
+            auto::doc_text,
+            auto::save_auto_report,
             tools::widget_detect,
             tools::widget_write,
             extra::backup_all_packages,

@@ -1706,3 +1706,27 @@ body.light .pin-btn.on { color: #d08a0a; }
 #calGrid .chip.pinned { position: relative; box-shadow: inset 3px 0 0 #f2b544; padding-right: 14px; }
 #calGrid .chip.pinned::after { content: ""; position: absolute; right: 4px; top: 50%; width: 7px; height: 10px; margin-top: -5px; background: #f2b544;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+
+/* =====================================================================
+   Автоматизация (auto.js)
+   ===================================================================== */
+.au-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.au-grid .check { margin: 8px 0 0; }
+.au-grid input[type="time"], .au-grid select { margin-left: 6px; }
+/* «Напомнить сегодня» на главной */
+.ar-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 4px 0; border-radius: 14px; background: rgba(var(--ink-rgb), .04); border: 1px solid rgba(var(--ink-rgb), .07); }
+.ar-name { white-space: nowrap; }
+.ar-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+/* окно нового рапорта: заполнить из документа */
+.pf-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin: 2px 0 12px; border-radius: 14px;
+  border: 1.5px dashed rgba(var(--accent-rgb), .45); background: rgba(var(--accent-rgb), .07); transition: background .15s, border-color .15s; }
+.pf-bar.drag { background: rgba(var(--accent-rgb), .18); border-color: rgb(var(--accent-rgb)); }
+.pf-bar.busy { opacity: .7; pointer-events: none; }
+.pf-bar.busy #pfHint::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border-radius: 50%;
+  border: 2px solid rgba(var(--accent-rgb), .3); border-top-color: rgb(var(--accent-rgb)); animation: pf-spin .8s linear infinite; }
+@keyframes pf-spin { to { transform: rotate(360deg); } }
+.pf-x { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 4px; }
+.pf-x:hover { color: var(--late); }
+.au-grid input[type="time"] { width: 112px; min-width: 112px; }
+#pfHint { flex: 1 1 320px; min-width: 0; }
+.pf-x { display: inline; }

@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS watch_seen (
 INSERT OR IGNORE INTO settings(key, value) VALUES ('backup_dir', '');
 INSERT OR IGNORE INTO settings(key, value) VALUES ('backup_keep', '14');
 INSERT OR IGNORE INTO settings(key, value) VALUES ('watch_dir', '');
+INSERT OR IGNORE INTO settings(key, value) VALUES ('watch_orders', '1');
 ";
 
 // ---------- резервные копии ----------
@@ -94,6 +95,8 @@ pub fn pick_tool_dir(window: WebviewWindow, db: State<Db>, kind: String) -> Res<
         let c = db.0.lock().map_err(err)?;
         if kind == "watch" {
             ("watch_dir", tr(&c, "Папка, куда сохраняются сканы ведомостей", "Папка, куди зберігаються скани відомостей"))
+        } else if kind == "reports" {
+            ("reports_dir", tr(&c, "Папка для отчётов по расписанию", "Папка для звітів за розкладом"))
         } else if kind == "widget" {
             ("widget_dir", tr(&c, "Папка Scriptable в iCloud Drive", "Папка Scriptable в iCloud Drive"))
         } else {
@@ -181,6 +184,32 @@ fn match_file(list: &[Pending], name_t: &[String], text_t: Option<&[String]>) ->
     })
 }
 
+/// В словах есть «наказ» / «приказ» (в любом падеже) или ORDER.
+fn is_order(t: &[String]) -> bool {
+    t.iter().any(|w| w.starts_with("НАКАЗ") || w.starts_with("ПРИКАЗ") || w == "ORDER")
+}
+
+/// Рапорты с номером, к которым ещё не прикреплён приказ: (id, слова номера).
+fn pending_orders(c: &Connection) -> Res<Vec<(i64, Vec<String>)>> {
+    let mut st = c
+        .prepare("SELECT r.id, r.number FROM reports r WHERE NOT EXISTS (SELECT 1 FROM files f WHERE f.report_id = r.id AND f.kind = 'order') ORDER BY r.sent_date DESC")
+        .map_err(err)?;
+    let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).map_err(err)?;
+    Ok(rows.flatten().map(|(id, n)| (id, tokens(&n))).filter(|(_, t)| !t.is_empty()).collect())
+}
+
+/// Рапорт, номер которого встречается в словах; длинные номера точнее коротких.
+/// Номер из одной цифры-слова без «/» слишком неоднозначен — нужен ровно один кандидат.
+fn match_order(list: &[(i64, Vec<String>)], hay: &[String]) -> Option<i64> {
+    let mut c: Vec<&(i64, Vec<String>)> = list.iter().filter(|(_, n)| has_seq(hay, n)).collect();
+    c.sort_by_key(|(_, n)| std::cmp::Reverse(n.len()));
+    let best = c.first()?;
+    if best.1.len() == 1 && c.iter().filter(|(_, n)| n.len() == 1).count() > 1 {
+        return None;
+    }
+    Some(best.0)
+}
+
 /// Дата файла (изменён) в виде ГГГГ-ММ-ДД, не позже сегодняшней.
 fn file_day(p: &Path) -> String {
     let d = std::fs::metadata(p)
@@ -220,6 +249,8 @@ pub fn watch_scan(c: &Connection, retry: bool) -> Res<Value> {
     let mut ocr_budget = 4; // распознавание медленное — не больше нескольких сканов за проход
     let (mut matched, mut unmatched) = (Vec::new(), Vec::new());
     let mut list = pending_reports(c)?;
+    let orders_on = setting(c, "watch_orders") != "0";
+    let mut ord_list = if orders_on { pending_orders(c)? } else { Vec::new() };
     for p in files {
         let key = p.to_string_lossy().to_string();
         let seen: bool = c.query_row("SELECT 1 FROM watch_seen WHERE path = ?1", [&key], |_| Ok(())).is_ok();
@@ -234,8 +265,10 @@ pub fn watch_scan(c: &Connection, retry: bool) -> Res<Value> {
         let mut status = "linked";
         if !linked {
             let name_t = tokens(&fname);
-            let mut hit = match_file(&list, &name_t, None);
-            if hit.is_none() {
+            // приказ: слово «наказ»/«приказ» в имени файла или в начале текста + номер рапорта
+            let mut order_hit = if is_order(&name_t) { match_order(&ord_list, &name_t) } else { None };
+            let mut hit = if order_hit.is_some() || is_order(&name_t) { None } else { match_file(&list, &name_t, None) };
+            if hit.is_none() && order_hit.is_none() {
                 let text = match textindex::extract(&p) {
                     textindex::Extracted::Text(t) => Some(t),
                     textindex::Extracted::Empty if use_ocr && ocr_budget > 0 => {
@@ -246,8 +279,26 @@ pub fn watch_scan(c: &Connection, retry: bool) -> Res<Value> {
                 };
                 if let Some(text) = text {
                     let tt = tokens(&text);
-                    hit = match_file(&list, &name_t, Some(&tt));
+                    let head = &tt[..tt.len().min(40)];
+                    if !ord_list.is_empty() && (is_order(&name_t) || is_order(head)) {
+                        let mut both = name_t.clone();
+                        both.extend_from_slice(&tt);
+                        order_hit = match_order(&ord_list, &both);
+                    }
+                    if order_hit.is_none() && !is_order(&name_t) {
+                        hit = match_file(&list, &name_t, Some(&tt));
+                    }
                 }
+            }
+            if let Some(rid) = order_hit {
+                let day = file_day(&p);
+                c.execute("UPDATE reports SET order_date = ?1 WHERE id = ?2 AND order_date IS NULL", params![day, rid]).map_err(err)?;
+                attach(c, "order", rid, &[p.clone()])?;
+                let what = tr(c, "приказ", "наказ");
+                matched.push(json!({ "report_id": rid, "label": extra::report_label(c, rid), "service": what, "file": fname, "order": true }));
+                ord_list.retain(|o| o.0 != rid);
+                c.execute("INSERT OR REPLACE INTO watch_seen(path, status, at) VALUES (?1, 'matched', ?2)", params![key, now()]).map_err(err)?;
+                continue;
             }
             match hit {
                 Some((rid, sid, svc)) => {
@@ -326,6 +377,18 @@ pub fn attach_sheets(window: WebviewWindow, db: State<Db>, report_id: i64) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn orders_match_by_number() {
+        let list = vec![(1, tokens("145/2")), (2, tokens("145")), (3, tokens("7")), (4, tokens("8"))];
+        assert!(is_order(&tokens("Наказ 145-2 ЗББ")));
+        assert!(is_order(&tokens("копія наказу")));
+        assert!(!is_order(&tokens("Відомість 145 РАО")));
+        assert_eq!(match_order(&list, &tokens("Наказ до рапорту 145/2")), Some(1));
+        assert_eq!(match_order(&list, &tokens("наказ 145")), Some(2));
+        // однословные номера «7» и «8» в одном тексте — неоднозначно
+        assert_eq!(match_order(&list, &tokens("наказ 7 від 8 грудня")), None);
+    }
 
     fn pend(id: i64, num: &str, svcs: &[&str]) -> Pending {
         Pending { report_id: id, number: tokens(num), services: svcs.iter().enumerate().map(|(i, n)| (id * 10 + i as i64, tokens(n), n.to_string())).collect() }

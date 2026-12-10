@@ -1727,6 +1727,7 @@ function bind() {
     clearDrag();
     const z = zoneAt(p.position);
     if (!z) return toast(t('dropWhere'));
+    if (z.dataset.kind === 'prefill') return prefillFromPaths(p.paths);
     const res = await call('attach_paths', z.dataset.kind, +z.dataset.id, p.paths);
     // на рапорт в календаре или на доске: файлы разложены по службам, нераспознанные — списком
     if (res.left?.length) toast(t('bdLeft', esc(res.left.join(', '))), 'bad');
