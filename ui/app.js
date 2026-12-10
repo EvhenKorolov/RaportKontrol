@@ -1336,6 +1336,8 @@ function renderSettings() {
     <div class="glass panel wide-panel" style="--i:2">
       <h2>🗔 ${t('setTray')}</h2>
       <label class="check"><input type="checkbox" id="setTray" ${st.tray !== '0' ? 'checked' : ''}><span class="switch"></span>${t('setTrayOn')}</label>
+      <label class="check"><input type="checkbox" id="setBadges" ${st.taskbar_badges !== '0' ? 'checked' : ''}><span class="switch"></span>${t('setBadges')}</label>
+      <div class="badge-legend small muted"><span><i style="background:#E53935"></i>↗</span><span><i style="background:#22A055"></i>↖</span><span><i style="background:#3B6FE0"></i>↘</span><span><i style="background:#F0A010"></i>↙</span> ${esc(t('setBadgesHint'))}</div>
       <label class="check"><input type="checkbox" id="setAutostart" disabled><span class="switch"></span>${t('setAutostart')}</label>
       <p class="muted small" style="margin-top:4px">${esc(t('setTrayHint'))}</p>
       <h2 style="margin-top:22px">📌 ${t('setPin')}</h2>
@@ -1559,6 +1561,7 @@ function bind() {
     }
     if (e.target.id === 'setWorkdays') { setState(await call('save_settings', { workdays: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
     if (e.target.id === 'setRemind') { setState(await call('save_settings', { remind_days: Math.max(0, +e.target.value || 0) })); return toast(t('settingsSaved'), 'good'); }
+    if (e.target.id === 'setBadges') { setState(await call('save_settings', { taskbar_badges: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
     if (e.target.id === 'setTray') { setState(await call('save_settings', { tray: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
     if (e.target.id === 'setAutostart') {
       const on = await call('autostart', e.target.checked);
@@ -1831,6 +1834,7 @@ function makeApi() {
     get_reminders: serviceId => inv('get_reminders', { serviceId }),
     delete_reminder: ids => inv('delete_reminder', { ids }),
     cal_sync: () => inv('cal_sync'),
+    set_badges: counts => inv('set_badges', { counts }),
     cal_all_history: () => inv('cal_all_history'),
     ical_connect: (user, pass) => inv('ical_connect', { user, pass }),
     ical_disconnect: () => inv('ical_disconnect'),

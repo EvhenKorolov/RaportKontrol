@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 mod extra;
+mod badge;
 mod caldav;
 mod calsync;
 mod textindex;
@@ -1835,11 +1836,56 @@ fn apply_icons(app: &tauri::AppHandle, emblem: &str) {
     let icon = emblem_icon(emblem).or_else(|| app.default_window_icon().cloned());
     let Some(icon) = icon else { return };
     if let Some(w) = app.get_webview_window("main") {
-        let _ = w.set_icon(icon.clone());
+        set_window_icons(&w, badged(&icon));
     }
     if let Some(tray) = app.tray_by_id("main") {
         let _ = tray.set_icon(Some(icon));
     }
+}
+
+/// Значок окна с кружками по углам (если есть что показать).
+fn badged(icon: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
+    let counts = *badge::COUNTS.lock().unwrap();
+    let plain = || tauri::image::Image::new_owned(icon.rgba().to_vec(), icon.width(), icon.height());
+    if counts.iter().all(|&n| n == 0) {
+        return plain();
+    }
+    let Some(base) = image::RgbaImage::from_raw(icon.width(), icon.height(), icon.rgba().to_vec()) else { return plain() };
+    let img = badge::compose(&base, counts);
+    let (w, h) = img.dimensions();
+    tauri::image::Image::new_owned(img.into_raw(), w, h)
+}
+
+/// Числа для кружков на значке: просрочено, создано сегодня, ждут приказ, срок скоро.
+#[tauri::command]
+fn set_badges(app: tauri::AppHandle, db: State<Db>, counts: [u32; 4]) -> Res<()> {
+    {
+        let mut cur = badge::COUNTS.lock().map_err(err)?;
+        if *cur == counts {
+            return Ok(());
+        }
+        *cur = counts;
+    }
+    let emblem = setting(&*db.0.lock().map_err(err)?, "emblem");
+    let icon = emblem_icon(&emblem).or_else(|| app.default_window_icon().cloned());
+    if let (Some(icon), Some(w)) = (icon, app.get_webview_window("main")) {
+        set_window_icons(&w, badged(&icon));
+    }
+    Ok(())
+}
+
+/// Маленький значок окна — через Tauri, большой (кнопка в панели задач) — напрямую через Windows,
+/// и метка поверх значка: её Windows показывает и у закреплённой на панели программы.
+fn set_window_icons(w: &WebviewWindow, icon: tauri::image::Image<'static>) {
+    let counts = *badge::COUNTS.lock().unwrap();
+    let _ = w.set_overlay_icon(badge::overlay(counts).map(|img| {
+        let (iw, ih) = img.dimensions();
+        tauri::image::Image::new_owned(img.into_raw(), iw, ih)
+    }));
+    if let (Ok(hwnd), Some(img)) = (w.hwnd(), image::RgbaImage::from_raw(icon.width(), icon.height(), icon.rgba().to_vec())) {
+        badge::set_taskbar_icon(hwnd.0 as isize, &img);
+    }
+    let _ = w.set_icon(icon);
 }
 
 #[tauri::command]
@@ -2037,6 +2083,7 @@ fn main() {
             extra::backup_all_packages,
             extra::pick_cloud_dir,
             calsync::cal_sync,
+            set_badges,
             calsync::cal_all_history,
             caldav::ical_connect,
             caldav::ical_disconnect,

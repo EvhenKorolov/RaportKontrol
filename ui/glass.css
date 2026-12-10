@@ -1054,3 +1054,8 @@ body .side-foot.floating > button { border-radius: 999px; }
 .gcal-big { font-size: 15px; padding: 10px 20px; }
 
 .ical-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 14px; }
+
+/* легенда кружков на значке */
+.badge-legend { margin: -2px 0 12px 2px; line-height: 1.6; }
+.badge-legend span { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; font-weight: 600; }
+.badge-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
