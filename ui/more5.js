@@ -9,7 +9,7 @@ Object.assign(I18N.ru, { glFind: 'Поиск…', glNone: 'Ничего не н�
 Object.assign(I18N.uk, { glFind: 'Пошук…', glNone: 'Нічого не знайдено' });
 Object.assign(I18N.en, { glFind: 'Search…', glNone: 'Nothing found' });
 
-const GL = { pop: null, anchor: null, items: [], idx: -1, kind: '', onPick: null, closedAt: 0 };
+const GL = { pop: null, anchor: null, box: null, items: [], idx: -1, kind: '', onPick: null, closedAt: 0 };
 
 function glPop() {
   if (GL.pop) return GL.pop;
@@ -60,7 +60,7 @@ function glHi(i, scroll) {
 }
 
 function glPlace() {
-  const p = GL.pop, a = GL.anchor; if (!p || !a) return;
+  const p = GL.pop, a = GL.box || GL.anchor; if (!p || !a) return;
   const r = a.getBoundingClientRect();
   p.style.minWidth = Math.max(r.width, 180) + 'px';
   p.style.maxWidth = Math.max(r.width, 360) + 'px';
@@ -70,9 +70,9 @@ function glPlace() {
   p.classList.toggle('up', up);
 }
 
-function glOpen(anchor, kind, items, onPick, q = '') {
+function glOpen(anchor, kind, items, onPick, q = '', box = null) {
   const p = glPop();
-  GL.anchor = anchor; GL.kind = kind; GL.all = items; GL.onPick = onPick;
+  GL.anchor = anchor; GL.box = box; GL.kind = kind; GL.all = items; GL.onPick = onPick;
   const search = p.querySelector('.gl-search');
   search.classList.toggle('hidden', !(kind === 'select' && items.length > 9));
   search.querySelector('input').value = '';
@@ -90,7 +90,7 @@ function glClose() {
   GL.pop.classList.add('hidden');
   GL.anchor?.classList.remove('gl-open');
   if (GL.kind === 'select' && document.activeElement?.closest('.gl-pop')) GL.anchor?.focus();
-  GL.anchor = null; GL.closedAt = Date.now();
+  GL.anchor = null; GL.box = null; GL.closedAt = Date.now();
 }
 const glIsOpen = () => GL.pop && !GL.pop.classList.contains('hidden');
 
@@ -146,7 +146,7 @@ function glSuggest(inp) {
     inp.dispatchEvent(new Event('input', { bubbles: true }));
     inp.dispatchEvent(new Event('change', { bubbles: true }));
     if (inp.id === 'svcInput') setTimeout(() => { inp.focus(); glSuggest(inp); }, 0);
-  }, q);
+  }, q, inp.closest('#svcChips'));   // у полі з чипами список рівняємо по всьому полю
 }
 document.addEventListener('focusin', e => {
   const inp = e.target.closest?.('input[data-gl-list]');
