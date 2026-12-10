@@ -1730,3 +1730,6 @@ body.light .pin-btn.on { color: #d08a0a; }
 .au-grid input[type="time"] { width: 112px; min-width: 112px; }
 #pfHint { flex: 1 1 320px; min-width: 0; }
 .pf-x { display: inline; }
+/* кнопки под переключателями в «Автоматизации» — с отступом, а не вплотную */
+.au-grid .check + .tool-row { margin-top: 14px; }
+#auRepStat { margin-top: 10px; }
