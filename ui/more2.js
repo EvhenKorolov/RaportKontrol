@@ -370,3 +370,13 @@ function pillify() {
   tl.classList.add('act-pills'); tl.append(g1, g2);
 }
 new MutationObserver(() => pillify()).observe(document.body, { childList: true, subtree: true });
+
+/* ================= Статус рапорта — капсула рядом с названием ================= */
+function statusPill() {
+  const b = $('#detail .d-head > .badge'), h = $('#detail .d-head h2');
+  if (!b || !h) return;
+  b.classList.add('st-pill');
+  const row = document.createElement('div'); row.className = 'd-title-row';
+  h.replaceWith(row); row.append(h, b);
+}
+new MutationObserver(() => statusPill()).observe(document.body, { childList: true, subtree: true });
