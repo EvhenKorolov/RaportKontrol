@@ -1405,3 +1405,57 @@ body.light .ds-r b { color: var(--late); }
 /* кнопка горячих клавиш рядом с языками: ровный круг, значок по центру */
 body .side-foot > .keys-side { width: 39px; height: 39px; min-width: 39px; align-self: center; flex: none; padding: 0; }
 body .side-foot > .keys-side .lic { margin: 0; }
+
+/* =====================================================================
+   Выпадающие списки и подсказки из матового стекла (more5.js)
+   ===================================================================== */
+html body select:not([multiple]):not([size]) {
+  -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9d2e6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 14px;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+html body.light select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23525d75' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+}
+html body select:not([multiple]):not([size]):hover { border-color: rgba(var(--accent-rgb), .45); }
+html body select.gl-open, html body input.gl-open { border-color: rgba(var(--accent-rgb), .8); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .16); }
+html body .cal-svc select:not([multiple]) { padding: 2px 20px 2px 2px; background-position: right 2px center; background-size: 12px; }
+html body .cal-svc select.gl-open { box-shadow: none; }
+
+.gl-pop {
+  position: fixed; z-index: 10000; padding: 6px; border-radius: 14px;
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(var(--base-rgb), .78), rgba(var(--base-rgb), .66));
+  backdrop-filter: blur(28px) saturate(1.7) brightness(1.05); -webkit-backdrop-filter: blur(28px) saturate(1.7) brightness(1.05);
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 18px 44px -12px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.16);
+  transform-origin: top center;
+}
+.gl-pop.up { transform-origin: bottom center; }
+.gl-pop.show { animation: gl-in .16s cubic-bezier(.2,.8,.2,1); }
+@keyframes gl-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } to { opacity: 1; transform: none; } }
+.gl-pop.up.show { animation-name: gl-in-up; }
+@keyframes gl-in-up { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
+.gl-list { max-height: min(340px, 50vh); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 1px; }
+.gl-list::-webkit-scrollbar { width: 6px; }
+.gl-list::-webkit-scrollbar-thumb { background: rgba(var(--ink-rgb), .2); border-radius: 3px; }
+.gl-item { display: flex; align-items: center; gap: 6px; padding: 7px 12px 7px 6px; border-radius: 9px; font-size: 13.5px; cursor: pointer;
+  white-space: nowrap; transition: background .1s; }
+.gl-item .gl-txt { overflow: hidden; text-overflow: ellipsis; }
+.gl-item.hi { background: rgba(var(--accent-rgb), .18); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.gl-item.sel { font-weight: 650; color: rgb(var(--accent-rgb)); }
+body:not(.light) .gl-item.sel { color: color-mix(in srgb, rgb(var(--accent-rgb)) 55%, #fff); }
+.gl-item.dis { opacity: .45; cursor: default; }
+.gl-tick { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+.gl-tick svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.gl-item mark { background: rgba(var(--accent-rgb), .28); color: inherit; border-radius: 3px; padding: 0 1px; }
+.gl-empty { padding: 10px 12px; font-size: 13px; color: var(--muted); }
+.gl-search { padding: 2px 2px 6px; margin-bottom: 4px; border-bottom: 1px solid rgba(var(--ink-rgb), .1); }
+.gl-search input { width: 100%; box-sizing: border-box; font-size: 13px; padding: 6px 10px; border-radius: 9px; }
+body.light .gl-pop {
+  background: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.72));
+  border-color: rgba(255,255,255,.95);
+  box-shadow: 0 18px 40px -12px rgba(20,30,60,.28), 0 2px 8px rgba(20,30,60,.1), inset 0 1px 0 #fff;
+}
+body.light .gl-item.hi { background: rgba(var(--accent-rgb), .13); box-shadow: none; }

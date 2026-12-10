@@ -105,7 +105,7 @@ To restore a backup, close the app and replace `tracker.db` with the copy you ne
 
 ## Project layout
 - `ui/` — the interface: `app.js` (core logic), `features.js` (home, week view, tags, trash, log, directory, import, printing),
-  `more.js` … `more4.js` (newer features, `more4.js` is the iPhone widget), `charts.js` (SVG charts), `i18n.js` and `i18n-en.js` (translations),
+  `more.js` … `more5.js` (newer features: `more4.js` is the iPhone widget, `more5.js` the glass dropdowns), `charts.js` (SVG charts), `i18n.js` and `i18n-en.js` (translations),
   `style.css`, `glass.css`, `features.css`, `theme-light.css`.
 - `src-tauri/src/main.rs` — SQLite storage, files, dialogs, Excel export; `extra.rs` — trash, log, directory, Excel import, Word, OCR;
   `tools.rs` — backups and the scan folder; `textindex.rs` — text extraction; `calsync.rs` / `caldav.rs` — calendar sync.

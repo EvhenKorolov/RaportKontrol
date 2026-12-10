@@ -245,7 +245,7 @@
 
 ## Устройство
 - `ui/` — интерфейс: `app.js` (логика), `features.js` (главная, неделя, метки, корзина, журнал, справочник, импорт, печать,
-  горячие клавиши), `more.js` … `more4.js` (новые функции, `more4.js` — виджет iPhone), `charts.js` (графики на SVG), `i18n.js` и `i18n-en.js` (переводы RU/UA/EN), `style.css`, `features.css`,
+  горячие клавиши), `more.js` … `more5.js` (новые функции: `more4.js` — виджет iPhone, `more5.js` — выпадающие списки из стекла), `charts.js` (графики на SVG), `i18n.js` и `i18n-en.js` (переводы RU/UA/EN), `style.css`, `features.css`,
   `theme-light.css` (светлая тема); палитры задаются списком `THEMES` в `features.js` (только переменные цветов).
 - `src-tauri/src/main.rs` — хранение в SQLite, работа с файлами, диалоги, экспорт в Excel;
   `extra.rs` — корзина, журнал, справочник служб, импорт из Excel, сохранение в Word, OCR (`ocr.ps1`);
