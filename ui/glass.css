@@ -1210,3 +1210,4 @@ body.compact .kpi { padding-top: 8px; padding-bottom: 8px; }
 .dt-row { display: flex; gap: 6px; align-items: baseline; padding: 1px 0; }
 .dt-row span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .dt-row i { font-style: normal; font-size: 11px; }
+.dt-item { margin: -2px 0 6px; padding: 6px 8px; border-radius: 8px; background: rgba(var(--accent-rgb), .14); font-weight: 600; line-height: 1.35; }

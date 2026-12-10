@@ -476,39 +476,52 @@ const _setState = setState;
 setState = function (st) { _setState(st); syncCompact(); };
 
 /* ================= Календарь: подсказка при наведении на день ================= */
-function dayTipHtml(day) {
+function dayTipHtml(day, item) {
   const wait = [], got = [];
   for (const r of S.reports) for (const s of r.services) {
     if (pending(s)) { if (dueDate(r, s) === day) wait.push({ r, s }); }
     else if (s.received_date === day) got.push({ r, s });
   }
   const row = ({ r, s }) => `<div class="dt-row"><b>${esc(s.name)}</b><span>${esc(reportName(r))}</span>${s.overdue ? `<i class="late-t">${t('dtLate')}</i>` : ''}</div>`;
-  let h = `<div class="dt-head">${ru(day)}</div>`;
-  h += wait.length ? `<div class="dt-sec">⏳ ${t('dtWait')} · ${wait.length}</div>${wait.slice(0, 10).map(row).join('')}${wait.length > 10 ? `<div class="muted small">${t('more', wait.length - 10)}</div>` : ''}`
+  // то, на что наведена мышь (блок рапорта, плашка), — раньше это была отдельная чёрная подсказка Windows
+  let h = `<div class="dt-head">${ru(day)}</div>${item ? `<div class="dt-item">${esc(item).replace(/\n/g, '<br>')}</div>` : ''}`;
+  h += wait.length ? `<div class="dt-sec">⏳ ${t('dtWait')} · ${wait.length}</div>${wait.slice(0, 8).map(row).join('')}${wait.length > 8 ? `<div class="muted small">${t('more', wait.length - 8)}</div>` : ''}`
     : `<div class="muted small">${t('dtNone')}</div>`;
-  if (got.length) h += `<div class="dt-sec">↙ ${t('dtGot')} · ${got.length}</div>${got.slice(0, 6).map(row).join('')}`;
+  if (got.length) h += `<div class="dt-sec">↙ ${t('dtGot')} · ${got.length}</div>${got.slice(0, 6).map(row).join('')}${got.length > 6 ? `<div class="muted small">${t('more', got.length - 6)}</div>` : ''}`;
   return h;
 }
-let tipTimer = null, tipDay = null;
-function hideDayTip() { clearTimeout(tipTimer); tipDay = null; $('#dayTip')?.classList.remove('show'); }
+// системные подсказки (title) в календаре убираем: их текст показываем в нашей подсказке
+const _renderCalendar = renderCalendar;
+renderCalendar = function () {
+  _renderCalendar();
+  $$('#calGrid [title]').forEach(el => { el.dataset.tip = el.title; el.removeAttribute('title'); });
+};
+let tipTimer = null, tipKey = null;
+function hideDayTip() { clearTimeout(tipTimer); tipKey = null; $('#dayTip')?.classList.remove('show'); }
+function placeDayTip(cell, day, item) {
+  let tip = $('#dayTip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'dayTip'; tip.className = 'day-tip glass'; document.body.appendChild(tip); }
+  tip.innerHTML = dayTipHtml(day, item);
+  const rc = cell.getBoundingClientRect();
+  tip.classList.add('show');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = rc.right + 8, y = rc.top;
+  if (x + w > innerWidth - 8) x = rc.left - w - 8;
+  if (y + h > innerHeight - 8) y = innerHeight - h - 8;
+  tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+}
 document.addEventListener('mouseover', e => {
   const cell = e.target.closest?.('#calGrid [data-date]');
   if (!cell) { if (!e.target.closest?.('#dayTip')) hideDayTip(); return; }
-  const day = cell.dataset.date;
-  if (day === tipDay) return;
-  hideDayTip(); tipDay = day;
-  tipTimer = setTimeout(() => {
-    let tip = $('#dayTip');
-    if (!tip) { tip = document.createElement('div'); tip.id = 'dayTip'; tip.className = 'day-tip glass'; document.body.appendChild(tip); }
-    tip.innerHTML = dayTipHtml(day);
-    const rc = cell.getBoundingClientRect();
-    tip.classList.add('show');
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    let x = rc.right + 8, y = rc.top;
-    if (x + w > innerWidth - 8) x = rc.left - w - 8;
-    if (y + h > innerHeight - 8) y = innerHeight - h - 8;
-    tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
-  }, 450);
+  const day = cell.dataset.date, item = e.target.closest('[data-tip]')?.dataset.tip || '';
+  const key = day + '|' + item;
+  if (key === tipKey) return;
+  const shown = $('#dayTip')?.classList.contains('show') && tipKey?.startsWith(day + '|');
+  clearTimeout(tipTimer); tipKey = key;
+  // в пределах того же дня — сразу, без задержки
+  if (shown) return placeDayTip(cell, day, item);
+  $('#dayTip')?.classList.remove('show');
+  tipTimer = setTimeout(() => placeDayTip(cell, day, item), 450);
 });
 document.addEventListener('mousedown', hideDayTip, true);
 document.addEventListener('dragstart', hideDayTip, true);
