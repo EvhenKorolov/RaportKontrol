@@ -745,6 +745,11 @@ fn pick_files(window: WebviewWindow, db: State<Db>, kind: String, owner_id: i64)
 fn attach_paths(db: State<Db>, kind: String, owner_id: i64, paths: Vec<String>) -> Res<Value> {
     let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
     let c = db.0.lock().map_err(err)?;
+    // файлы, брошенные на рапорт в календаре или на доске: раскладываем по ожидающим службам
+    if kind == "sheets" {
+        let (done, left) = tools::sort_sheets(&c, owner_id, &paths)?;
+        return Ok(json!({ "added": done.len(), "done": done, "left": left, "state": build_state(&c)? }));
+    }
     attach(&c, &kind, owner_id, &paths)
 }
 

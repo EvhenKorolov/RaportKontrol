@@ -1211,3 +1211,56 @@ body.compact .kpi { padding-top: 8px; padding-bottom: 8px; }
 .dt-row span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .dt-row i { font-style: normal; font-size: 11px; }
 .dt-item { margin: -2px 0 6px; padding: 6px 8px; border-radius: 8px; background: rgba(var(--accent-rgb), .14); font-weight: 600; line-height: 1.35; }
+
+/* ===== Линейные значки вместо эмодзи ===== */
+.lic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; margin-right: .35em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn.ic-only .lic, .qa-b .lic { margin-right: 0; }
+.h-title-t .lic { color: var(--accent); opacity: .9; }
+
+/* ===== Быстрые кнопки при наведении ===== */
+.qa { display: inline-flex; gap: 2px; margin-left: auto; opacity: 0; transform: translateY(-2px); transition: opacity .15s, transform .15s; pointer-events: none; }
+.rblock:hover .qa, .day:hover > .dhead .qa, .bd-card:hover .qa { opacity: 1; transform: none; pointer-events: auto; }
+.qa-b { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; cursor: pointer; color: var(--text);
+  background: rgba(var(--base-rgb), .85); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.qa-b:hover { background: var(--accent); color: #fff; }
+.qa-b .lic { width: 14px; height: 14px; }
+.day > .dhead { display: flex; align-items: center; gap: 4px; }
+.bd-card { position: relative; }
+.bd-card > .qa { position: absolute; top: 6px; right: 6px; z-index: 2; }
+[data-drop-sheets].drag { outline: 2px dashed var(--accent); outline-offset: -2px; background: rgba(var(--accent-rgb), .12) !important; }
+
+/* ===== Фильтр календаря по службе ===== */
+.cal-svc { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border-radius: 999px; background: rgba(var(--ink-rgb), .06); }
+.cal-svc.on { background: rgba(var(--accent-rgb), .2); color: var(--text); }
+.cal-svc .lic { margin: 0; width: 14px; height: 14px; }
+.cal-svc select { border: 0; background: transparent; color: inherit; font: inherit; font-size: 12px; padding: 2px; cursor: pointer; }
+#calGrid.svc-filter .day.cf-dim { opacity: .38; }
+#calGrid.svc-filter .cf-off { opacity: .35; filter: saturate(.3); }
+#calGrid.svc-filter .day.cf-hit { box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), .55); }
+.cf-marks { display: flex; gap: 6px; margin-top: auto; font-size: 11px; font-weight: 700; }
+.cf-due { color: var(--p75); display: inline-flex; align-items: center; gap: 2px; }
+.cf-due .lic { width: 12px; height: 12px; margin: 0; }
+.cf-got { color: var(--done); }
+
+/* ===== Подсказки в поиске ===== */
+.sd-sugg { padding: 8px 10px 6px; border-bottom: 1px solid var(--edge-soft); display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-sugg-t { width: 100%; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.sd-sg { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--edge-soft); background: rgba(var(--accent-rgb), .08);
+  color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .15s; }
+.sd-sg:hover { background: rgba(var(--accent-rgb), .22); }
+
+/* ===== Календарь спокойнее: полоса готовности вместо процентов, пустые дни тише, выходные подкрашены ===== */
+#calGrid .rb-pct, #calGrid .pct-b { display: none; }
+#calGrid .rb-bar { height: 3px; border-radius: 3px; }
+#calGrid .day:not(.multi) .pbar { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 3px; margin: 0; border-radius: 3px; }
+#calGrid .day { position: relative; }
+#calGrid .day:not(.has-ev):not(.today):not(.selected) { background: transparent; box-shadow: none; border-color: rgba(var(--ink-rgb), .05); }
+#calGrid .day:not(.has-ev):not(.today) .num { opacity: .45; }
+#calGrid .day.weekend { background-color: rgba(var(--late-rgb), .045); }
+#calGrid .day.other { opacity: .5; }
+
+/* ===== Карточка рапорта — выдвижная панель справа, календарь остаётся виден ===== */
+#detailOverlay { place-items: stretch end; padding: 10px 14px 14px; background: rgba(var(--shade-rgb), .22); backdrop-filter: none; }
+#detailOverlay > #detail { width: min(820px, 62vw); max-height: none; height: 100%; animation: drawer-in .32s cubic-bezier(.2,.85,.25,1) both; }
+@media (max-width: 1100px) { #detailOverlay > #detail { width: min(820px, 94vw); } }
+@media (prefers-reduced-motion: reduce) { #detailOverlay > #detail { animation: none; } .qa { transition: none; } }

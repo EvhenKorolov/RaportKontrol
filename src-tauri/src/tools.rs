@@ -251,7 +251,7 @@ pub fn watch_scan(c: &Connection, retry: bool) -> Res<Value> {
                 Some((rid, sid, svc)) => {
                     let day = file_day(&p);
                     attach(c, "service", sid, &[p.clone()])?;
-                    c.execute("UPDATE services SET received_date = COALESCE(received_date, ?1) WHERE id = ?2", params![day, sid])
+                    c.execute("UPDATE services SET received_date = ?1 WHERE id = ?2", params![day, sid])
                         .map_err(err)?;
                     extra::log(c, Some(rid), "received", &format!("{svc}: {} · {}", extra::date_or_dash(Some(&day)), tr(c, "из папки сканов", "з папки сканів")));
                     matched.push(json!({ "report_id": rid, "label": extra::report_label(c, rid), "service": svc, "file": fname }));
@@ -281,25 +281,18 @@ pub fn watch_dir_scan(db: State<Db>, retry: bool) -> Res<Value> {
     Ok(res)
 }
 
-/// Перетаскивание рапорта на доске в «Выполненные»: выбрать файлы ведомостей и разложить их
-/// по службам по названию в имени файла (одна ожидаемая служба — все файлы ей).
-#[tauri::command]
-pub fn attach_sheets(window: WebviewWindow, db: State<Db>, report_id: i64) -> Res<Value> {
-    let title = tr(&*db.0.lock().map_err(err)?, "Файлы ведомостей этого рапорта", "Файли відомостей цього рапорту");
-    let paths = rfd::FileDialog::new().set_title(&title).set_parent(&window).pick_files().unwrap_or_default();
-    let c = db.0.lock().map_err(err)?;
-    let pend: Vec<(i64, Vec<String>, String)> = pending_reports(&c)?
-        .into_iter()
-        .find(|p| p.report_id == report_id)
-        .map(|p| p.services)
-        .unwrap_or_else(|| {
-            // рапорт без номера: службы берём напрямую
-            c.prepare("SELECT id, name FROM services s WHERE report_id = ?1 AND received_date IS NULL AND NOT EXISTS (SELECT 1 FROM files f WHERE f.service_id = s.id)")
-                .and_then(|mut st| st.query_map([report_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).map(|rows| rows.flatten().map(|(i, n)| (i, tokens(&n), n)).collect()))
-                .unwrap_or_default()
-        });
+/// Разложить файлы ведомостей рапорта по его ожидающим службам: по названию службы в имени файла,
+/// а если служба ждёт одна — все файлы ей. Возвращает службы, получившие файл, и нераспознанные файлы.
+pub fn sort_sheets(c: &Connection, report_id: i64, paths: &[PathBuf]) -> Res<(Vec<String>, Vec<String>)> {
+    let pend: Vec<(i64, Vec<String>, String)> = c
+        .prepare("SELECT id, name FROM services s WHERE report_id = ?1 AND received_date IS NULL AND NOT EXISTS (SELECT 1 FROM files f WHERE f.service_id = s.id) ORDER BY position, id")
+        .and_then(|mut st| st.query_map([report_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).map(|rows| rows.flatten().map(|(i, n)| (i, tokens(&n), n)).collect()))
+        .map_err(err)?;
     let (mut done, mut left) = (Vec::new(), Vec::new());
-    for p in &paths {
+    for p in paths {
+        if !p.is_file() {
+            continue;
+        }
         let name_t = tokens(&p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
         let named: Vec<_> = pend.iter().filter(|(_, t, _)| has_seq(&name_t, t)).collect();
         let target = match (named.len(), pend.len()) {
@@ -309,12 +302,22 @@ pub fn attach_sheets(window: WebviewWindow, db: State<Db>, report_id: i64) -> Re
         };
         match target {
             Some((sid, _, name)) => {
-                attach(&c, "service", *sid, &[p.clone()])?;
+                attach(c, "service", *sid, &[p.clone()])?;
                 done.push(name.clone());
             }
             None => left.push(p.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()),
         }
     }
+    Ok((done, left))
+}
+
+/// Перетаскивание рапорта на доске в «Выполненные»: выбрать файлы ведомостей и разложить их по службам.
+#[tauri::command]
+pub fn attach_sheets(window: WebviewWindow, db: State<Db>, report_id: i64) -> Res<Value> {
+    let title = tr(&*db.0.lock().map_err(err)?, "Файлы ведомостей этого рапорта", "Файли відомостей цього рапорту");
+    let paths = rfd::FileDialog::new().set_title(&title).set_parent(&window).pick_files().unwrap_or_default();
+    let c = db.0.lock().map_err(err)?;
+    let (done, left) = sort_sheets(&c, report_id, &paths)?;
     Ok(json!({ "picked": paths.len(), "done": done, "left": left, "state": build_state(&c)? }))
 }
 

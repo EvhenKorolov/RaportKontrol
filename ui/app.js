@@ -1716,9 +1716,9 @@ function bind() {
   // Перетаскивание файлов из Проводника (Tauri отдаёт полные пути и координаты)
   const zoneAt = pos => {
     const r = window.devicePixelRatio || 1;
-    return document.elementFromPoint(pos.x / r, pos.y / r)?.closest('.dropzone');
+    return document.elementFromPoint(pos.x / r, pos.y / r)?.closest('.dropzone, [data-drop-sheets]');
   };
-  const clearDrag = () => $$('.dropzone.drag').forEach(z => z.classList.remove('drag'));
+  const clearDrag = () => $$('.dropzone.drag, [data-drop-sheets].drag').forEach(z => z.classList.remove('drag'));
   window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(async ev => {
     const p = ev.payload;
     if (p.type === 'over' || p.type === 'enter') { clearDrag(); if (p.position) zoneAt(p.position)?.classList.add('drag'); return; }
@@ -1728,9 +1728,11 @@ function bind() {
     const z = zoneAt(p.position);
     if (!z) return toast(t('dropWhere'));
     const res = await call('attach_paths', z.dataset.kind, +z.dataset.id, p.paths);
-    toast(res.added ? t('attached', res.added) : t('alreadyAttached'), res.added ? 'good' : '');
+    // на рапорт в календаре или на доске: файлы разложены по службам, нераспознанные — списком
+    if (res.left?.length) toast(t('bdLeft', esc(res.left.join(', '))), 'bad');
+    else toast(res.added ? (res.done ? t('bdDone', esc(res.done.join(', '))) : t('attached', res.added)) : t('alreadyAttached'), res.added ? 'good' : '');
     setState(res.state);
-    if (res.added) await refreshPack(z.dataset.kind, +z.dataset.id);
+    if (res.added) await refreshPack(z.dataset.kind === 'sheets' ? 'report' : z.dataset.kind, +z.dataset.id);
   });
 
   // Редактор
