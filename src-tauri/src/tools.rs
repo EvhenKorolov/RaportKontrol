@@ -392,7 +392,7 @@ pub fn widget_detect() -> Value {
 /// Записать сводку и скрипт виджета в выбранную папку. Сводка пишется через временный файл,
 /// чтобы iCloud не выгрузил половину; скрипт перезаписывается, только если изменился.
 #[tauri::command]
-pub fn widget_write(db: State<Db>, data: String, script: String) -> Res<Value> {
+pub fn widget_write(db: State<Db>, data: String, script: String, images: Option<HashMap<String, String>>) -> Res<Value> {
     let c = db.0.lock().map_err(err)?;
     let dir = setting(&c, "widget_dir");
     if dir.is_empty() {
@@ -405,6 +405,18 @@ pub fn widget_write(db: State<Db>, data: String, script: String) -> Res<Value> {
     let tmp = d.join("RaportKontrol.json.tmp");
     std::fs::write(&tmp, data.as_bytes()).map_err(err)?;
     std::fs::rename(&tmp, d.join("RaportKontrol.json")).map_err(err)?;
+    // эмблема и фон в цветах темы (base64 из интерфейса); пишем только известные имена и только изменённые
+    for (name, b64) in images.unwrap_or_default() {
+        if !["rk-emblem.png", "rk-bg-small.jpg", "rk-bg-medium.jpg", "rk-bg-large.jpg"].contains(&name.as_str()) {
+            continue;
+        }
+        use base64::Engine;
+        let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64.as_bytes()) else { continue };
+        let p = d.join(&name);
+        if std::fs::read(&p).ok().as_deref() != Some(bytes.as_slice()) {
+            std::fs::write(&p, &bytes).map_err(err)?;
+        }
+    }
     let sp = d.join("Raport-Kontrol.js");
     if std::fs::read_to_string(&sp).ok().as_deref() != Some(script.as_str()) {
         std::fs::write(&sp, script.as_bytes()).map_err(err)?;

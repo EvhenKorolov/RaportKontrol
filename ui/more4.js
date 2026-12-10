@@ -16,6 +16,7 @@ Object.assign(I18N.ru, {
   // тексты самого виджета
   wsHead: 'Рапорты', wsLate: 'просрочено', wsSoon: 'срок ≤ 5 дн.', wsWait: 'ждём', wsGot: 'получено за 7 дн.', wsNoOrd: 'без приказа',
   wsLateSvc: 'Просрочено по службам', wsNext: 'Ближайшие сроки', wsAllGood: 'Просрочек нет', wsUpd: 'обновлено', wsNoData: 'Нет данных — откройте «Рапорт-Контроль» на компьютере', wsDays: 'дн.',
+  wsToday: 'Сегодня', wsSent: 'подано рапортов', wsRecv: 'получено ведомостей', wsRecvList: 'Полученные ведомости', wsSentS: 'подано', wsRecvS: 'получено', wsSoonS: '≤ 5 дн.', wsNoRecv: 'Ведомостей ещё не получено',
 });
 Object.assign(I18N.uk, {
   wgTitle: 'Віджет на iPhone', wgHint: 'Зведення на екрані iPhone: прострочено, чекаємо, найближчі строки. Оновлюється кожні 5 хвилин, поки програма запущена.',
@@ -29,6 +30,7 @@ Object.assign(I18N.uk, {
   wgLast: a => `Оновлено: ${a}`, wgDone: 'Віджет оновлено', wgFound: 'Папку Scriptable знайдено',
   wsHead: 'Рапорти', wsLate: 'прострочено', wsSoon: 'строк ≤ 5 дн.', wsWait: 'чекаємо', wsGot: 'отримано за 7 дн.', wsNoOrd: 'без наказу',
   wsLateSvc: 'Прострочено за службами', wsNext: 'Найближчі строки', wsAllGood: 'Прострочень немає', wsUpd: 'оновлено', wsNoData: 'Немає даних — відкрийте «Рапорт-Контроль» на комп’ютері', wsDays: 'дн.',
+  wsToday: 'Сьогодні', wsSent: 'подано рапортів', wsRecv: 'отримано відомостей', wsRecvList: 'Отримані відомості', wsSentS: 'подано', wsRecvS: 'отримано', wsSoonS: '≤ 5 дн.', wsNoRecv: 'Відомостей ще не отримано',
 });
 Object.assign(I18N.en, {
   wgTitle: 'iPhone widget', wgHint: 'A summary on your iPhone screen: overdue, waiting, upcoming deadlines. Updated every 5 minutes while the app is running.',
@@ -42,6 +44,7 @@ Object.assign(I18N.en, {
   wgLast: a => `Updated: ${a}`, wgDone: 'Widget updated', wgFound: 'Scriptable folder found',
   wsHead: 'Reports', wsLate: 'overdue', wsSoon: 'due ≤ 5 d', wsWait: 'waiting', wsGot: 'received, 7 d', wsNoOrd: 'no order',
   wsLateSvc: 'Overdue by service', wsNext: 'Upcoming deadlines', wsAllGood: 'Nothing overdue', wsUpd: 'updated', wsNoData: 'No data — open Report Control on the computer', wsDays: 'd',
+  wsToday: 'Today', wsSent: 'reports sent', wsRecv: 'sheets received', wsRecvList: 'Received sheets', wsSentS: 'sent', wsRecvS: 'received', wsSoonS: 'due ≤ 5 d', wsNoRecv: 'No sheets received yet',
 });
 
 ICONS.mobile = '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>';
@@ -51,8 +54,12 @@ function widgetData() {
   const today = S.today, soonTo = addDays(today, 5), weekAgo = addDays(today, -7);
   const late = new Map(), soon = [];
   let wait = 0, got = 0;
+  const recv = [];
+  let gotToday = 0;
   for (const r of S.reports) for (const s of r.services) {
     if (s.received_date && s.received_date >= weekAgo) got++;
+    if (s.received_date === today) gotToday++;
+    if (s.received_date) recv.push({ date: s.received_date, svc: s.name, rep: reportName(r, false), days: s.days ?? null, ok: s.days == null || !s.norm || s.days <= s.norm });
     if (!pending(s)) continue;
     wait++;
     const due = dueDate(r, s);
@@ -65,111 +72,77 @@ function widgetData() {
   const lateList = [...late.values()].sort((a, b) => b.c - a.c || b.d - a.d);
   const noOrd = S.reports.filter(r => r.complete && !r.has_order).length;
   const str = {};
-  for (const k of ['wsHead', 'wsLate', 'wsSoon', 'wsWait', 'wsGot', 'wsNoOrd', 'wsLateSvc', 'wsNext', 'wsAllGood', 'wsUpd', 'wsNoData', 'wsDays']) str[k] = t(k);
+  for (const k of ['wsHead', 'wsLate', 'wsSoon', 'wsWait', 'wsGot', 'wsNoOrd', 'wsLateSvc', 'wsNext', 'wsAllGood', 'wsUpd', 'wsNoData', 'wsDays',
+    'wsToday', 'wsSent', 'wsRecv', 'wsRecvList', 'wsNoRecv', 'wsSentS', 'wsRecvS', 'wsSoonS']) str[k] = t(k);
+  recv.sort((a, b) => b.date.localeCompare(a.date));
+  const hex = v => { const c = cssVar(v); if (!c) return null; const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; return x.fillStyle.startsWith('#') ? x.fillStyle : null; };
+  const locale = { ru: 'ru-RU', uk: 'uk-UA', en: 'en-GB' }[LANG] || 'ru-RU';
   return {
-    v: 1, at: new Date().toISOString(), lang: LANG, unit: S.settings.unit_name || '',
-    accent: getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#5b8def',
+    v: 2, at: new Date().toISOString(), lang: LANG, unit: S.settings.unit_name || '',
+    todayLabel: new Date().toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'long' }),
+    today: { sent: S.reports.filter(r => r.sent_date === today).length, got: gotToday },
+    recv: recv.slice(0, 6).map(x => ({ ...x, date: ru(x.date).slice(0, 5) })),
+    theme: { light: document.body.classList.contains('light'), accent: hex('--accent'), done: hex('--done'), late: hex('--late'), warn: hex('--warn'),
+      sent: hex('--sent'), order: hex('--order'), text: hex('--text'), bgTop: hex('--bg-top'), bgBottom: hex('--bg-bottom') },
     n: { late: lateList.reduce((a, g) => a + g.c, 0), soon: soon.length, wait, got, noOrd },
     lateSvc: lateList.slice(0, 6), soon: soon.slice(0, 6).map(x => ({ ...x, date: ru(x.date).slice(0, 5) })), str,
   };
 }
 
-/* ---------- скрипт виджета для Scriptable (кладётся в iCloud Drive как есть) ---------- */
-const WIDGET_SCRIPT = [
-  '// Variables used by Scriptable.',
-  '// These must be at the very top of the file. Do not edit.',
-  '// icon-color: deep-blue; icon-glyph: clipboard-check;',
-  '// Рапорт-Контроль — віджет. Файл RaportKontrol.json оновлює програма на комп’ютері.',
-  'const fm = FileManager.iCloud();',
-  'let path = fm.joinPath(fm.documentsDirectory(), "RaportKontrol.json");',
-  'const lfm = FileManager.local();',
-  'let rfm = fm;',
-  'if (lfm.bookmarkExists("RaportKontrol")) { path = lfm.joinPath(lfm.bookmarkedPath("RaportKontrol"), "RaportKontrol.json"); rfm = lfm; }',
-  'let d = null;',
-  'try {',
-  '  if (rfm.fileExists(path)) {',
-  '    if (rfm === fm && !fm.isFileDownloaded(path)) await fm.downloadFileFromiCloud(path);',
-  '    d = JSON.parse(rfm.readString(path));',
-  '  }',
-  '} catch (e) { d = null; }',
-  'const fam = config.widgetFamily || "large";',
-  'const RED = new Color("#ff5c6c"), AMB = new Color("#f5b54a"), GRN = new Color("#3ecf8e"), BLU = new Color("#6ea8ff");',
-  'const TXT = Color.dynamic(new Color("#16202f"), new Color("#eef2f8"));',
-  'const MUT = Color.dynamic(new Color("#6b7486"), new Color("#9aa6ba"));',
-  'const w = new ListWidget();',
-  'w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);',
-  'const S = (d && d.str) || { wsNoData: "Немає даних — відкрийте «Рапорт-Контроль» на комп’ютері" };',
-  'function upd() {',
-  '  const at = new Date(d.at), old = Date.now() - at.getTime() > 2 * 3600 * 1000;',
-  '  const df = new DateFormatter(); df.dateFormat = old ? "dd.MM HH:mm" : "HH:mm";',
-  '  return { text: S.wsUpd + " " + df.string(at), old };',
-  '}',
-  'function txt(stack, s, size, color, bold) {',
-  '  const t = stack.addText(String(s));',
-  '  t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);',
-  '  t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = 0.6;',
-  '  return t;',
-  '}',
-  'function stat(stack, n, label, color) {',
-  '  const s = stack.addStack(); s.layoutVertically();',
-  '  txt(s, n, 26, n ? color : MUT, true);',
-  '  txt(s, label, 10, MUT, false);',
-  '  return s;',
-  '}',
-  'if (!d) {',
-  '  if (fam.startsWith("accessory")) txt(w, "—", 14, TXT, true);',
-  '  else { txt(w, "Рапорт-Контроль", 14, TXT, true); w.addSpacer(6); txt(w, S.wsNoData, 12, MUT, false).lineLimit = 4; }',
-  '} else if (fam === "accessoryCircular") {',
-  '  w.addSpacer();',
-  '  const t = txt(w, d.n.late, 22, Color.white(), true); t.centerAlignText();',
-  '  const l = txt(w, "⚠", 10, Color.white(), false); l.centerAlignText();',
-  '  w.addSpacer();',
-  '} else if (fam === "accessoryInline") {',
-  '  txt(w, "⚠ " + d.n.late + " · ⏳ " + d.n.soon + " · " + S.wsWait + " " + d.n.wait, 12, Color.white(), false);',
-  '} else if (fam === "accessoryRectangular") {',
-  '  txt(w, S.wsHead, 12, Color.white(), true);',
-  '  txt(w, "⚠ " + S.wsLate + ": " + d.n.late, 12, Color.white(), false);',
-  '  txt(w, "⏳ " + S.wsSoon + ": " + d.n.soon, 12, Color.white(), false);',
-  '} else {',
-  '  w.backgroundColor = Color.dynamic(new Color("#f4f6fb"), new Color("#141a26"));',
-  '  w.setPadding(14, 14, 12, 14);',
-  '  const head = w.addStack(); head.centerAlignContent();',
-  '  txt(head, "📋 " + S.wsHead, 13, TXT, true);',
-  '  head.addSpacer();',
-  '  if (fam !== "small" && d.unit) txt(head, d.unit, 11, MUT, false);',
-  '  w.addSpacer(8);',
-  '  const row = w.addStack(); row.spacing = fam === "small" ? 10 : 16;',
-  '  stat(row, d.n.late, S.wsLate, RED);',
-  '  stat(row, d.n.soon, S.wsSoon, AMB);',
-  '  if (fam !== "small") { stat(row, d.n.wait, S.wsWait, BLU); stat(row, d.n.got, S.wsGot, GRN); }',
-  '  if (fam === "large") stat(row, d.n.noOrd, S.wsNoOrd, AMB);',
-  '  const lines = fam === "small" ? 2 : fam === "medium" ? 2 : 5;',
-  '  w.addSpacer(10);',
-  '  if (!d.lateSvc.length) txt(w, "✓ " + S.wsAllGood, 12, GRN, true);',
-  '  else {',
-  '    if (fam === "large") { txt(w, S.wsLateSvc, 11, MUT, true); w.addSpacer(3); }',
-  '    for (const g of d.lateSvc.slice(0, lines)) {',
-  '      const r = w.addStack(); r.centerAlignContent();',
-  '      txt(r, g.n, 12, TXT, true); r.addSpacer(4);',
-  '      txt(r, g.c + " · +" + g.d + " " + S.wsDays, 12, RED, false);',
-  '    }',
-  '  }',
-  '  if (fam === "large" && d.soon.length) {',
-  '    w.addSpacer(8); txt(w, S.wsNext, 11, MUT, true); w.addSpacer(3);',
-  '    for (const x of d.soon.slice(0, 5)) {',
-  '      const r = w.addStack(); r.centerAlignContent();',
-  '      txt(r, x.date, 12, AMB, true); r.addSpacer(6);',
-  '      txt(r, x.svc + " · " + x.rep, 12, TXT, false);',
-  '    }',
-  '  }',
-  '  w.addSpacer();',
-  '  const u = upd();',
-  '  txt(w, u.text, 9, u.old ? AMB : MUT, false);',
-  '}',
-  'if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(w);',
-  'else await w.presentLarge();',
-  'Script.complete();',
-  ''].join('\n');
+/* ---------- скрипт виджета: ui/widget/Raport-Kontrol.js, кладётся в iCloud Drive как есть ---------- */
+let wgScript = null;
+async function widgetScript() {
+  if (wgScript === null) wgScript = await fetch('widget/Raport-Kontrol.js').then(r => r.text()).catch(() => '');
+  return wgScript;
+}
+
+/* ---------- эмблема и фон в цветах темы (рисуются здесь, на iPhone их только показывают) ---------- */
+function cssVar(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+function clear(ctx, c) { ctx.fillStyle = c; const v = ctx.fillStyle; return v.startsWith('#') ? v + '00' : v.replace(/[\d.]+\)$/, '0)'); }
+function canvasJpg(w, h) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  const lg = ctx.createLinearGradient(0, 0, 0, h);
+  lg.addColorStop(0, cssVar('--bg-top') || '#0e1424'); lg.addColorStop(1, cssVar('--bg-bottom') || '#0a0e1a');
+  ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+  // те же цветные пятна, что на фоне программы (.bg в style.css)
+  const blobs = [['--blob1', .08, .06, .62, .75], ['--blob2', .62, .38, .55, .7], ['--blob3', .96, .92, .7, .85], ['--blob4', .88, .08, .48, .6]];
+  for (const [v, x, y, rx, ry] of blobs) {
+    const c = cssVar(v); if (!c) continue;
+    ctx.save(); ctx.translate(x * w, y * h); ctx.scale(rx * w, ry * h);
+    const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    rg.addColorStop(0, c); rg.addColorStop(1, clear(ctx, c));
+    ctx.fillStyle = rg; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+  }
+  // скляний блик, как у карточек: светлее сверху слева
+  const light = document.body.classList.contains('light');
+  const sh = ctx.createLinearGradient(0, 0, w * .6, h);
+  sh.addColorStop(0, light ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.07)');
+  sh.addColorStop(.45, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sh; ctx.fillRect(0, 0, w, h);
+  return cv.toDataURL('image/jpeg', .88).split(',')[1];
+}
+function loadImg(src) {
+  return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+}
+async function emblemPng() {
+  const src = emblemUrl || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DEFAULT_EMBLEM.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="184" '));
+  const img = await loadImg(src);
+  const H = 184, W = Math.round(H * (img.naturalWidth || 40) / (img.naturalHeight || 46)) || 160;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  cv.getContext('2d').drawImage(img, 0, 0, W, H);
+  return cv.toDataURL('image/png').split(',')[1];
+}
+let wgImgKey = '', wgImgs = null;
+async function widgetImages() {
+  // перерисовываем, только когда сменилась тема или эмблема
+  const key = [document.body.className, cssVar('--bg-top'), cssVar('--blob1'), cssVar('--blob3'), emblemUrl ? emblemUrl.length : 0].join('|');
+  if (key === wgImgKey) return null;
+  const imgs = { 'rk-bg-small.jpg': canvasJpg(480, 480), 'rk-bg-medium.jpg': canvasJpg(1020, 480), 'rk-bg-large.jpg': canvasJpg(1020, 1068) };
+  try { imgs['rk-emblem.png'] = await emblemPng(); } catch { }
+  wgImgKey = key; wgImgs = imgs;
+  return imgs;
+}
 
 /* ---------- запись ---------- */
 let wgBusy = false, wgTimer = 0;
@@ -177,9 +150,11 @@ async function widgetRun(manual) {
   if (!S.settings.widget_dir || wgBusy) return;
   wgBusy = true;
   try {
-    const res = await window.__TAURI__.core.invoke('widget_write', { data: JSON.stringify(widgetData()), script: WIDGET_SCRIPT });
+    const images = await widgetImages();
+    const res = await window.__TAURI__.core.invoke('widget_write', { data: JSON.stringify(widgetData()), script: await widgetScript(), images });
+    if (!res?.ok && images) wgImgKey = '';
     if (res?.ok) { S.settings.widget_last = res.at; if (manual) toast(t('wgDone'), 'good'); fillWidget(); }
-  } catch (e) { if (manual) toast(String(e), 'bad'); }
+  } catch (e) { wgImgKey = ''; if (manual) toast(String(e), 'bad'); }
   finally { wgBusy = false; }
 }
 // после изменений — через 15 с (чтобы не писать на каждый щелчок), и раз в 5 минут
