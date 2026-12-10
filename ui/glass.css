@@ -1282,7 +1282,7 @@ body.light .ss-late { background: color-mix(in srgb, var(--late) 16%, white); co
 #detail .svc > .dropzone, #detail .svc .dropzone { grid-column: 1 / -1; min-width: 0; }
 #detail .dropzone .file, #detail .dropzone .file-chip, #detail .dropzone [data-file] { min-width: 0; max-width: 100%; }
 #detail .dropzone * { overflow-wrap: anywhere; }
-body:has(#detailOverlay:not(.hidden)) .dock { opacity: 0; pointer-events: none; transform: translate(-50%, 24px); }
+body:has(#detailOverlay:not(.hidden)) .dock, body:has(#dashOverlay:not(.hidden)) .dock { opacity: 0; pointer-events: none; transform: translate(-50%, 24px); }
 body .dock { transition: opacity .2s, transform .2s; }
 
 /* ===== Тёмные темы: матовое стекло вместо прозрачного ===== */
