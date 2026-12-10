@@ -246,3 +246,64 @@ window.addEventListener('keydown', e => {
 ICONS.fileNone = '<path d="M7 3h7l5 5v13H7z" stroke-dasharray="2.6 2.4"/><path d="M14 3v5h5"/>';
 ICONS.send = '<path d="M7 17 17 7M9 7h8v8"/>';
 ICONS.relink = '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>';
+
+/* ---------- Палитра команд: значки вместо текстовых глифов ⌂ ▦ ▤ ☰ ◔ ◎ ⇄ ◐ ＋ ---------- */
+const PAL_IC = { '⌂': 'home', '▦': 'cal', '▤': 'calDoc', '☰': 'list', '◔': 'chart', '⚙': 'gear', '◎': 'today', '⇄': 'week', '◐': 'palette', '＋': 'plus' };
+{
+  const _pal = cmdItems;
+  cmdItems = function (q) {
+    return _pal(q).map(it => PAL_IC[it.icon] ? { ...it, icon: svgIc(PAL_IC[it.icon]) } : it);
+  };
+}
+
+/* ---------- Цветные эмодзи → контурные значки по всему интерфейсу ----------
+   iconize() из more2.js меняет эмодзи только в начале кнопок и заголовков. Здесь — все остальные
+   места (подсказки, «Що варто зробити», всплывающие окна, кошик, палитра, журнал): эмодзи в тексте
+   заменяется значком в цвет текста. Поля ввода и редактируемый текст не трогаем. */
+Object.assign(ICONS, {
+  cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>',
+  pin: '<path d="M9 3.5h6l-1 5.5 3.5 3.5h-11L10 9z"/><path d="M12 12.5V21"/>',
+  watch: '<rect x="6.5" y="6" width="11" height="12" rx="3"/><path d="M9 6l.6-2.5h4.8L15 6M9 18l.6 2.5h4.8L15 18M12 9.5V12l1.5 1"/>',
+  window: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M6.5 6.8h.01M9 6.8h.01"/>',
+  folderOpen: '<path d="M3.5 18V6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h6.5A1.5 1.5 0 0 1 19 9v1.5"/><path d="M3.5 18 6 11.5h15L18.5 18z"/>',
+  home: '<path d="M4 11 12 4.5l8 6.5"/><path d="M6 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1V9.5"/>',
+  calDoc: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 13.5h8M8 16.5h5"/>',
+  list: '<path d="M9 7h11M9 12h11M9 17h11"/><path d="M4.5 7h.01M4.5 12h.01M4.5 17h.01"/>',
+  today: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><circle cx="12" cy="14.5" r="2"/>',
+  week: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M4 14.5h16"/>',
+  docs: '<path d="M8 6.5V3.5h8l4 4v11h-3"/><path d="M4 6.5h8l4 4v10H4z"/><path d="M12 6.5v4h4"/>',
+});
+const EMOJI_ALL = Object.assign({}, EMOJI_IC, { '☁': 'cloud', '🔎': 'search', '🔍': 'search', '📌': 'pin', '⌚': 'watch', '🗔': 'window',
+  '📂': 'folderOpen', '📑': 'docs', '🗒': 'doc', '📆': 'cal' });
+delete EMOJI_ALL['+'];
+const EMOJI_ANY = new RegExp('(' + Object.keys(EMOJI_ALL).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'g');
+const EMOJI_TEST = new RegExp(EMOJI_ANY.source);
+const EMOJI_SKIP = 'input, textarea, select, option, script, style, svg, [contenteditable], .no-ic';
+function iconizeAll(root) {
+  if (!root || root.nodeType !== 1) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => EMOJI_TEST.test(n.data) && !n.parentElement?.closest(EMOJI_SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const list = []; for (let n; (n = w.nextNode());) list.push(n);
+  for (const n of list) {
+    const frag = document.createDocumentFragment(); let last = 0, m;
+    EMOJI_ANY.lastIndex = 0;
+    while ((m = EMOJI_ANY.exec(n.data))) {
+      if (m.index > last) frag.append(n.data.slice(last, m.index));
+      // пробел после значка не нужен — отступ даёт сам значок
+      const k = EMOJI_ALL[m[1]], end = !n.data.slice(m.index + m[0].length).trim() && !n.nextSibling;
+      frag.append(document.createRange().createContextualFragment(svgIc(k, 'lic ic-inl ic-' + k + (end ? ' ic-end' : ''))));
+      last = m.index + m[0].length;
+      if (n.data[last] === ' ' && m.index === 0) last++;
+    }
+    if (last < n.data.length) frag.append(n.data.slice(last));
+    n.replaceWith(frag);
+  }
+}
+let icoAllQ = false;
+new MutationObserver(() => {
+  if (icoAllQ) return;
+  icoAllQ = true;
+  requestAnimationFrame(() => { icoAllQ = false; iconizeAll(document.body); });
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
+iconizeAll(document.body);

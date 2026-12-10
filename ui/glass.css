@@ -1092,22 +1092,32 @@ body .seg-pill.moving { animation: pill-squash .5s ease; }
 body.light .seg-pill { background: linear-gradient(180deg, #fff, rgba(255,255,255,.8)); box-shadow: 0 2px 8px rgba(20,30,60,.16), inset 0 0 0 1px rgba(255,255,255,.95); }
 body.light .seg-pill::after { opacity: .35; }
 
-/* переливающийся пузырь (пример 2): пустые списки и свёрнутое нижнее меню */
-@keyframes orb-morph {
-  0%, 100% { border-radius: 46% 54% 52% 48% / 50% 44% 56% 50%; }
-  25% { border-radius: 58% 42% 45% 55% / 42% 58% 42% 58%; }
-  50% { border-radius: 42% 58% 60% 40% / 56% 40% 60% 44%; }
-  75% { border-radius: 52% 48% 40% 60% / 46% 56% 44% 54%; }
-}
-@keyframes orb-spin { to { rotate: 360deg; } }
+/* пустой список — в стиле iOS: стеклянная «плитка» со значком пустого лотка, мягко парит, по стеклу проходит блик */
+@keyframes empty-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes empty-sheen { 0%, 55% { background-position: 0 0, 0 0, 160% 0, 0 0; } 100% { background-position: 0 0, 0 0, -60% 0, 0 0; } }
 body div.empty::before {
-  content: ""; display: block; width: 62px; height: 62px; margin: 6px auto 14px; padding: 3px;
-  background: conic-gradient(from 0deg, #ff5f6d, #ffc371, #47e5bc, #4f8bff, #c86bfa, #ff5f6d);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  filter: blur(1.2px) drop-shadow(0 0 8px rgba(160,140,255,.5)); opacity: .8;
-  animation: orb-morph 8s ease-in-out infinite, orb-spin 12s linear infinite;
+  content: ""; display: block; width: 64px; height: 64px; margin: 4px auto 14px; border-radius: 19px; box-sizing: border-box;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 13.5 6 5.5h12l2.5 8v4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z'/%3E%3Cpath d='M3.5 13.5h5l1.2 2.2h4.6l1.2-2.2h5'/%3E%3C/svg%3E") center / 30px 30px no-repeat,
+    radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,.22), transparent 60%),
+    linear-gradient(105deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%) 160% 0 / 250% 100% no-repeat,
+    linear-gradient(160deg, rgba(var(--accent-rgb), .42), rgba(var(--accent-rgb), .14));
+  border: 1px solid rgba(255,255,255,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -8px 16px -10px rgba(0,0,0,.35), 0 12px 26px -12px rgba(var(--accent-rgb), .7), 0 2px 6px -2px rgba(0,0,0,.35);
+  backdrop-filter: blur(14px) saturate(1.6); -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  opacity: .9; animation: empty-float 5s ease-in-out infinite, empty-sheen 6s ease-in-out infinite;
 }
-body.light div.empty::before { opacity: .65; filter: blur(1px); }
+body.light div.empty::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a4a78' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 13.5 6 5.5h12l2.5 8v4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z'/%3E%3Cpath d='M3.5 13.5h5l1.2 2.2h4.6l1.2-2.2h5'/%3E%3C/svg%3E") center / 30px 30px no-repeat,
+    radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,.95), transparent 65%),
+    linear-gradient(105deg, transparent 35%, rgba(255,255,255,.9) 50%, transparent 65%) 160% 0 / 250% 100% no-repeat,
+    linear-gradient(160deg, rgba(var(--accent-rgb), .2), rgba(var(--accent-rgb), .06));
+  border-color: rgba(255,255,255,.9);
+  box-shadow: inset 0 1px 0 #fff, 0 12px 24px -12px rgba(var(--accent-rgb), .45), 0 2px 6px -2px rgba(20,30,60,.18);
+  opacity: 1;
+}
+body div.empty { font-size: 13px; letter-spacing: .1px; }
 body .dock.min::before { display: none !important; }
 
 /* нижнее меню (пример 3): мягкое свечение цветом темы под панелью */
@@ -1565,3 +1575,15 @@ body.light .file { background: linear-gradient(180deg, rgba(255,255,255,.85), rg
 .wg-side { display: flex; flex-direction: column; gap: 10px; }
 .wg-side .tool-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 @media (max-width: 1000px) { .wg-grid { grid-template-columns: 1fr; } }
+/* значки вместо эмодзи в тексте (more5.js) */
+.lic.ic-inl { width: 1.12em; height: 1.12em; vertical-align: -.2em; margin: 0 max(4px, .38em) 0 0; flex: none; }
+.lic.ic-inl.ic-end { margin-right: 0; }
+/* легенда «Наказ» — значок вместо сплюснутой галочки */
+.lg-ord .lic { color: var(--order, #d9a531); width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; }
+/* «Без дати в назві»: колонка дат з одними прочерками не потрібна */
+.yr-none .yr-date { display: none; }
+/* палитра команд: значок в маленькой стеклянной плитке, как в Spotlight */
+body .cmd-ic { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: rgba(var(--accent-rgb), .16);
+  border: 1px solid rgba(var(--accent-rgb), .25); color: color-mix(in srgb, rgb(var(--accent-rgb)) 55%, #fff); font-size: 14px; }
+body .cmd-ic .lic { width: 16px; height: 16px; margin: 0; }
+body.light .cmd-ic { background: rgba(var(--accent-rgb), .1); color: rgb(var(--accent-rgb)); border-color: rgba(var(--accent-rgb), .22); }
