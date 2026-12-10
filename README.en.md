@@ -75,7 +75,7 @@ You need Rust (`rustup`) and Visual Studio Build Tools (C++). Run **Собрат
 ### Integrations and look
 - **iPhone widget** (Settings → iPhone widget): every 5 minutes the app writes a summary to iCloud Drive and the free
   **Scriptable** app shows it as a Home Screen or Lock Screen widget styled like the app (emblem, theme background and colours,
-  glass tiles): reports sent and sheets received today, overdue, due within 5 days, waiting, no order, the latest received sheets
+  glass tiles): reports sent, sheets received and orders issued today, overdue, due within 5 days, waiting, no order, the latest received sheets
   with their receipt dates and overdue by service. Needs Scriptable on the iPhone and iCloud for Windows on the computer;
   “Find the Scriptable folder” locates the folder and puts the “Raport-Kontrol” script there.
 - Apple Calendar (iCloud) sync: report sent, sheet received, package built, “make an order” reminder,

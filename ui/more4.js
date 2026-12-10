@@ -16,7 +16,7 @@ Object.assign(I18N.ru, {
   // тексты самого виджета
   wsHead: 'Рапорты', wsLate: 'просрочено', wsSoon: 'срок ≤ 5 дн.', wsWait: 'ждём', wsGot: 'получено за 7 дн.', wsNoOrd: 'без приказа',
   wsLateSvc: 'Просрочено по службам', wsNext: 'Ближайшие сроки', wsAllGood: 'Просрочек нет', wsUpd: 'обновлено', wsNoData: 'Нет данных — откройте «Рапорт-Контроль» на компьютере', wsDays: 'дн.',
-  wsToday: 'Сегодня', wsSent: 'подано рапортов', wsRecv: 'получено ведомостей', wsRecvList: 'Полученные ведомости', wsSentS: 'подано', wsRecvS: 'получено', wsSoonS: '≤ 5 дн.', wsNoRecv: 'Ведомостей ещё не получено',
+  wsToday: 'Сегодня', wsSent: 'подано рапортов', wsRecv: 'получено ведомостей', wsRecvList: 'Полученные ведомости', wsSentS: 'подано', wsRecvS: 'получено', wsSoonS: '≤ 5 дн.', wsOrd: 'приказов сделано', wsOrdS: 'приказы', wsNoRecv: 'Ведомостей ещё не получено',
 });
 Object.assign(I18N.uk, {
   wgTitle: 'Віджет на iPhone', wgHint: 'Зведення на екрані iPhone: прострочено, чекаємо, найближчі строки. Оновлюється кожні 5 хвилин, поки програма запущена.',
@@ -30,7 +30,7 @@ Object.assign(I18N.uk, {
   wgLast: a => `Оновлено: ${a}`, wgDone: 'Віджет оновлено', wgFound: 'Папку Scriptable знайдено',
   wsHead: 'Рапорти', wsLate: 'прострочено', wsSoon: 'строк ≤ 5 дн.', wsWait: 'чекаємо', wsGot: 'отримано за 7 дн.', wsNoOrd: 'без наказу',
   wsLateSvc: 'Прострочено за службами', wsNext: 'Найближчі строки', wsAllGood: 'Прострочень немає', wsUpd: 'оновлено', wsNoData: 'Немає даних — відкрийте «Рапорт-Контроль» на комп’ютері', wsDays: 'дн.',
-  wsToday: 'Сьогодні', wsSent: 'подано рапортів', wsRecv: 'отримано відомостей', wsRecvList: 'Отримані відомості', wsSentS: 'подано', wsRecvS: 'отримано', wsSoonS: '≤ 5 дн.', wsNoRecv: 'Відомостей ще не отримано',
+  wsToday: 'Сьогодні', wsSent: 'подано рапортів', wsRecv: 'отримано відомостей', wsRecvList: 'Отримані відомості', wsSentS: 'подано', wsRecvS: 'отримано', wsSoonS: '≤ 5 дн.', wsOrd: 'наказів зроблено', wsOrdS: 'накази', wsNoRecv: 'Відомостей ще не отримано',
 });
 Object.assign(I18N.en, {
   wgTitle: 'iPhone widget', wgHint: 'A summary on your iPhone screen: overdue, waiting, upcoming deadlines. Updated every 5 minutes while the app is running.',
@@ -44,7 +44,7 @@ Object.assign(I18N.en, {
   wgLast: a => `Updated: ${a}`, wgDone: 'Widget updated', wgFound: 'Scriptable folder found',
   wsHead: 'Reports', wsLate: 'overdue', wsSoon: 'due ≤ 5 d', wsWait: 'waiting', wsGot: 'received, 7 d', wsNoOrd: 'no order',
   wsLateSvc: 'Overdue by service', wsNext: 'Upcoming deadlines', wsAllGood: 'Nothing overdue', wsUpd: 'updated', wsNoData: 'No data — open Report Control on the computer', wsDays: 'd',
-  wsToday: 'Today', wsSent: 'reports sent', wsRecv: 'sheets received', wsRecvList: 'Received sheets', wsSentS: 'sent', wsRecvS: 'received', wsSoonS: 'due ≤ 5 d', wsNoRecv: 'No sheets received yet',
+  wsToday: 'Today', wsSent: 'reports sent', wsRecv: 'sheets received', wsRecvList: 'Received sheets', wsSentS: 'sent', wsRecvS: 'received', wsSoonS: 'due ≤ 5 d', wsOrd: 'orders issued', wsOrdS: 'orders', wsNoRecv: 'No sheets received yet',
 });
 
 ICONS.mobile = '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>';
@@ -73,14 +73,14 @@ function widgetData() {
   const noOrd = S.reports.filter(r => r.complete && !r.has_order).length;
   const str = {};
   for (const k of ['wsHead', 'wsLate', 'wsSoon', 'wsWait', 'wsGot', 'wsNoOrd', 'wsLateSvc', 'wsNext', 'wsAllGood', 'wsUpd', 'wsNoData', 'wsDays',
-    'wsToday', 'wsSent', 'wsRecv', 'wsRecvList', 'wsNoRecv', 'wsSentS', 'wsRecvS', 'wsSoonS']) str[k] = t(k);
+    'wsToday', 'wsSent', 'wsRecv', 'wsRecvList', 'wsNoRecv', 'wsSentS', 'wsRecvS', 'wsSoonS', 'wsOrd', 'wsOrdS']) str[k] = t(k);
   recv.sort((a, b) => b.date.localeCompare(a.date));
   const hex = v => { const c = cssVar(v); if (!c) return null; const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; return x.fillStyle.startsWith('#') ? x.fillStyle : null; };
   const locale = { ru: 'ru-RU', uk: 'uk-UA', en: 'en-GB' }[LANG] || 'ru-RU';
   return {
     v: 2, at: new Date().toISOString(), lang: LANG, unit: S.settings.unit_name || '',
     todayLabel: new Date().toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'long' }),
-    today: { sent: S.reports.filter(r => r.sent_date === today).length, got: gotToday },
+    today: { sent: S.reports.filter(r => r.sent_date === today).length, got: gotToday, ord: S.reports.filter(r => r.has_order && r.order_date === today).length },
     recv: recv.slice(0, 6).map(x => ({ ...x, date: ru(x.date).slice(0, 5) })),
     theme: { light: document.body.classList.contains('light'), accent: hex('--accent'), done: hex('--done'), late: hex('--late'), warn: hex('--warn'),
       sent: hex('--sent'), order: hex('--order'), text: hex('--text'), bgTop: hex('--bg-top'), bgBottom: hex('--bg-bottom') },

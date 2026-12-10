@@ -31,6 +31,8 @@ const MUT = C(th.text || (light ? '#1b2130' : '#e6e9f2'), light ? 0.58 : 0.6);
 const GLASS = light ? C('#ffffff', 0.55) : C('#ffffff', 0.075);
 const EDGE = light ? C('#000000', 0.07) : C('#ffffff', 0.13);
 const S = (d && d.str) || {};
+// приказы за сегодня показываем, только если они были
+const ORDN = (d && d.today && d.today.ord) || 0;
 
 // ---------- будівельні блоки ----------
 function text(stack, s, size, color, weight, opts) {
@@ -164,9 +166,9 @@ if (!d) {
   const t2 = text(w, '⚠', 9, Color.white(), 'regular'); t2.centerAlignText();
   w.addSpacer();
 } else if (fam === 'accessoryInline') {
-  text(w, '📄 ' + d.today.sent + '  ✓ ' + d.today.got + '  ⚠ ' + d.n.late, 12, Color.white(), 'regular');
+  text(w, '📄 ' + d.today.sent + '  ✓ ' + d.today.got + (ORDN ? '  ⚖ ' + ORDN : '') + '  ⚠ ' + d.n.late, 12, Color.white(), 'regular');
 } else if (fam === 'accessoryRectangular') {
-  text(w, (S.wsToday || 'Сьогодні') + ': 📄 ' + d.today.sent + ' · ✓ ' + d.today.got, 12, Color.white(), 'semi');
+  text(w, (S.wsToday || 'Сьогодні') + ': 📄 ' + d.today.sent + ' · ✓ ' + d.today.got + (ORDN ? ' · ⚖ ' + ORDN : ''), 12, Color.white(), 'semi');
   text(w, '⚠ ' + S.wsLate + ': ' + d.n.late, 12, Color.white(), 'regular');
   text(w, '⏳ ' + S.wsSoon + ': ' + d.n.soon, 12, Color.white(), 'regular');
 } else {
@@ -186,7 +188,7 @@ if (!d) {
     w.addSpacer(6);
     const r2 = w.addStack(); r2.spacing = 6;
     tile(r2, d.n.late, S.wsLate, LATE);
-    tile(r2, d.n.soon, S.wsSoonS, WARN);
+    if (ORDN) tile(r2, ORDN, S.wsOrdS, ORD); else tile(r2, d.n.soon, S.wsSoonS, WARN);
     w.addSpacer();
   } else if (fam === 'medium') {
     w.setPadding(12, 14, 12, 14);
@@ -195,6 +197,7 @@ if (!d) {
     const r = w.addStack(); r.spacing = 6;
     tile(r, d.today.sent, S.wsSentS, SENT);
     tile(r, d.today.got, S.wsRecvS, DONE);
+    if (ORDN) tile(r, ORDN, S.wsOrdS, ORD);
     tile(r, d.n.late, S.wsLate, LATE);
     tile(r, d.n.soon, S.wsSoonS, WARN);
     w.addSpacer(8);
@@ -207,8 +210,9 @@ if (!d) {
     w.addSpacer(10);
     section(w, S.wsToday || 'Сьогодні', ACC);
     const r1 = w.addStack(); r1.spacing = 8;
-    tile(r1, d.today.sent, S.wsSent, SENT, true);
-    tile(r1, d.today.got, S.wsRecv, DONE, true);
+    tile(r1, d.today.sent, ORDN ? S.wsSentS : S.wsSent, SENT, true);
+    tile(r1, d.today.got, ORDN ? S.wsRecvS : S.wsRecv, DONE, true);
+    if (ORDN) tile(r1, ORDN, S.wsOrdS, ORD, true);
     w.addSpacer(6);
     const r2 = w.addStack(); r2.spacing = 6;
     tile(r2, d.n.late, S.wsLate, LATE);
