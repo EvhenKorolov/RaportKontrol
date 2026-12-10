@@ -241,3 +241,8 @@ window.addEventListener('keydown', e => {
   if (document.activeElement?.id === 'search' && document.activeElement.value) return;
   e.preventDefault(); ui.sel.clear(); renderReports();
 });
+
+/* ---------- Значки для плашек файлов (единый вид: стеклянная капсула + контурный значок) ---------- */
+ICONS.fileNone = '<path d="M7 3h7l5 5v13H7z" stroke-dasharray="2.6 2.4"/><path d="M14 3v5h5"/>';
+ICONS.send = '<path d="M7 17 17 7M9 7h8v8"/>';
+ICONS.relink = '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>';

@@ -170,7 +170,7 @@ const docMode = () => ui.calMode === 'doc';
 /** Кнопка с датой рапорта: переход в календарь рапортов на эту дату. */
 function docJump(r) {
   const d = docDate(r);
-  return d ? `<button class="ddate-t" data-jump="doc:${d}" title="${t('jumpDoc')}">📄 ${hl(ru(d))}</button>` : '';
+  return d ? `<button class="ddate-t" data-jump="doc:${d}" title="${t('jumpDoc')}">${svgIc('cal')}<span>${hl(ru(d))}</span></button>` : '';
 }
 /** Переход к дате в календаре: 'doc' — календарь рапортов, 'sent' — обычный. */
 function jumpTo(mode, date) {
@@ -282,9 +282,9 @@ function reportLevel(r) {
 /** Отметка наказа: зелёная галочка — наказ есть, красная — нет. */
 function ordMark(ok, title) { return `<span class="ord-mark ${ok ? 'ok' : 'no'}" title="${esc(title || (ok ? t('orderMarkOk') : t('orderMarkNo')))}">✓</span>`; }
 function orderChip(r) {
-  if (!r.has_order) return `<span class="svc-chip order-chip missing">⚖<span>${t('orderNo')}</span></span>`;
+  if (!r.has_order) return `<span class="svc-chip order-chip missing">${svgIc('order')}<span>${t('orderNo')}</span></span>`;
   const n = r.order_files.length;
-  return `<span class="svc-chip order-chip ok ${q() && r.order_files.some(f => has(f.name)) ? 'hit' : ''}" data-files="ord:${r.id}" title="${esc(r.order_files.map(f => f.name).join('\n'))}">⚖<span>${hl(n === 1 ? r.order_files[0].name : t('order'))}</span>${n > 1 ? `<small class="muted">×${n}</small>` : ''}</span>`;
+  return `<span class="svc-chip order-chip ok ${q() && r.order_files.some(f => has(f.name)) ? 'hit' : ''}" data-files="ord:${r.id}" title="${esc(r.order_files.map(f => f.name).join('\n'))}">${svgIc('order')}<span>${hl(n === 1 ? r.order_files[0].name : t('order'))}</span>${n > 1 ? `<small class="muted">×${n}</small>` : ''}</span>`;
 }
 const LEVEL_RANK = { late: 5, g0: 4, g50: 3, g75: 2, g100: 1 };
 const LEVEL_CLASS = { late: 'late', g0: '', g50: 'p50', g75: 'p75', g100: 'done' };
@@ -389,7 +389,7 @@ function svcChip(s, extra = '') {
   const cls = [s.done ? 'ok' : s.overdue ? 'late' : '', s.files.length ? '' : 'nofile', q() && serviceHit(s) ? 'hit' : '', extra].join(' ');
   const n = s.files.length;
   return `<span class="svc-chip ${cls}" data-files="svc:${s.id}" title="${n ? esc(s.files.map(f => f.name).join('\n')) : t('noFiles')}">
-    ${n ? (s.done ? '📄' : '📄') : '○'}<span>${hl(s.name)}</span>${n > 1 ? `<small class="muted">×${n}</small>` : ''}</span>`;
+    ${svgIc(n ? 'file' : 'fileNone')}<span>${hl(s.name)}</span>${n > 1 ? `<small class="muted">×${n}</small>` : ''}</span>`;
 }
 
 function showFiles(anchor, key) {
@@ -598,12 +598,12 @@ function renderDayPanel() {
       return `<div class="dg-row">${svcChip(s)}<span class="when" style="${!s.received_date && s.overdue ? 'color:var(--late)' : ''}">${when}</span></div>`;
     }).join('');
     const reportFiles = sent && r.files.length
-      ? `<div class="dg-label">${t('dgReportFiles')}</div><div class="dg-row"><span class="svc-chip ${q() && reportHit(r) ? 'hit' : ''}" data-files="rep:${r.id}">📄<span>${hl(r.files.length === 1 ? r.files[0].name : reportName(r))}</span>${r.files.length > 1 ? `<small class="muted">×${r.files.length}</small>` : ''}</span></div>` : '';
+      ? `<div class="dg-label">${t('dgReportFiles')}</div><div class="dg-row"><span class="svc-chip ${q() && reportHit(r) ? 'hit' : ''}" data-files="rep:${r.id}">${svgIc('file')}<span>${hl(r.files.length === 1 ? r.files[0].name : reportName(r))}</span>${r.files.length > 1 ? `<small class="muted">×${r.files.length}</small>` : ''}</span></div>` : '';
     html += `<div class="dgroup ${LEVEL_CLASS[lvl] || ''} ${open ? 'open' : ''}" style="--i:${i}">
       <div class="dg-head" data-toggle="${r.id}">
         <div class="dg-name">${ordMark(r.has_order)}<span>${dupBadge(r)}${hl(reportName(r, false))}</span>${r.complete ? '<span class="badge done">✓</span>' : ''}</div>
         <span class="dg-chev">›</span>
-        <div class="dg-sub">${docMode() ? `<button class="ddate-t sent" data-jump="sent:${r.sent_date}" title="${t('jumpSent')}">↗ ${ru(r.sent_date)}</button>` : sent ? `<span>↗ ${t('lgSent')}</span>` : ''}${!docMode() && docDate(r) ? `${docJump(r)}` : ''}${recv.length ? `<span>↙ ${t('recvN', recv.length)}</span>` : ''}${ord ? `<span style="color:var(--order)">⚖ ${t('evOrder')}</span>` : ''}
+        <div class="dg-sub">${docMode() ? `<button class="ddate-t sent" data-jump="sent:${r.sent_date}" title="${t('jumpSent')}">${svgIc('send')}<span>${ru(r.sent_date)}</span></button>` : sent ? `<span>↗ ${t('lgSent')}</span>` : ''}${!docMode() && docDate(r) ? `${docJump(r)}` : ''}${recv.length ? `<span>↙ ${t('recvN', recv.length)}</span>` : ''}${ord ? `<span style="color:var(--order)">⚖ ${t('evOrder')}</span>` : ''}
           <div class="mini-progress"><i style="width:${pct}%"></i></div><span>${r.done_count}/${total}</span></div>
       </div>
       <div class="dg-body"><div class="dg-inner">
@@ -665,7 +665,7 @@ function renderMonthList() {
         const total = r.services.length, pct = total ? Math.round(r.done_count / total * 100) : 0, lvl = reportLevel(r);
         return `<div class="ml-row ${LEVEL_CLASS[lvl] || ''}" data-mday="${date}" data-mrep="${r.id}">
           <div class="ml-top">${ordMark(r.has_order)}<span class="ml-name">${dupBadge(r)}${hl(reportName(r, false))}</span><span class="ml-pct">${pct}%</span></div>
-          <div class="ml-sub">${docMode() ? `<button class="ddate-t sent" data-jump="sent:${r.sent_date}" title="${t('jumpSent')}">↗ ${ru(r.sent_date)}</button>` : docDate(r) ? docJump(r) : ''}
+          <div class="ml-sub">${docMode() ? `<button class="ddate-t sent" data-jump="sent:${r.sent_date}" title="${t('jumpSent')}">${svgIc('send')}<span>${ru(r.sent_date)}</span></button>` : docDate(r) ? docJump(r) : ''}
             <span class="muted">${r.done_count}/${total}</span>${r.overdue && !r.complete ? `<span class="ml-late">⚠ ${t('fLate')}</span>` : ''}</div>
           <div class="mini-progress"><i style="width:${pct}%"></i></div></div>`;
       }).join('')}</div></div></div>`;
@@ -981,12 +981,12 @@ function dupBox(r) {
 function fileHtml(f) {
   const hit = fileHit(f) && ui.content.hits.get(f.path.toLowerCase());
   return `<div class="file ${f.exists ? '' : 'missing'} ${hit ? 'has-snip' : ''}" title="${esc(f.path)}${f.exists ? '' : '\n' + t('fileMissing')}">
-    <span>${f.exists ? '📄' : '⚠'}</span>
+    ${svgIc(f.exists ? 'file' : 'warn')}
     <span class="fname" data-openfile="${esc(f.path)}">${hl(f.name)}</span>${f.shared ? `<span class="shared-mark" title="${esc(t('fileShared'))}">⧉</span>` : ''}
     <span class="fx">
-      <button title="${t('showInFolder')}" data-folder="${esc(f.path)}">📂</button>
-      ${f.exists ? '' : `<button title="${t('relink')}" data-relink="${f.id}">↻</button>`}
-      <button title="${t('unlink')}" data-unlink="${f.id}">✕</button>
+      <button title="${t('showInFolder')}" data-folder="${esc(f.path)}">${svgIc('folder')}</button>
+      ${f.exists ? '' : `<button title="${t('relink')}" data-relink="${f.id}">${svgIc('relink')}</button>`}
+      <button title="${t('unlink')}" data-unlink="${f.id}">${svgIc('close')}</button>
     </span>${hit ? `<div class="f-snip">🔎 ${hl(hit.snippet)}${hit.count > 1 ? ` <b>×${hit.count}</b>` : ''}</div>` : ''}</div>`;
 }
 function dropzone(kind, id, files, label) {
