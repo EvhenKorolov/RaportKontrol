@@ -1348,3 +1348,20 @@ body.light #detail .btn.sm:not(.act-pill .btn) { background: linear-gradient(180
 .d-head .badge.open::before, .d-head .badge.late::before { animation: st-pulse 2.2s ease-in-out infinite; }
 @keyframes st-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(var(--st), .22); } 50% { box-shadow: 0 0 0 6px rgba(var(--st), 0); } }
 @media (prefers-reduced-motion: reduce) { .d-head .badge::before { animation: none !important; } }
+
+/* ===== Службы в карточке рапорта: бегущий отблеск по краю в цвете состояния ===== */
+#detail .svc { position: relative; isolation: isolate; --bc: var(--accent-rgb); }
+#detail .svc.done { --bc: var(--done-rgb); }
+#detail .svc.late { --bc: var(--late-rgb); }
+#detail .svc::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+  background: conic-gradient(from var(--sheen), rgba(var(--bc), 0), rgba(var(--bc), .85) 12%, rgba(255,255,255,.55) 16%, rgba(var(--bc), 0) 30%,
+    rgba(var(--bc), 0) 62%, rgba(var(--bc), .45) 74%, rgba(var(--bc), 0) 86%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: sheen-turn 7s linear infinite; opacity: .9;
+}
+#detail .svc:nth-of-type(2n)::before { animation-delay: -2.3s; }
+#detail .svc:nth-of-type(3n)::before { animation-delay: -4.6s; }
+#detail .svc:hover::before { animation-duration: 3.5s; opacity: 1; }
+body.light #detail .svc::before { opacity: .75; }
+@media (prefers-reduced-motion: reduce) { #detail .svc::before { animation: none !important; } }
