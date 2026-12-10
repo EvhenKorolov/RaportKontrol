@@ -1094,7 +1094,7 @@ body.light .seg-pill::after { opacity: .35; }
 
 /* пустой список — в стиле iOS: стеклянная «плитка» со значком пустого лотка, мягко парит, по стеклу проходит блик */
 @keyframes empty-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-@keyframes empty-sheen { 0%, 55% { background-position: 0 0, 0 0, 160% 0, 0 0; } 100% { background-position: 0 0, 0 0, -60% 0, 0 0; } }
+@keyframes empty-sheen { 0%, 55% { background-position: 50% 50%, 0 0, 160% 0, 0 0; } 100% { background-position: 50% 50%, 0 0, -60% 0, 0 0; } }
 body div.empty::before {
   content: ""; display: block; width: 64px; height: 64px; margin: 4px auto 14px; border-radius: 19px; box-sizing: border-box;
   background:
