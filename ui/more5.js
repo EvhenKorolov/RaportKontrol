@@ -195,3 +195,49 @@ new MutationObserver(list => {
   if (glIsOpen() && !document.contains(GL.anchor)) glClose();
 }).observe(document.body, { childList: true, subtree: true });
 glListInputs();
+
+/* ---------- Панель выбранных рапортов: стеклянная полоса вверху списка вместо полосы внизу ----------
+   Появляется на месте фильтров, остаётся видна при прокрутке; действия — стеклянные кнопки со значками,
+   в узком окне — только значки. */
+Object.assign(I18N.ru, { sbOf: n => `из ${n}`, sbClose: 'Снять выбор (Esc)', sbSel: 'выбрано' });
+Object.assign(I18N.uk, { sbOf: n => `з ${n}`, sbClose: 'Зняти вибір (Esc)', sbSel: 'вибрано' });
+Object.assign(I18N.en, { sbOf: n => `of ${n}`, sbClose: 'Clear selection (Esc)', sbSel: 'selected' });
+ICONS.checkAll = '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/>';
+ICONS.tick = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+ICONS.xls = '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12l4 6M14 12l-4 6"/>';
+
+renderBulkBar = function () {
+  const view = $('#view-reports');
+  let bar = $('#bulkBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'bulkBar'; }
+  if (bar.parentNode !== view || view.firstElementChild !== bar) view.prepend(bar);
+  bar.className = 'sel-bar glass';
+  for (const id of [...ui.sel]) if (!findReport(id)) ui.sel.delete(id);
+  const n = ui.sel.size, on = n > 0 && ui.view === 'reports' && ui.reportGroup === 'list';
+  bar.classList.toggle('show', on);
+  view.classList.toggle('selecting', on);
+  if (!on) return;
+  const total = visibleReportIds().length;
+  const b = (act, ic, label, cls = '') => `<button class="sb-btn ${cls}" data-bulk="${act}" title="${esc(label)}">${svgIc(ic)}<span class="lbl">${esc(label)}</span></button>`;
+  bar.innerHTML = `
+    <button class="sb-x" data-bulk="none" title="${esc(t('sbClose'))}">${svgIc('close')}</button>
+    <div class="sb-count"><b>${n}</b><span>${t('sbSel')} ${t('sbOf', total)}</span></div>
+    ${n < total ? b('all', 'checkAll', t('selAll'), 'ghost') : ''}
+    <span class="sb-grow"></span>
+    <div class="sb-recv" title="${esc(t('bulkRecvTip'))}">
+      <label class="sb-date"><input type="date" id="bulkDate" value="${S.today}"></label>
+      <button class="sb-btn primary" data-bulk="recv">${svgIc('tick')}<span class="lbl">${esc(t('bulkRecv'))}</span></button>
+    </div>
+    ${b('remind', 'remind', t('bulkRemind'))}
+    ${b('pack', 'box', t('bulkPack'))}
+    ${b('excel', 'xls', t('bulkExcel'))}
+    ${b('print', 'print', t('bulkPrint'))}
+    ${b('del', 'trash', t('bulkDel'), 'danger')}`;
+};
+// Esc снимает выбор, если не открыто никакое окно
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !ui.sel?.size || ui.view !== 'reports') return;
+  if (document.querySelector('.overlay:not(.hidden), #detailOverlay:not(.hidden), #editOverlay:not(.hidden)') || glIsOpen()) return;
+  if (document.activeElement?.id === 'search' && document.activeElement.value) return;
+  e.preventDefault(); ui.sel.clear(); renderReports();
+});
