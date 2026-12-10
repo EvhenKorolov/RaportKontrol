@@ -307,3 +307,147 @@ new MutationObserver(() => {
   requestAnimationFrame(() => { icoAllQ = false; iconizeAll(document.body); });
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 iconizeAll(document.body);
+
+/* ================= Сворачивание разделов: колонки доски и разделы настроек =================
+   Щелчок по заголовку сворачивает раздел; что свёрнуто — запоминается на этом компьютере. */
+Object.assign(I18N.ru, { foldSec: 'Свернуть или развернуть', themes_scene: 'Пейзажи' });
+Object.assign(I18N.uk, { foldSec: 'Згорнути або розгорнути', themes_scene: 'Пейзажі' });
+Object.assign(I18N.en, { foldSec: 'Collapse or expand', themes_scene: 'Scenery' });
+ICONS.chev = '<path d="M8 10l4 4 4-4"/>';
+const FOLD_KEY = 'rk-folded';
+const foldSet = () => { try { return new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]')); } catch { return new Set(); } };
+function foldFlip(key) {
+  const s = foldSet(); s.has(key) ? s.delete(key) : s.add(key);
+  localStorage.setItem(FOLD_KEY, JSON.stringify([...s]));
+  return s.has(key);
+}
+const foldBtn = () => `<span class="fold-chev" title="${esc(t('foldSec'))}">${svgIc('chev')}</span>`;
+// доска: у каждой колонки — шеврон; свёрнутая колонка становится узкой полосой с названием и числом
+{
+  const _board = reportsBoard, ids = ['open', 'late', 'noord', 'closed'];
+  reportsBoard = function (list) {
+    const f = foldSet(); let i = 0;
+    return _board(list)
+      .replace(/<div class="bd-col"/g, () => { const id = ids[i++]; return `<div class="bd-col${f.has('bd:' + id) ? ' folded' : ''}" data-bd="${id}"`; })
+      .replace(/<div class="bd-head">([\s\S]*?<\/span>)<\/div>/g, `<div class="bd-head" data-bd-fold title="${esc(t('foldSec'))}">$1${foldBtn()}</div>`);
+  };
+}
+// настройки: шеврон у заголовка каждого раздела
+{
+  const _set5 = settingsExtra;
+  settingsExtra = function (box) {
+    _set5(box);
+    const f = foldSet();
+    box.querySelectorAll(':scope > .panel').forEach((p, i) => {
+      const h = p.querySelector(':scope > h2'); if (!h || h.querySelector('.fold-chev')) return;
+      p.dataset.fold = 'set:' + (p.id || i);
+      h.setAttribute('data-set-fold', ''); h.insertAdjacentHTML('beforeend', foldBtn());
+      p.classList.toggle('folded', f.has(p.dataset.fold));
+    });
+  };
+}
+document.addEventListener('click', e => {
+  const bh = e.target.closest('[data-bd-fold]');
+  if (bh) { const col = bh.closest('.bd-col'); col.classList.toggle('folded', foldFlip('bd:' + col.dataset.bd)); return; }
+  const sh = e.target.closest('[data-set-fold]');
+  if (sh && !e.target.closest('button, a, input, label, select')) { const p = sh.closest('.panel'); p.classList.toggle('folded', foldFlip(p.dataset.fold)); }
+});
+
+/* ================= Новые темы «Пейзажи»: векторный рисунок на всё окно ================= */
+function sceneRnd(seed) { return () => (seed = (seed * 9301 + 49297) % 233280) / 233280; }
+function sceneStars(c, n, seed, maxY = ART_H) {
+  const r = sceneRnd(seed); let s = '';
+  for (let i = 0; i < n; i++) s += `<circle cx="${(r() * ART_W).toFixed(0)}" cy="${(r() * maxY).toFixed(0)}" r="${(0.6 + r() * 1.6).toFixed(1)}" fill="${c.star}" opacity="${(0.3 + r() * 0.7).toFixed(2)}"/>`;
+  return s;
+}
+/** Хребты: несколько слоёв гор от дальнего к ближнему; луна или солнце; звёзды — если заданы. */
+function artMountains(c) {
+  const ridge = (base, amp, seed) => {
+    const r = sceneRnd(seed); let d = `M0 ${ART_H} L0 ${base}`, y = base;
+    for (let x = 0; x <= ART_W; x += 40) { y = Math.min(ART_H - 40, Math.max(base - amp, y + (r() - .5) * amp * .45)); d += ` L${x} ${y.toFixed(0)}`; }
+    return d + ` L${ART_W} ${ART_H}Z`;
+  };
+  return svgWrap(`<defs><radialGradient id="glow"><stop offset="0" stop-color="${c.sun}" stop-opacity=".55"/><stop offset="1" stop-color="${c.sun}" stop-opacity="0"/></radialGradient></defs>
+    ${c.star ? sceneStars(c, 140, 11, 560) : ''}
+    <circle cx="1180" cy="250" r="260" fill="url(#glow)"/><circle cx="1180" cy="250" r="${c.sunR || 70}" fill="${c.sun}"/>
+    <path d="${ridge(560, 220, 3)}" fill="${c.l1}"/><path d="${ridge(660, 200, 8)}" fill="${c.l2}"/>
+    <path d="${ridge(760, 160, 21)}" fill="${c.l3}"/><path d="${ridge(860, 110, 34)}" fill="${c.l4}"/>`);
+}
+/** Северное сияние: размытые полотна света над тёмным горизонтом и звёзды. */
+function artAurora(c) {
+  const curtain = (y, amp, ph, col, w) => {
+    let d = `M-50 ${y}`;
+    for (let x = 0; x <= ART_W + 50; x += 50) d += ` L${x} ${(y + Math.sin(x / 210 + ph) * amp + Math.sin(x / 90 + ph * 2) * amp * .25).toFixed(0)}`;
+    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" filter="url(#bl)"/>`;
+  };
+  return svgWrap(`<defs><filter id="bl" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="38"/></filter></defs>
+    ${sceneStars(c, 180, 5)}
+    ${curtain(300, 90, 0, c.a1, 120)}${curtain(380, 70, 1.7, c.a2, 90)}${curtain(250, 60, 3.1, c.a3, 70)}
+    <path d="M0 ${ART_H} L0 880 Q400 820 800 870 T1600 850 L1600 ${ART_H}Z" fill="${c.ground}"/>`);
+}
+/** Звёздное небо: россыпь звёзд, полоса Млечного Пути и пара созвездий. */
+function artStars(c) {
+  const con = pts => `<path d="M${pts.map(p => p.join(' ')).join(' L')}" fill="none" stroke="${c.line}" stroke-width="1.2"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${c.star}"/>`).join('');
+  return svgWrap(`<defs><filter id="mw"><feGaussianBlur stdDeviation="60"/></filter></defs>
+    <path d="M-100 900 Q600 500 1700 80" stroke="${c.milky}" stroke-width="260" fill="none" filter="url(#mw)"/>
+    ${sceneStars(c, 320, 17)}
+    ${con([[180, 160], [260, 210], [330, 190], [400, 250], [470, 230], [520, 300]])}
+    ${con([[1250, 640], [1320, 590], [1400, 610], [1450, 540], [1380, 500]])}`);
+}
+/** Топокарта: изолинии рельефа вокруг нескольких вершин. */
+function artTopo(c) {
+  const hill = (cx, cy, n, seed) => {
+    const r = sceneRnd(seed); let s = '';
+    const k = Array.from({ length: 6 }, () => r() * 2 * Math.PI);
+    for (let i = 1; i <= n; i++) {
+      const R = i * 34; let d = '';
+      for (let a = 0; a <= 64; a++) {
+        const t = a / 64 * 2 * Math.PI;
+        const rr = R * (1 + .16 * Math.sin(3 * t + k[0]) + .1 * Math.sin(5 * t + k[1]) + .06 * Math.sin(2 * t + k[2] + i * .2));
+        d += `${a ? 'L' : 'M'}${(cx + rr * Math.cos(t)).toFixed(0)} ${(cy + rr * .78 * Math.sin(t)).toFixed(0)}`;
+      }
+      s += `<path d="${d}Z" fill="none" stroke="${i % 5 ? c.line : c.major}" stroke-width="${i % 5 ? 1.3 : 2.2}"/>`;
+    }
+    return s;
+  };
+  return svgWrap(hill(260, 820, 14, 4) + hill(1350, 180, 12, 9) + hill(1450, 900, 8, 13) + hill(620, 120, 6, 2));
+}
+/** Бриз: слои мягких волн у нижнего края и солнце. */
+function artSea(c) {
+  const wave = (y, amp, len, ph, col) => {
+    let d = `M0 ${ART_H} L0 ${y}`;
+    for (let x = 0; x <= ART_W; x += 20) d += ` L${x} ${(y + Math.sin(x / len + ph) * amp).toFixed(1)}`;
+    return `<path d="${d} L${ART_W} ${ART_H}Z" fill="${col}"/>`;
+  };
+  return svgWrap(`<defs><radialGradient id="sg"><stop offset="0" stop-color="${c.sun}" stop-opacity=".6"/><stop offset="1" stop-color="${c.sun}" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="360" cy="230" r="300" fill="url(#sg)"/><circle cx="360" cy="230" r="80" fill="${c.sun}"/>
+    ${wave(640, 22, 120, 0, c.w1)}${wave(720, 26, 150, 1.3, c.w2)}${wave(800, 22, 110, 2.4, c.w3)}${wave(880, 18, 90, .7, c.w4)}`);
+}
+Object.assign(ART, { mountains: artMountains, aurora: artAurora, stars: artStars, topo: artTopo, sea: artSea });
+const ST = { sent: '#6b9cf0', recv: '#a99be0', done: '#4cbf8e', late: '#ef6f80', warn: '#dcae46', p50: '#d6c13f', p75: '#e2873a', order: '#d4a24c' };
+const STL = { sent: '#2f6fc0', recv: '#6a5cc2', done: '#1f8f5c', late: '#c4404f', warn: '#a5780e', p50: '#8c860c', p75: '#c0621a', order: '#9e7a18' };
+THEMES.push(
+  { id: 'sc_aurora', group: 'scene', dark: true, ru: 'Северное сияние', uk: 'Північне сяйво', bg: '#061015', text: '#e6f2f0', base: '14,30,36', ink: '226,242,240', top: '#071419', bottom: '#04090c',
+    blobs: ['rgba(60,220,160,.22)', 'rgba(120,90,230,.14)', 'rgba(40,160,200,.20)', 'rgba(200,90,200,.10)'], accent: '#4fe0b0', ...ST,
+    art: 'aurora', artC: { star: 'rgba(255,255,255,.55)', a1: 'rgba(70,230,170,.42)', a2: 'rgba(130,100,240,.34)', a3: 'rgba(60,190,230,.30)', ground: 'rgba(2,8,10,.85)' } },
+  { id: 'sc_peaks_night', group: 'scene', dark: true, ru: 'Горы · Ночь', uk: 'Гори · Ніч', bg: '#0b1020', text: '#e8ebf5', base: '22,28,48', ink: '230,234,246', top: '#0e1428', bottom: '#070a14',
+    blobs: ['rgba(90,120,230,.24)', 'rgba(170,190,255,.08)', 'rgba(120,100,220,.20)', 'rgba(240,220,160,.06)'], accent: '#8fa8ff', ...ST,
+    art: 'mountains', artC: { star: 'rgba(255,255,255,.5)', sun: 'rgba(244,241,225,.75)', sunR: 54, l1: 'rgba(60,72,120,.55)', l2: 'rgba(40,50,92,.7)', l3: 'rgba(26,33,66,.85)', l4: 'rgba(14,19,40,.95)' } },
+  { id: 'sc_sunset', group: 'scene', dark: true, ru: 'Закат', uk: 'Захід сонця', bg: '#1a0d14', text: '#f6ebe6', base: '46,24,34', ink: '246,235,230', top: '#24101a', bottom: '#10070b',
+    blobs: ['rgba(255,120,80,.26)', 'rgba(255,190,90,.12)', 'rgba(190,60,120,.24)', 'rgba(110,80,200,.10)'], accent: '#ff8a5c', ...ST,
+    art: 'mountains', artC: { sun: 'rgba(255,170,100,.42)', sunR: 90, l1: 'rgba(160,60,90,.45)', l2: 'rgba(110,40,75,.62)', l3: 'rgba(70,26,52,.8)', l4: 'rgba(36,14,28,.95)' } },
+  { id: 'sc_stars', group: 'scene', dark: true, ru: 'Звёздное небо', uk: 'Зоряне небо', bg: '#05060f', text: '#e9eaf6', base: '16,18,36', ink: '233,234,246', top: '#070818', bottom: '#030308',
+    blobs: ['rgba(120,110,255,.18)', 'rgba(80,160,255,.10)', 'rgba(170,110,240,.16)', 'rgba(255,200,140,.06)'], accent: '#a79bff', ...ST,
+    art: 'stars', artC: { star: 'rgba(255,255,255,.6)', line: 'rgba(170,160,255,.28)', milky: 'rgba(150,140,255,.16)' } },
+  { id: 'sc_peaks_day', group: 'scene', dark: false, ru: 'Горы · День', uk: 'Гори · День', bg: '#eaf1f8', text: '#15233a', base: '251,253,255', ink: '21,35,58', shade: '40,70,110', top: '#f4f8fc', bottom: '#e4edf5',
+    blobs: ['rgba(80,150,230,.18)', 'rgba(120,200,180,.12)', 'rgba(80,120,220,.14)', 'rgba(255,210,140,.14)'], accent: '#2f7fd8', ...STL,
+    art: 'mountains', artC: { sun: 'rgba(255,205,120,.45)', sunR: 64, l1: 'rgba(120,160,210,.28)', l2: 'rgba(90,135,190,.32)', l3: 'rgba(70,115,170,.36)', l4: 'rgba(55,95,150,.4)' } },
+  { id: 'sc_topo', group: 'scene', dark: false, ru: 'Топокарта', uk: 'Топокарта', bg: '#f1efe6', text: '#262318', base: '253,252,247', ink: '38,35,24', shade: '80,70,40', top: '#f7f5ee', bottom: '#ebe7da',
+    blobs: ['rgba(140,160,90,.16)', 'rgba(200,170,110,.14)', 'rgba(110,140,90,.12)', 'rgba(210,150,90,.10)'], accent: '#5f7d32', ...STL,
+    art: 'topo', artC: { line: 'rgba(120,100,50,.13)', major: 'rgba(120,100,50,.24)' } },
+  { id: 'sc_sea', group: 'scene', dark: false, ru: 'Бриз', uk: 'Бриз', bg: '#e9f4f7', text: '#11293a', base: '250,254,255', ink: '17,41,58', shade: '30,80,110', top: '#f3fafc', bottom: '#e0eff4',
+    blobs: ['rgba(40,170,210,.18)', 'rgba(255,200,120,.14)', 'rgba(60,140,220,.14)', 'rgba(120,220,200,.12)'], accent: '#1689b8', ...STL,
+    art: 'sea', artC: { sun: 'rgba(255,205,120,.5)', w1: 'rgba(60,170,210,.16)', w2: 'rgba(40,140,200,.2)', w3: 'rgba(30,115,180,.24)', w4: 'rgba(20,90,150,.28)' } },
+);
+THEME_GROUPS.push('scene');
+document.getElementById('themeVars').textContent = themeCss();

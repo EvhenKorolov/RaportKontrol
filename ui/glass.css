@@ -1587,3 +1587,58 @@ body .cmd-ic { width: 28px; height: 28px; display: grid; place-items: center; bo
   border: 1px solid rgba(var(--accent-rgb), .25); color: color-mix(in srgb, rgb(var(--accent-rgb)) 55%, #fff); font-size: 14px; }
 body .cmd-ic .lic { width: 16px; height: 16px; margin: 0; }
 body.light .cmd-ic { background: rgba(var(--accent-rgb), .1); color: rgb(var(--accent-rgb)); border-color: rgba(var(--accent-rgb), .22); }
+
+/* =====================================================================
+   Пустой список — значок как у приложения iOS: плотная плитка цвета темы, белый символ.
+   Для календаря дня — календарь с галочкой, для остальных — пустой лоток
+   ===================================================================== */
+body div.empty::before, body.light div.empty::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 13.5 6 5.5h12l2.5 8v4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z'/%3E%3Cpath d='M3.5 13.5h5l1.2 2.2h4.6l1.2-2.2h5'/%3E%3C/svg%3E") center / 30px 30px no-repeat,
+    radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.38), transparent 55%),
+    linear-gradient(105deg, transparent 35%, rgba(255,255,255,.3) 50%, transparent 65%) 160% 0 / 250% 100% no-repeat,
+    linear-gradient(165deg, color-mix(in srgb, rgb(var(--accent-rgb)) 72%, #fff), rgb(var(--accent-rgb)) 70%, color-mix(in srgb, rgb(var(--accent-rgb)) 80%, #000));
+  border: 1px solid rgba(255,255,255,.3); opacity: 1;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -6px 14px -8px rgba(0,0,0,.35), 0 14px 28px -14px rgba(var(--accent-rgb), .85), 0 2px 6px -2px rgba(0,0,0,.25);
+}
+body #dayPanel div.empty::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5.5' width='16' height='14' rx='3'/%3E%3Cpath d='M4 10h16M8.5 3.5v4M15.5 3.5v4'/%3E%3Cpath d='M9.5 14.8l1.8 1.7 3.2-3.3'/%3E%3C/svg%3E") center / 30px 30px no-repeat,
+    radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.38), transparent 55%),
+    linear-gradient(105deg, transparent 35%, rgba(255,255,255,.3) 50%, transparent 65%) 160% 0 / 250% 100% no-repeat,
+    linear-gradient(165deg, color-mix(in srgb, rgb(var(--accent-rgb)) 72%, #fff), rgb(var(--accent-rgb)) 70%, color-mix(in srgb, rgb(var(--accent-rgb)) 80%, #000));
+}
+
+/* =====================================================================
+   Сворачивание: колонки доски и разделы настроек (more5.js)
+   ===================================================================== */
+.fold-chev { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; flex: none; color: var(--muted);
+  transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .15s; }
+.fold-chev .lic { width: 15px; height: 15px; margin: 0; }
+[data-bd-fold], [data-set-fold] { cursor: pointer; user-select: none; }
+[data-bd-fold]:hover .fold-chev, [data-set-fold]:hover .fold-chev { background: rgba(var(--ink-rgb), .1); color: var(--text); }
+.folded .fold-chev { transform: rotate(-90deg); }
+/* доска — гибкие колонки: свёрнутая сжимается в узкую полосу */
+.report-list.board { display: flex; align-items: flex-start; }
+.report-list.board > .bd-col { flex: 1 1 220px; transition: flex-basis .3s ease; }
+.bd-head .fold-chev { margin-left: 2px; }
+.report-list.board > .bd-col.folded { flex: 0 0 54px; min-height: 260px; padding: 10px 6px; cursor: pointer; }
+.bd-col.folded .bd-list { display: none; }
+.bd-col.folded .bd-head { flex-direction: column; align-items: center; gap: 10px; padding: 2px 0; }
+.bd-col.folded .bd-head b { writing-mode: vertical-rl; white-space: nowrap; }
+.bd-col.folded .bd-head span:not(.fold-chev) { margin: 0; }
+.bd-col.folded .bd-head .fold-chev { order: -1; margin: 0; }
+@media (max-width: 1250px) {
+  .report-list.board { flex-wrap: wrap; }
+  .report-list.board > .bd-col { flex: 1 1 calc(50% - 12px); }
+  .report-list.board > .bd-col.folded { flex: 1 1 calc(50% - 12px); min-height: 0; padding: 10px; }
+  .bd-col.folded .bd-head { flex-direction: row; }
+  .bd-col.folded .bd-head b { writing-mode: horizontal-tb; }
+  .bd-col.folded .bd-head .fold-chev { order: 0; margin-left: 2px; }
+}
+/* настройки: свёрнутый раздел — только заголовок */
+#view-settings .panel > h2[data-set-fold] { display: flex; align-items: center; gap: 8px; }
+#view-settings .panel > h2 .fold-chev { margin-left: auto; }
+#view-settings .panel.folded > :not(h2[data-set-fold]) { display: none !important; }
+#view-settings .panel.folded { align-self: start; padding-bottom: 14px; }
+#view-settings .panel.folded > h2 { margin-bottom: 0; }
