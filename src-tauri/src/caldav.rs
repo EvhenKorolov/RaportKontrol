@@ -1,7 +1,7 @@
 //! Apple Календарь (iCloud) по протоколу CalDAV: вход по Apple ID и паролю для приложений
 //! (account.apple.com → «Вход и безопасность» → «Пароли для приложений»). Регистрировать своё
-//! приложение, как у Google, не нужно. Программа создаёт в iCloud отдельный календарь «Рапорт-Контроль»,
-//! он сам появляется на iPhone, iPad и Mac. События — те же, что и для Google (`gcal::desired`).
+//! приложение не нужно. Программа создаёт в iCloud отдельный календарь «Рапорт-Контроль»,
+//! он сам появляется на iPhone, iPad и Mac. Какие события нужны — решает `calsync::desired`.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -178,7 +178,7 @@ fn connect_blocking(app: &tauri::AppHandle, user: String, pass: String) -> Res<V
 pub async fn ical_connect(app: tauri::AppHandle, user: String, pass: String) -> Res<Value> {
     let a = app.clone();
     let res = tauri::async_runtime::spawn_blocking(move || connect_blocking(&a, user, pass)).await.map_err(err)??;
-    super::gcal::request_sync(app);
+    super::calsync::request_sync(app);
     Ok(res)
 }
 
@@ -240,7 +240,7 @@ pub fn uid(key: &str) -> String {
     format!("raport-kontrol-{}", key.replace(':', "-"))
 }
 
-/// Событие Google (то, что строит `gcal::desired`) → VCALENDAR.
+/// Событие (то, что строит `calsync::desired`) → VCALENDAR.
 pub fn to_ics(key: &str, ev: &Value) -> String {
     let mut l = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//Raport-Kontrol//RU".into(), "CALSCALE:GREGORIAN".into(), "BEGIN:VEVENT".into()];
     l.push(format!("UID:{}", uid(key)));
@@ -285,7 +285,7 @@ pub fn sync_once(app: &tauri::AppHandle) -> Res<(usize, usize, usize)> {
         let db = app.state::<Db>();
         let c = db.0.lock().map_err(err)?;
         let state = build_state(&c)?;
-        let want: HashMap<String, Value> = super::gcal::desired(&state, &c);
+        let want: HashMap<String, Value> = super::calsync::desired(&state, &c);
         let mut have: HashMap<String, (String, String)> = HashMap::new();
         let mut st = c.prepare("SELECT key, href, body FROM ical_events").map_err(err)?;
         for row in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))).map_err(err)? {

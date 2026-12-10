@@ -13,7 +13,3 @@ src-tauri/gen/
 
 # локальные настройки инструментов
 .claude/
-
-# ключ Google-приложения, вшивается в exe при сборке
-src-tauri/gcal_client.json
-client_secret*.json

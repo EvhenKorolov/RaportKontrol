@@ -111,7 +111,7 @@ function setState(st) {
   prevComplete = nowComplete;
   renderAll();
   updateTray();
-  gcalAutoSync();
+  calAutoSync();
   fresh.forEach(id => onReportCompleted(findReport(id)));
 }
 
@@ -1360,7 +1360,7 @@ function renderSettings() {
       ${cloudSettings(st)}
       <p class="muted small">${esc(t('setData'))}</p>
     </div>
-    ${gcalPanel(st)}
+    ${calPanel(st)}
     <div class="glass panel wide-panel" style="--i:4">
       <h2>${t('setTransfer')}</h2>
       <p class="muted small" style="margin-top:0">${esc(t('setTransferHint'))}</p>
@@ -1371,7 +1371,7 @@ function renderSettings() {
       </div>
     </div>`;
   settingsExtra(box);
-  gcalStatus();
+  icalStatus();
   // автозапуск хранится в реестре Windows — узнаём фактическое состояние
   api.autostart().then(on => { const cb = $('#setAutostart'); if (cb) { cb.checked = on; cb.disabled = false; } }).catch(() => { });
 }
@@ -1521,23 +1521,16 @@ function bind() {
       return toast(t('pinDone'), 'good');
     }
     if (b.id === 'btnTestNotify') { try { await api.notify(t('appTitle'), t('testNotifyBody')); } catch (err) { toast(t('error') + ': ' + esc(err), 'bad'); } return; }
-    if (b.id === 'btnGcalConnect') return gcalConnect(b);
     if (b.id === 'btnIcalConnect') return icalConnect(b);
     if (b.id === 'btnIcalApple') return api.ical_open_apple();
     if (b.id === 'btnIcalOff') {
-      if (!(await ask(t('gcalOffAsk').replace('Google', 'Apple'), t('gcalOff'), true))) return;
+      if (!(await ask(t('icalOffAsk'), t('gcalOff'), true))) return;
       return setState(await api.ical_disconnect());
     }
-    if (b.id === 'btnGcalConsole') return api.gcal_open_console();
-    if (b.id === 'btnGcalKey') { if (await api.gcal_pick_key().catch(err => { toast(t('error') + ': ' + esc(err), 'bad'); return false; })) return gcalConnect($('#btnGcalConnect')); return; }
-    if (b.id === 'btnGcalOff') {
-      if (!(await ask(t('gcalOffAsk'), t('gcalOff'), true))) return;
-      return setState(await api.gcal_disconnect());
-    }
-    if (b.id === 'btnGcalSync') { gcalStatus('…'); return api.gcal_sync(); }
-    if (b.id === 'btnGcalHistory') {
+    if (b.id === 'btnCalSync') { icalStatus('…'); return api.cal_sync(); }
+    if (b.id === 'btnCalHistory') {
       if (!(await ask(t('gcalHistoryAsk'), t('gcalHistory')))) return;
-      gcalStatus('…'); return api.gcal_all_history();
+      icalStatus('…'); return api.cal_all_history();
     }
     if (b.id === 'btnExportBundle') {
       toast(t('exporting'));
@@ -1558,10 +1551,10 @@ function bind() {
   $('#settingsBody').addEventListener('change', async e => {
     if (e.target.name === 'amode') setState(await call('save_settings', { archive_mode: e.target.value }));
     if (e.target.id === 'setAuto') setState(await call('save_settings', { auto_pack: e.target.checked ? '1' : '0' }));
-    if (e.target.dataset.gcalKey) {
-      const k = e.target.dataset.gcalKey, v = e.target.type === 'checkbox' ? (e.target.checked ? '1' : '0') : e.target.value.trim();
+    if (e.target.dataset.calKey) {
+      const k = e.target.dataset.calKey, v = e.target.type === 'checkbox' ? (e.target.checked ? '1' : '0') : e.target.value.trim();
       setState(await call('save_settings', { [k]: v }));
-      if (S.settings.gcal_connected === '1' || S.settings.ical_connected === '1') api.gcal_sync();
+      if (S.settings.ical_connected === '1') api.cal_sync();
       return;
     }
     if (e.target.id === 'setWorkdays') { setState(await call('save_settings', { workdays: e.target.checked ? '1' : '0' })); return toast(t('settingsSaved'), 'good'); }
@@ -1837,12 +1830,8 @@ function makeApi() {
     log_reminders: (serviceIds, note) => inv('log_reminders', { serviceIds, note }),
     get_reminders: serviceId => inv('get_reminders', { serviceId }),
     delete_reminder: ids => inv('delete_reminder', { ids }),
-    gcal_connect: () => inv('gcal_connect'),
-    gcal_disconnect: () => inv('gcal_disconnect'),
-    gcal_sync: () => inv('gcal_sync'),
-    gcal_all_history: () => inv('gcal_all_history'),
-    gcal_pick_key: () => inv('gcal_pick_key'),
-    gcal_open_console: () => inv('gcal_open_console'),
+    cal_sync: () => inv('cal_sync'),
+    cal_all_history: () => inv('cal_all_history'),
     ical_connect: (user, pass) => inv('ical_connect', { user, pass }),
     ical_disconnect: () => inv('ical_disconnect'),
     ical_open_apple: () => inv('ical_open_apple'),
@@ -1860,7 +1849,6 @@ async function start() {
   document.body.classList.add('ready');
   setTimeout(() => { checkDeadlines(); checkWeekly(); }, 3000);
   window.__TAURI__.event.listen('tray-check', () => trayCheck());
-  window.__TAURI__.event.listen('gcal', e => { S.settings.gcal_status = e.payload; gcalStatus(); });
   window.__TAURI__.event.listen('ical', e => { S.settings.ical_status = e.payload; icalStatus(); });
   window.__TAURI__.event.listen('index-progress', e => { ui.content.progress = e.payload; ui.content.running = true; if (!renderSearchDrop._t) renderSearchDrop._t = setTimeout(() => { renderSearchDrop._t = null; renderSearchDrop(); }, 400); });
   window.__TAURI__.event.listen('index-done', () => { ui.content.progress = null; ui.content.running = false; ui.content.q = ''; if (q().length >= 2) runContentSearch(); });

@@ -29,11 +29,8 @@ Object.assign(I18N.ru, {
   bulkPack: 'Собрать пакеты', bulkExcel: 'В Excel', bulkPrint: 'Печать / Word', bulkRemind: 'Напоминания', bulkDel: 'В корзину',
   bulkDelAsk: n => `Переместить в корзину ${n} ${pluralRu(n, 'рапорт', 'рапорта', 'рапортов')}? Их можно восстановить в течение 30 дней.`, bulkPacked: n => `Пакетов собрано: ${n}`,
   bulkNoPending: 'У выбранных рапортов нет ожидаемых ведомостей',
-  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', dpToggle: 'Панель дня и месяца', hCharts: 'Графики', foldAll: 'Свернуть всё', unfoldAll: 'Развернуть всё', foldHint: 'Свернуть / развернуть', dockHide: 'Свернуть панель', dockShow: 'Развернуть панель', nCols: n => n + ' колонки', bdOpen: 'В работе', bdLate: 'Просрочены', bdNoOrd: 'Выполнены, ждут приказ', bdClosed: 'Закрыты', bdEmpty: 'Пусто', dockToday: 'создано сегодня', cmdNew: 'Создать', cmdQuick: 'Новый рапорт', cmdQuickHint: 'дата и службы распознаются', calsTitle: 'Календари', calsHint: 'События рапортов попадают в календарь на телефоне и компьютере: отправка рапорта, получение ведомости, сборка пакета. Когда собраны все ведомости, а приказа ещё нет, появляется напоминание «Сделать приказ» на 9:00 — оно переносится на каждый следующий день, пока приказ не прикреплён.', icalTitle: 'Apple Календарь (iCloud)', icalHint: 'Работает с любым Apple ID, проверка приложения не нужна. Программа создаст в iCloud отдельный календарь «Рапорт-Контроль» — он сам появится на iPhone, iPad и Mac.', icalSteps: ['Нажмите «Открыть настройки Apple ID» и войдите.', '«Вход и безопасность → Пароли для приложений» → «+», название «Рапорт-Контроль» → скопируйте пароль вида xxxx-xxxx-xxxx-xxxx.', 'Введите ниже свой Apple ID и этот пароль, нажмите «Подключить». Обычный пароль Apple ID не подойдёт.'], icalApple: 'Открыть настройки Apple ID', icalPass: 'Пароль для приложений', icalConnect: 'Подключить Apple Календарь', icalWaiting: 'Подключаемся к iCloud…', icalConnected: 'Apple Календарь подключён — календарь «Рапорт-Контроль» создан', icalWhere: 'События — в календаре «Рапорт-Контроль» (Календарь на iPhone/Mac или icloud.com/calendar). Если он не виден на iPhone: Настройки → Приложения → Календарь → Учётные записи → iCloud — включите «Календари».', gcalTitle: 'Google Календарь', gcalHint: 'События рапортов попадают в ваш Google Календарь: отправка рапорта, получение ведомости, сборка пакета. Когда собраны все ведомости, а приказа ещё нет, в календаре появляется напоминание «Сделать приказ» на 9:00 — оно переносится на каждый следующий день, пока приказ не прикреплён.',
-    gcalSteps: ['Откройте console.cloud.google.com и создайте проект (любое название).', '«APIs & Services → Library»: найдите и включите Google Calendar API.', '«OAuth consent screen»: тип External, заполните название и свою почту; в «Audience» нажмите «Publish app» — иначе Google будет требовать вход заново раз в неделю.', '«Credentials → Create credentials → OAuth client ID», тип «Desktop app».', 'Скопируйте сюда Client ID и Client secret и нажмите «Подключить». Если Google предупредит «приложение не проверено» — «Дополнительно → Перейти»: это ваше собственное приложение.'],
-    gcalSetup: 'Как получить Client ID (один раз, ~5 минут)', gcalOneClick: 'Нажмите кнопку — откроется браузер, войдите в Google и разрешите доступ к календарю. Больше ничего делать не нужно.', gcalNeedKey: 'Для подключения нужен ключ Google-приложения (делается один раз). Нажмите «Открыть Google Cloud» — откроются нужные страницы по порядку; в конце нажмите «Download JSON». Программа сама найдёт скачанный файл в «Загрузках» — просто нажмите «Подключить» ещё раз.', gcalConsole: 'Открыть Google Cloud', gcalKey: 'Выбрать файл ключа…', gcalManual: 'Ввести Client ID вручную', gcalId: 'Client ID', gcalSecret: 'Client secret', gcalConnect: 'Подключить Google Календарь', gcalWaiting: 'Завершите вход в браузере…', gcalConnected: 'Google Календарь подключён', gcalAs: x => `Подключён: ${x}`, gcalOff: 'Отключить', gcalOffAsk: 'Отключить Google Календарь? События, уже созданные в календаре, останутся там.',
-    gcalSync: 'Синхронизировать', gcalHistory: 'Выгрузить всю историю', gcalHistoryAsk: 'Добавить в календарь события всех прежних рапортов, а не только новых?', gcalCal: 'Календарь (ID; пусто — основной)',
-    gcalRep: 'Рапорт отправлен', gcalSvc: 'Ведомость получена', gcalPack: 'Пакет собран', gcalOrd: 'Напоминание «Сделать приказ»', gcalNever: 'Ещё не синхронизировался', gcalLast: x => `Синхронизация: ${x}`, gcalErr: x => `Ошибка: ${x}`,
+  fTags: 'Метки', fTagsPh: 'например: списание, ремонт, ГСМ (через запятую)', dpToggle: 'Панель дня и месяца', hCharts: 'Графики', foldAll: 'Свернуть всё', unfoldAll: 'Развернуть всё', foldHint: 'Свернуть / развернуть', dockHide: 'Свернуть панель', dockShow: 'Развернуть панель', nCols: n => n + ' колонки', bdOpen: 'В работе', bdLate: 'Просрочены', bdNoOrd: 'Выполнены, ждут приказ', bdClosed: 'Закрыты', bdEmpty: 'Пусто', dockToday: 'создано сегодня', cmdNew: 'Создать', cmdQuick: 'Новый рапорт', cmdQuickHint: 'дата и службы распознаются', calsHint: 'События рапортов попадают в календарь на телефоне и компьютере: отправка рапорта, получение ведомости, сборка пакета. Когда собраны все ведомости, а приказа ещё нет, появляется напоминание «Сделать приказ» на 9:00 — оно переносится на каждый следующий день, пока приказ не прикреплён.', icalTitle: 'Apple Календарь (iCloud)', icalHint: 'Работает с любым Apple ID, проверка приложения не нужна. Программа создаст в iCloud отдельный календарь «Рапорт-Контроль» — он сам появится на iPhone, iPad и Mac.', icalSteps: ['Нажмите «Открыть настройки Apple ID» и войдите.', '«Вход и безопасность → Пароли для приложений» → «+», название «Рапорт-Контроль» → скопируйте пароль вида xxxx-xxxx-xxxx-xxxx.', 'Введите ниже свой Apple ID и этот пароль, нажмите «Подключить». Обычный пароль Apple ID не подойдёт.'], icalApple: 'Открыть настройки Apple ID', icalPass: 'Пароль для приложений', icalConnect: 'Подключить Apple Календарь', icalWaiting: 'Подключаемся к iCloud…', icalConnected: 'Apple Календарь подключён — календарь «Рапорт-Контроль» создан', icalWhere: 'События — в календаре «Рапорт-Контроль» (Календарь на iPhone/Mac или icloud.com/calendar). Если он не виден на iPhone: Настройки → Приложения → Календарь → Учётные записи → iCloud — включите «Календари».', gcalAs: x => `Подключён: ${x}`, gcalOff: 'Отключить', icalOffAsk: 'Отключить Apple Календарь? События, уже созданные в календаре, останутся там.',
+    gcalSync: 'Синхронизировать', gcalHistory: 'Выгрузить всю историю', gcalHistoryAsk: 'Добавить в календарь события всех прежних рапортов, а не только новых?', gcalRep: 'Рапорт отправлен', gcalSvc: 'Ведомость получена', gcalPack: 'Пакет собран', gcalOrd: 'Напоминание «Сделать приказ»', gcalNever: 'Ещё не синхронизировался', gcalLast: x => `Синхронизация: ${x}`, gcalErr: x => `Ошибка: ${x}`,
     setWorkdays: 'Считать срок в рабочих днях (суббота и воскресенье не входят)', escT1: 'Напомнить', escT2: 'Повторно', escT3: 'Доложить командиру', escHint: 'Уровень по дням просрочки: до 6 — напомнить, 7–13 — повторное напоминание, 14 и больше — доложить командиру', tagClear: 'Убрать все метки', tagAdd: 'Добавить:', tagDel: 'Убрать метку', dockLate: 'просроченных рапортов', tagsAll: 'Все', tagsTitle: 'Метки',
   movedToTrash: 'Перемещено в корзину', undo: 'Отменить', restored: 'Восстановлено',
   setLook: 'Оформление и поиск', setTheme: 'Тема', themesDark: 'Тёмные', themesLight: 'Светлые', themeAuto: 'Как в Windows',
@@ -116,11 +113,8 @@ Object.assign(I18N.uk, {
   bulkPack: 'Зібрати пакети', bulkExcel: 'В Excel', bulkPrint: 'Друк / Word', bulkRemind: 'Нагадування', bulkDel: 'У кошик',
   bulkDelAsk: n => `Перемістити в кошик ${n} ${pluralRu(n, 'рапорт', 'рапорти', 'рапортів')}? Їх можна відновити протягом 30 днів.`, bulkPacked: n => `Пакетів зібрано: ${n}`,
   bulkNoPending: 'У вибраних рапортах немає очікуваних відомостей',
-  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', dpToggle: 'Панель дня і місяця', hCharts: 'Графіки', foldAll: 'Згорнути все', unfoldAll: 'Розгорнути все', foldHint: 'Згорнути / розгорнути', dockHide: 'Згорнути панель', dockShow: 'Розгорнути панель', nCols: n => n + ' колонки', bdOpen: 'В роботі', bdLate: 'Прострочені', bdNoOrd: 'Виконані, чекають наказ', bdClosed: 'Закриті', bdEmpty: 'Порожньо', dockToday: 'створено сьогодні', cmdNew: 'Створити', cmdQuick: 'Новий рапорт', cmdQuickHint: 'дата і служби розпізнаються', calsTitle: 'Календарі', calsHint: 'Події рапортів потрапляють у календар на телефоні й комп’ютері: відправлення рапорту, отримання відомості, збирання пакета. Коли зібрано всі відомості, а наказу ще немає, з’являється нагадування «Зробити наказ» на 9:00 — воно переноситься на кожен наступний день, доки наказ не прикріплено.', icalTitle: 'Apple Календар (iCloud)', icalHint: 'Працює з будь-яким Apple ID, перевірка застосунку не потрібна. Програма створить в iCloud окремий календар «Рапорт-Контроль» — він сам з’явиться на iPhone, iPad і Mac.', icalSteps: ['Натисніть «Відкрити налаштування Apple ID» і увійдіть.', '«Вхід і безпека → Паролі для застосунків» → «+», назва «Рапорт-Контроль» → скопіюйте пароль виду xxxx-xxxx-xxxx-xxxx.', 'Введіть нижче свій Apple ID і цей пароль, натисніть «Підключити». Звичайний пароль Apple ID не підійде.'], icalApple: 'Відкрити налаштування Apple ID', icalPass: 'Пароль для застосунків', icalConnect: 'Підключити Apple Календар', icalWaiting: 'Підключаємося до iCloud…', icalConnected: 'Apple Календар підключено — календар «Рапорт-Контроль» створено', icalWhere: 'Події — у календарі «Рапорт-Контроль» (Календар на iPhone/Mac або icloud.com/calendar). Якщо його не видно на iPhone: Параметри → Програми → Календар → Облікові записи → iCloud — увімкніть «Календарі».', gcalTitle: 'Google Календар', gcalHint: 'Події рапортів потрапляють у ваш Google Календар: відправлення рапорту, отримання відомості, збирання пакета. Коли зібрано всі відомості, а наказу ще немає, у календарі з’являється нагадування «Зробити наказ» на 9:00 — воно переноситься на кожен наступний день, доки наказ не прикріплено.',
-    gcalSteps: ['Відкрийте console.cloud.google.com і створіть проєкт (будь-яка назва).', '«APIs & Services → Library»: знайдіть і ввімкніть Google Calendar API.', '«OAuth consent screen»: тип External, заповніть назву та свою пошту; в «Audience» натисніть «Publish app» — інакше Google вимагатиме вхід заново раз на тиждень.', '«Credentials → Create credentials → OAuth client ID», тип «Desktop app».', 'Скопіюйте сюди Client ID і Client secret та натисніть «Підключити». Якщо Google попередить «застосунок не перевірено» — «Додатково → Перейти»: це ваш власний застосунок.'],
-    gcalSetup: 'Як отримати Client ID (один раз, ~5 хвилин)', gcalOneClick: 'Натисніть кнопку — відкриється браузер, увійдіть у Google і дозвольте доступ до календаря. Більше нічого робити не потрібно.', gcalNeedKey: 'Для підключення потрібен ключ Google-застосунку (робиться один раз). Натисніть «Відкрити Google Cloud» — відкриються потрібні сторінки по черзі; наприкінці натисніть «Download JSON». Програма сама знайде завантажений файл у «Завантаженнях» — просто натисніть «Підключити» ще раз.', gcalConsole: 'Відкрити Google Cloud', gcalKey: 'Вибрати файл ключа…', gcalManual: 'Ввести Client ID вручну', gcalId: 'Client ID', gcalSecret: 'Client secret', gcalConnect: 'Підключити Google Календар', gcalWaiting: 'Завершіть вхід у браузері…', gcalConnected: 'Google Календар підключено', gcalAs: x => `Підключено: ${x}`, gcalOff: 'Відключити', gcalOffAsk: 'Відключити Google Календар? Події, уже створені в календарі, залишаться там.',
-    gcalSync: 'Синхронізувати', gcalHistory: 'Вивантажити всю історію', gcalHistoryAsk: 'Додати до календаря події всіх попередніх рапортів, а не лише нових?', gcalCal: 'Календар (ID; порожньо — основний)',
-    gcalRep: 'Рапорт відправлено', gcalSvc: 'Відомість отримано', gcalPack: 'Пакет зібрано', gcalOrd: 'Нагадування «Зробити наказ»', gcalNever: 'Ще не синхронізувався', gcalLast: x => `Синхронізація: ${x}`, gcalErr: x => `Помилка: ${x}`,
+  fTags: 'Мітки', fTagsPh: 'наприклад: списання, ремонт, ПММ (через кому)', dpToggle: 'Панель дня і місяця', hCharts: 'Графіки', foldAll: 'Згорнути все', unfoldAll: 'Розгорнути все', foldHint: 'Згорнути / розгорнути', dockHide: 'Згорнути панель', dockShow: 'Розгорнути панель', nCols: n => n + ' колонки', bdOpen: 'В роботі', bdLate: 'Прострочені', bdNoOrd: 'Виконані, чекають наказ', bdClosed: 'Закриті', bdEmpty: 'Порожньо', dockToday: 'створено сьогодні', cmdNew: 'Створити', cmdQuick: 'Новий рапорт', cmdQuickHint: 'дата і служби розпізнаються', calsHint: 'Події рапортів потрапляють у календар на телефоні й комп’ютері: відправлення рапорту, отримання відомості, збирання пакета. Коли зібрано всі відомості, а наказу ще немає, з’являється нагадування «Зробити наказ» на 9:00 — воно переноситься на кожен наступний день, доки наказ не прикріплено.', icalTitle: 'Apple Календар (iCloud)', icalHint: 'Працює з будь-яким Apple ID, перевірка застосунку не потрібна. Програма створить в iCloud окремий календар «Рапорт-Контроль» — він сам з’явиться на iPhone, iPad і Mac.', icalSteps: ['Натисніть «Відкрити налаштування Apple ID» і увійдіть.', '«Вхід і безпека → Паролі для застосунків» → «+», назва «Рапорт-Контроль» → скопіюйте пароль виду xxxx-xxxx-xxxx-xxxx.', 'Введіть нижче свій Apple ID і цей пароль, натисніть «Підключити». Звичайний пароль Apple ID не підійде.'], icalApple: 'Відкрити налаштування Apple ID', icalPass: 'Пароль для застосунків', icalConnect: 'Підключити Apple Календар', icalWaiting: 'Підключаємося до iCloud…', icalConnected: 'Apple Календар підключено — календар «Рапорт-Контроль» створено', icalWhere: 'Події — у календарі «Рапорт-Контроль» (Календар на iPhone/Mac або icloud.com/calendar). Якщо його не видно на iPhone: Параметри → Програми → Календар → Облікові записи → iCloud — увімкніть «Календарі».', gcalAs: x => `Підключено: ${x}`, gcalOff: 'Відключити', icalOffAsk: 'Відключити Apple Календар? Події, уже створені в календарі, залишаться там.',
+    gcalSync: 'Синхронізувати', gcalHistory: 'Вивантажити всю історію', gcalHistoryAsk: 'Додати до календаря події всіх попередніх рапортів, а не лише нових?', gcalRep: 'Рапорт відправлено', gcalSvc: 'Відомість отримано', gcalPack: 'Пакет зібрано', gcalOrd: 'Нагадування «Зробити наказ»', gcalNever: 'Ще не синхронізувався', gcalLast: x => `Синхронізація: ${x}`, gcalErr: x => `Помилка: ${x}`,
     setWorkdays: 'Рахувати строк у робочих днях (субота й неділя не входять)', escT1: 'Нагадати', escT2: 'Повторно', escT3: 'Доповісти командиру', escHint: 'Рівень за днями прострочення: до 6 — нагадати, 7–13 — повторне нагадування, 14 і більше — доповісти командиру', tagClear: 'Прибрати всі мітки', tagAdd: 'Додати:', tagDel: 'Прибрати мітку', dockLate: 'прострочених рапортів', tagsAll: 'Усі', tagsTitle: 'Мітки',
   movedToTrash: 'Переміщено в кошик', undo: 'Скасувати', restored: 'Відновлено',
   setLook: 'Оформлення і пошук', setTheme: 'Тема', themesDark: 'Темні', themesLight: 'Світлі', themeAuto: 'Як у Windows',
@@ -957,46 +951,27 @@ function renderHome() {
   if (ui.animate) countUp(box); else $$('[data-count]', box).forEach(el => { el.textContent = el.dataset.count; });
 }
 
-/* ---------- Google Календарь ---------- */
-function gcalPanel(st) {
-  const on = st.gcal_connected === '1', apple = st.ical_connected === '1';
-  const sw = (key, label) => `<label class="check"><input type="checkbox" data-gcal-key="${key}" ${st[key] !== '0' ? 'checked' : ''}><span class="switch"></span>${t(label)}</label>`;
+/* ---------- Календарь (Apple iCloud) ---------- */
+function calPanel(st) {
+  const on = st.ical_connected === '1';
+  const sw = (key, label) => `<label class="check"><input type="checkbox" data-cal-key="${key}" ${st[key] !== '0' ? 'checked' : ''}><span class="switch"></span>${t(label)}</label>`;
   return `<div class="glass panel wide-panel gcal-panel" style="--i:3">
-    <h2>📅 ${t('calsTitle')}</h2>
+    <h2>📅 ${t('icalTitle')}</h2>
     <p class="muted small" style="margin-top:0">${esc(t('calsHint'))}</p>
-    ${on || apple ? `<div class="gcal-sw">${sw('gcal_rep', 'gcalRep')}${sw('gcal_svc', 'gcalSvc')}${sw('gcal_pack', 'gcalPack')}${sw('gcal_ord', 'gcalOrd')}</div>
-      <button class="btn ghost" id="btnGcalHistory" style="margin-bottom:6px">${t('gcalHistory')}</button>` : ''}
-    <div class="cal-block">
-      <h3> ${t('icalTitle')}</h3>
-      ${apple ? `<div class="gcal-acc"><span class="gcal-dot"></span><b>${esc(t('gcalAs', st.ical_user || 'iCloud'))}</b>
-          <span class="grow"></span><button class="btn" id="btnGcalSync">⟳ ${t('gcalSync')}</button><button class="btn ghost" id="btnIcalOff">${t('gcalOff')}</button></div>
-        <div class="gcal-status" id="icalStatus"></div>
-        <p class="muted small">${esc(t('icalWhere'))}</p>`
-      : `<p class="muted small" style="margin-top:0">${esc(t('icalHint'))}</p>
-        <ol class="pin-steps small">${t('icalSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-        <button class="btn" id="btnIcalApple" style="margin-bottom:10px">↗ ${t('icalApple')}</button>
-        <div class="ical-form">
-          <label class="field">Apple ID<input id="icalUser" type="email" value="${esc(st.ical_user || '')}" placeholder="name@icloud.com" spellcheck="false" autocomplete="off"></label>
-          <label class="field">${t('icalPass')}<input id="icalPass" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" spellcheck="false" autocomplete="off"></label>
-        </div>
-        <button class="btn primary gcal-big" id="btnIcalConnect"> ${t('icalConnect')}</button>`}
-    </div>
-    <div class="cal-block">
-      <h3>${t('gcalTitle')}</h3>
-    ${on ? `<div class="gcal-acc"><span class="gcal-dot"></span><b>${esc(t('gcalAs', st.gcal_email || 'Google'))}</b>
-        <span class="grow"></span>${apple ? '' : `<button class="btn" id="btnGcalSync">⟳ ${t('gcalSync')}</button>`}<button class="btn ghost" id="btnGcalOff">${t('gcalOff')}</button></div>
-      <div class="gcal-status" id="gcalStatus"></div>
-      <label class="field">${t('gcalCal')}<input data-gcal-key="gcal_calendar" value="${esc(st.gcal_calendar || '')}" placeholder="primary"></label>`
-    : `<button class="btn primary gcal-big" id="btnGcalConnect">📅 ${t('gcalConnect')}</button>
-      ${st.gcal_builtin === '1' || (st.gcal_client_id && st.gcal_client_secret) ? `<p class="muted small">${esc(t('gcalOneClick'))}</p>` : ''}
-      <div class="gcal-need ${ui.gcalNeedKey ? '' : 'hidden'}" id="gcalNeed">
-        <p class="small">${esc(t('gcalNeedKey'))}</p>
-        <div class="transfer-btns"><button class="btn" id="btnGcalConsole">↗ ${t('gcalConsole')}</button><button class="btn ghost" id="btnGcalKey">${t('gcalKey')}</button></div>
-        <details class="gcal-how"><summary>${t('gcalSetup')}</summary><ol class="pin-steps small">${t('gcalSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-          <label class="field">${t('gcalId')}<input data-gcal-key="gcal_client_id" value="${esc(st.gcal_client_id || '')}" placeholder="…apps.googleusercontent.com" spellcheck="false"></label>
-          <label class="field">${t('gcalSecret')}<input type="password" data-gcal-key="gcal_client_secret" value="${esc(st.gcal_client_secret || '')}" spellcheck="false"></label></details>
-      </div>`}
-    </div>
+    ${on ? `<div class="gcal-acc"><span class="gcal-dot"></span><b>${esc(t('gcalAs', st.ical_user || 'iCloud'))}</b>
+        <span class="grow"></span><button class="btn" id="btnCalSync">⟳ ${t('gcalSync')}</button><button class="btn ghost" id="btnIcalOff">${t('gcalOff')}</button></div>
+      <div class="gcal-status" id="icalStatus"></div>
+      <div class="gcal-sw">${sw('gcal_rep', 'gcalRep')}${sw('gcal_svc', 'gcalSvc')}${sw('gcal_pack', 'gcalPack')}${sw('gcal_ord', 'gcalOrd')}</div>
+      <p class="muted small">${esc(t('icalWhere'))}</p>
+      <button class="btn ghost" id="btnCalHistory">${t('gcalHistory')}</button>`
+    : `<p class="muted small" style="margin-top:0">${esc(t('icalHint'))}</p>
+      <ol class="pin-steps small">${t('icalSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      <button class="btn" id="btnIcalApple" style="margin-bottom:10px">↗ ${t('icalApple')}</button>
+      <div class="ical-form">
+        <label class="field">Apple ID<input id="icalUser" type="email" value="${esc(st.ical_user || '')}" placeholder="name@icloud.com" spellcheck="false" autocomplete="off"></label>
+        <label class="field">${t('icalPass')}<input id="icalPass" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <button class="btn primary gcal-big" id="btnIcalConnect">${t('icalConnect')}</button>`}
   </div>`;
 }
 async function icalConnect(b) {
@@ -1005,27 +980,6 @@ async function icalConnect(b) {
   try { setState(await api.ical_connect(user, pass)); toast(t('icalConnected'), 'good'); }
   catch (err) { toast(t('error') + ': ' + esc(err), 'bad'); b.disabled = false; b.textContent = t('icalConnect'); }
 }
-/** Одна кнопка: ключ берётся встроенный, свой или из «Загрузок»; если его нет — показываем, как получить. */
-async function gcalConnect(b) {
-  if (b) { b.disabled = true; b.textContent = t('gcalWaiting'); }
-  try {
-    ui.gcalNeedKey = false;
-    setState(await api.gcal_connect());
-    toast(t('gcalConnected'), 'good');
-  } catch (err) {
-    if (String(err).includes('NEED_KEY')) ui.gcalNeedKey = true;
-    else toast(t('error') + ': ' + esc(err), 'bad');
-    renderSettings();
-  }
-}
-function gcalStatus(text) {
-  icalStatus(text);
-  const el = $('#gcalStatus'); if (!el) return;
-  const v = (S.settings.gcal_connected === '1' ? text : null) ?? S.settings.gcal_status ?? '';
-  const [kind, msg] = v.includes('|') ? v.split(/\|(.*)/s) : ['', v];
-  el.className = 'gcal-status ' + (kind === 'err' ? 'bad' : kind === 'ok' ? 'good' : '');
-  el.textContent = kind === 'err' ? t('gcalErr', msg) : kind === 'ok' ? t('gcalLast', msg) : (msg || t('gcalNever'));
-}
 function icalStatus(text) {
   const el = $('#icalStatus'); if (!el) return;
   const v = text ?? S.settings.ical_status ?? '';
@@ -1033,11 +987,11 @@ function icalStatus(text) {
   el.className = 'gcal-status ' + (kind === 'err' ? 'bad' : kind === 'ok' ? 'good' : '');
   el.textContent = kind === 'err' ? t('gcalErr', msg) : kind === 'ok' ? t('gcalLast', msg) : (msg || t('gcalNever'));
 }
-/** После любых изменений — тихая синхронизация (сервер сам сравнит и отправит только разницу). */
-function gcalAutoSync() {
-  if (S.settings.gcal_connected !== '1' && S.settings.ical_connected !== '1') return;
-  clearTimeout(gcalAutoSync._t);
-  gcalAutoSync._t = setTimeout(() => api.gcal_sync().catch(() => { }), 1500);
+/** После любых изменений — тихая синхронизация (сравнивается и отправляется только разница). */
+function calAutoSync() {
+  if (S.settings.ical_connected !== '1') return;
+  clearTimeout(calAutoSync._t);
+  calAutoSync._t = setTimeout(() => api.cal_sync().catch(() => { }), 1500);
 }
 
 /* ---------- Уровень эскалации по дням просрочки (как ступени напоминаний в системах контроля исполнения) ---------- */

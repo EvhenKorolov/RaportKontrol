@@ -1042,7 +1042,7 @@ body .side-foot.floating > button { border-radius: 999px; }
 .esc-2 { color: var(--p75); background: rgba(var(--p75-rgb), .14); border: 1px solid rgba(var(--p75-rgb), .4); }
 .esc-3 { color: #fff; background: var(--late); border: 1px solid var(--late); }
 
-/* Google Календарь в настройках */
+/* Календарь (Apple iCloud) в настройках */
 .gcal-acc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
 .gcal-acc .grow { flex: 1; }
 .gcal-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--done); box-shadow: 0 0 0 3px rgba(var(--done-rgb), .25); }
@@ -1050,15 +1050,7 @@ body .side-foot.floating > button { border-radius: 999px; }
 .gcal-status.good { color: var(--done); }
 .gcal-status.bad { color: var(--late); opacity: 1; }
 .gcal-sw { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 2px 18px; margin-bottom: 10px; }
-.gcal-how { margin: 4px 0 12px; }
-.gcal-how summary { cursor: pointer; font-weight: 600; color: var(--accent); }
-.gcal-how ol { margin-top: 8px; }
 
 .gcal-big { font-size: 15px; padding: 10px 20px; }
-.gcal-need { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(var(--accent-rgb), .08); border: 1px solid rgba(var(--accent-rgb), .25); }
-.gcal-need.hidden { display: none; }
-.gcal-need p { margin-top: 0; }
 
-.cal-block { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(127,127,127,.22); }
-.cal-block h3 { margin: 0 0 8px; font-size: 15px; }
 .ical-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 14px; }
