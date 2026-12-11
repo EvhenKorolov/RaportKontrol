@@ -128,7 +128,7 @@ function serviceTermsChart(summary, norm) {
   const list = summary.filter(g => g.total);
   if (!list.length) return `<div class="empty">${t('noData')}</div>`;
   const L = 130, W = 440, rowH = 30, top = 26;
-  const vals = list.map(g => g.got ? g.max : g.waitMax || 0);
+  const vals = list.map(g => Math.max(g.got ? g.max : 0, g.wait ? g.waitMax || 0 : 0));
   const max = Math.max(norm || 0, ...vals, 1) * 1.08;
   const sc = W / max, H = top + list.length * rowH + 6;
   const step = Math.max(1, Math.ceil(max / 6));

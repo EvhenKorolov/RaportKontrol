@@ -169,7 +169,7 @@ function toolsPanelHtml() {
         <div class="tool-row"><button class="btn sm" data-mx="bk-pick">📁 ${t('bkPick')}</button>
           <button class="btn sm primary" data-mx="bk-now">${t('bkNow')}</button>
           <button class="btn sm ghost" data-mx="bk-open">${t('bkOpen')}</button>
-          <label class="tool-keep">${t('bkKeep')} <input type="number" min="1" max="365" id="bkKeep" value="${esc(S.settings.backup_keep || '14')}"></label></div>
+          </div><div class="tool-row au-row"><label class="au-field"><span>${t('bkKeep')}</span><input type="number" min="1" max="365" id="bkKeep" value="${esc(S.settings.backup_keep || '14')}"></label></div>
         <div class="muted small" id="bkStat"></div></div>
       <div class="tool-box"><h3>🗂 ${t('wTitle')}</h3><p class="muted small">${t('wHint')}</p>
         <div class="tool-path" id="wPath"></div>

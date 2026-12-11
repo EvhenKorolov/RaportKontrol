@@ -19,7 +19,7 @@ Object.assign(I18N.ru, {
   auRepFmt: 'Формат', auRepPdf: 'PDF', auRepDoc: 'Word', auRepWeekNow: 'Неделя — сейчас', auRepMonthNow: 'Месяц — сейчас', auRepOpen: 'Открыть папку',
   auRepSaved: p => `Отчёт сохранён: ${p}`, auRepDocFallback: 'PDF сделать не удалось — сохранён документ Word', auRepLast: (w, m) => `Последние: неделя — ${w}, месяц — ${m}`,
   auDoc: 'Рапорт из документа', auDocHint: 'В окне нового рапорта нажмите «Заполнить из документа» или перетащите туда PDF, Word или скан — номер, дата, тема, службы и метки подставятся сами, а файл прикрепится к рапорту.',
-  mdTitle: d => `Утренняя сводка · ${d}`, mdDismiss: 'Прочитано — убрать', mdAt: tm => `отправлена в ${tm}`, mdLate: (n, s) => `⚠ Просрочено ведомостей: ${n} (служб: ${s})`, mdSoon: n => `⏳ Истекает за 2 дня: ${n}`,
+  mdTitle: d => `Утренняя сводка · ${d}`, mdDismiss: 'Прочитано — убрать', mdAt: tm => `отправлена в ${tm}`, mdLate: (n, s) => `⚠ Просрочено ведомостей: ${n} (служб:\u00a0${s})`, mdSoon: n => `⏳ Истекает за 2 дня: ${n}`,
   mdRem: s => `🔔 Напомнить сегодня: ${s}`, mdPins: s => `★ Приоритетные с просрочкой: ${s}`, mdNoOrd: n => `⚖ Ждут приказ: ${n}`, mdAllGood: '✓ Всё в срок, напоминать некому',
   arTitle: 'Напомнить сегодня', arHint: 'по ступеням просрочки', arCopy: 'Текст', arAll: 'Скопировать все и отметить', arNever: 'не напоминали', arLast: d => `последнее: ${d}`,
   arSheets: n => `ведомостей: ${n}`, arRepeat: 'ПОВТОРНОЕ НАПОМИНАНИЕ', arReport: (svc, n) => `Докладываю: службой ${svc} не предоставлены ведомости (рапортов: ${n}), напоминания результата не дали:`,
@@ -40,7 +40,7 @@ Object.assign(I18N.uk, {
   auRepFmt: 'Формат', auRepPdf: 'PDF', auRepDoc: 'Word', auRepWeekNow: 'Тиждень — зараз', auRepMonthNow: 'Місяць — зараз', auRepOpen: 'Відкрити папку',
   auRepSaved: p => `Звіт збережено: ${p}`, auRepDocFallback: 'PDF зробити не вдалося — збережено документ Word', auRepLast: (w, m) => `Останні: тиждень — ${w}, місяць — ${m}`,
   auDoc: 'Рапорт із документа', auDocHint: 'У вікні нового рапорту натисніть «Заповнити з документа» або перетягніть туди PDF, Word чи скан — номер, дата, тема, служби й мітки підставляться самі, а файл прикріпиться до рапорту.',
-  mdTitle: d => `Ранкове зведення · ${d}`, mdDismiss: 'Прочитано — прибрати', mdAt: tm => `надіслано о ${tm}`, mdLate: (n, s) => `⚠ Прострочено відомостей: ${n} (служб: ${s})`, mdSoon: n => `⏳ Спливає за 2 дні: ${n}`,
+  mdTitle: d => `Ранкове зведення · ${d}`, mdDismiss: 'Прочитано — прибрати', mdAt: tm => `надіслано о ${tm}`, mdLate: (n, s) => `⚠ Прострочено відомостей: ${n} (служб:\u00a0${s})`, mdSoon: n => `⏳ Спливає за 2 дні: ${n}`,
   mdRem: s => `🔔 Нагадати сьогодні: ${s}`, mdPins: s => `★ Пріоритетні з прострочкою: ${s}`, mdNoOrd: n => `⚖ Чекають наказ: ${n}`, mdAllGood: '✓ Усе в строк, нагадувати нікому',
   arTitle: 'Нагадати сьогодні', arHint: 'за ступенями прострочки', arCopy: 'Текст', arAll: 'Скопіювати все й позначити', arNever: 'не нагадували', arLast: d => `останнє: ${d}`,
   arSheets: n => `відомостей: ${n}`, arRepeat: 'ПОВТОРНЕ НАГАДУВАННЯ', arReport: (svc, n) => `Доповідаю: службою ${svc} не надано відомості (рапортів: ${n}), нагадування результату не дали:`,
@@ -61,7 +61,7 @@ Object.assign(I18N.en, {
   auRepFmt: 'Format', auRepPdf: 'PDF', auRepDoc: 'Word', auRepWeekNow: 'Week — now', auRepMonthNow: 'Month — now', auRepOpen: 'Open folder',
   auRepSaved: p => `Report saved: ${p}`, auRepDocFallback: 'Could not make a PDF — saved a Word document', auRepLast: (w, m) => `Last: week — ${w}, month — ${m}`,
   auDoc: 'Report from a document', auDocHint: 'In the new report window click "Fill from document" or drop a PDF, Word file or scan there — number, date, topic, services and tags fill in, and the file is attached to the report.',
-  mdTitle: d => `Morning summary · ${d}`, mdDismiss: 'Read — dismiss', mdAt: tm => `sent at ${tm}`, mdLate: (n, s) => `⚠ Overdue sheets: ${n} (services: ${s})`, mdSoon: n => `⏳ Due within 2 days: ${n}`,
+  mdTitle: d => `Morning summary · ${d}`, mdDismiss: 'Read — dismiss', mdAt: tm => `sent at ${tm}`, mdLate: (n, s) => `⚠ Overdue sheets: ${n} (services:\u00a0${s})`, mdSoon: n => `⏳ Due within 2 days: ${n}`,
   mdRem: s => `🔔 Remind today: ${s}`, mdPins: s => `★ Overdue priority reports: ${s}`, mdNoOrd: n => `⚖ Awaiting order: ${n}`, mdAllGood: '✓ All on time, nobody to remind',
   arTitle: 'Remind today', arHint: 'by escalation step', arCopy: 'Text', arAll: 'Copy all and log', arNever: 'never reminded', arLast: d => `last: ${d}`,
   arSheets: n => `sheets: ${n}`, arRepeat: 'REPEATED REMINDER', arReport: (svc, n) => `Reporting: ${svc} has not provided sheets (reports: ${n}); reminders had no effect:`,
@@ -338,14 +338,14 @@ function autoPanelHtml() {
         <div id="wpRecent"></div></div>
       <div class="tool-box"><h3>🌅 ${t('auMorning')}</h3><p class="muted small">${t('auMorningHint')}</p>
         ${ck('morning', st.morning !== '0', t('auMorningOn'))}
-        <div class="tool-row"><label class="tool-keep">${t('auMorningAt')} <input type="time" data-au-time value="${esc(st.morning_time || '09:00')}"></label>
+        <div class="tool-row au-row"><label class="au-field"><span>${t('auMorningAt')}</span><input type="time" data-au-time value="${esc(st.morning_time || '09:00')}"></label>
           <button class="btn sm ghost" data-au-act="morning">${t('auMorningNow')}</button></div></div>
       <div class="tool-box"><h3>🔔 ${t('auRem')}</h3><p class="muted small">${t('auRemHint')}</p>
         ${ck('auto_remind', st.auto_remind !== '0', t('auRemOn'))}</div>
       <div class="tool-box"><h3>🗓 ${t('auRep')}</h3><p class="muted small">${t('auRepHint')}</p>
         <div class="tool-path" id="auRepPath"></div>
-        <div class="tool-row"><button class="btn sm" data-au-act="rep-pick">📁 ${t('auRepPick')}</button><button class="btn sm ghost" data-au-act="rep-open">${t('auRepOpen')}</button>
-          <label class="tool-keep">${t('auRepFmt')} <select data-au-fmt><option value="pdf" ${st.rep_fmt !== 'doc' ? 'selected' : ''}>${t('auRepPdf')}</option><option value="doc" ${st.rep_fmt === 'doc' ? 'selected' : ''}>${t('auRepDoc')}</option></select></label></div>
+        <div class="tool-row"><button class="btn sm" data-au-act="rep-pick">📁 ${t('auRepPick')}</button><button class="btn sm ghost" data-au-act="rep-open">${t('auRepOpen')}</button></div>
+        <div class="tool-row au-row"><label class="au-field"><span>${t('auRepFmt')}</span><select data-au-fmt><option value="pdf" ${st.rep_fmt !== 'doc' ? 'selected' : ''}>${t('auRepPdf')}</option><option value="doc" ${st.rep_fmt === 'doc' ? 'selected' : ''}>${t('auRepDoc')}</option></select></label></div>
         ${ck('rep_week', st.rep_week === '1', t('auRepWeek'))}${ck('rep_month', st.rep_month === '1', t('auRepMonth'))}
         <div class="tool-row"><button class="btn sm" data-au-act="rep-week">${t('auRepWeekNow')}</button><button class="btn sm" data-au-act="rep-month">${t('auRepMonthNow')}</button></div>
         <div class="muted small" id="auRepStat"></div></div>
@@ -357,7 +357,7 @@ function fillAutoPanel() {
   const st = S.settings;
   if ($('#auScanPath')) $('#auScanPath').innerHTML = st.watch_dir ? esc(st.watch_dir) : `<span class="muted">${t('auScanNoDir')}</span>`;
   if ($('#auRepPath')) $('#auRepPath').innerHTML = st.reports_dir ? esc(st.reports_dir) : `<span class="muted">${t('auRepNoDir')}</span>`;
-  if ($('#auRepStat')) $('#auRepStat').textContent = st.rep_week_last || st.rep_month_last ? t('auRepLast', st.rep_week_last ? ru(st.rep_week_last) : '—', st.rep_month_last || '—') : '';
+  if ($('#auRepStat')) $('#auRepStat').textContent = st.rep_week_last || st.rep_month_last ? t('auRepLast', st.rep_week_last ? ru(st.rep_week_last) : '—', st.rep_month_last ? st.rep_month_last.split('-').reverse().join('.') : '—') : '';
   if ($('#wpPath')) $('#wpPath').innerHTML = st.weapons_dir ? esc(st.weapons_dir) : `<span class="muted">${t('wpNoDir')}</span>`;
   weaponsStatus();
 }

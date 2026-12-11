@@ -92,7 +92,7 @@ body.light .rblock:hover { background: rgba(255,255,255,0.65); }
 body.light .rb-bar { background: rgba(255,255,255,0.65); }
 body.light .cal-grid::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.9); }
 body.light .cal-grid::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.92); }
-body.light .ch-legend i.st { background: repeating-linear-gradient(45deg, rgba(255,255,255,0.92) 0 2px, rgba(255,255,255,0.8) 2px 5px); }
+body.light .ch-legend i.st { background: repeating-linear-gradient(45deg, rgba(var(--ink-rgb),.35) 0 2px, rgba(var(--ink-rgb),.1) 2px 5px); }
 body.light .grp-table tr.g-date td { background: rgba(255,255,255,0.525); }
 body.light .grp-table tr.g-rep td { background: rgba(255,255,255,0.4); }
 body.light .grp-table tr.grp:hover td { background: rgba(255,255,255,0.65); }

@@ -1750,3 +1750,26 @@ body.light .pin-btn.on { color: #d08a0a; }
 .wp-names textarea { width: 100%; margin-top: 6px; box-sizing: border-box; resize: vertical; }
 .wp-recent { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 10px; }
 #wpStat { margin-top: 10px; }
+/* «Автоматизация»: поле с подписью (время, формат) — слева, по высоте кнопок */
+.au-row { margin-top: 12px; }
+.au-field { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; color: var(--muted); }
+.au-field > span { min-width: 54px; }
+.au-grid .au-field input[type="time"], .au-grid .au-field select { margin: 0; height: 34px; box-sizing: border-box; padding: 0 10px; width: 120px; min-width: 120px; }
+
+/* =====================================================================
+   Ровные строки: всё в одной панели инструментов — одной высоты
+   (обычная кнопка — 34px, маленькая — 28px)
+   ===================================================================== */
+.toolbar .field.inline input, .toolbar .field.inline select, .toolbar > select, .toolbar > input:not([type=checkbox]) { height: 34px; box-sizing: border-box; }
+.toolbar > .seg { height: 34px; box-sizing: border-box; align-items: stretch; }
+.toolbar > .seg button { display: inline-flex; align-items: center; padding-top: 0; padding-bottom: 0; }
+/* поле рядом с маленькими кнопками — по их высоте */
+.au-grid .au-field input[type="time"], .au-grid .au-field select { height: 28px; }
+/* закладка в шапке «Стан на дату» — по высоте соседних кнопок */
+.dash-head-act .pin-btn.pb-pill { width: 28px; height: 28px; }
+.dash-head-act .pin-btn.pb-pill .lic { width: 15px; height: 15px; }
+/* карточка рапорта, блок «Наказ»: поле даты и зона файлов — по центру одной строки */
+.order-box { align-items: center; }
+/* поле с подписью вне «Автоматизации» (резервные копии) — те же размеры */
+.au-field input[type="number"] { margin: 0; height: 28px; box-sizing: border-box; padding: 0 10px; width: 80px; }
+#bkStat { margin-top: 8px; }

@@ -674,7 +674,7 @@ button.ddate-t:hover { filter: brightness(1.3); }
 .ch-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .ch-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .ch-legend i.ln { height: 2px; width: 14px; background: rgba(var(--ink-rgb),.55); border-radius: 1px; }
-.ch-legend i.st { background: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 2px, rgba(255,255,255,.1) 2px 5px); }
+.ch-legend i.st { background: repeating-linear-gradient(45deg, rgba(var(--ink-rgb),.35) 0 2px, rgba(var(--ink-rgb),.1) 2px 5px); }
 .ch-legend i.nm { height: 0; width: 14px; border-top: 2px dashed rgba(var(--warn-rgb),.9); border-radius: 0; }
 .h2.with-tools { display: flex; align-items: center; gap: 6px; }
 .h2.with-tools .grow { flex: 1; }
