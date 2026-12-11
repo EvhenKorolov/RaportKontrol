@@ -19,6 +19,7 @@ mod calsync;
 mod textindex;
 mod tools;
 mod auto;
+mod weapons;
 
 use chrono::{Local, NaiveDate};
 use rusqlite::{params, Connection};
@@ -149,6 +150,7 @@ fn open_db() -> rusqlite::Result<Connection> {
     extra::migrate(&conn)?;
     conn.execute_batch(tools::SCHEMA)?;
     conn.execute_batch(auto::SCHEMA)?;
+    conn.execute_batch(weapons::SCHEMA)?;
     Ok(conn)
 }
 
@@ -2173,6 +2175,8 @@ fn main() {
             auto::pick_doc_file,
             auto::doc_text,
             auto::save_auto_report,
+            weapons::weapons_run,
+            weapons::weapons_status,
             tools::widget_detect,
             tools::widget_write,
             extra::backup_all_packages,

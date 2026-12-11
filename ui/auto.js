@@ -327,6 +327,15 @@ function autoPanelHtml() {
         <div class="tool-path" id="auScanPath"></div>
         <div class="tool-row"><button class="btn sm" data-mx="w-pick">📁 ${t('auScanPick')}</button><button class="btn sm ghost" data-mx="w-now">${t('wNow')}</button></div>
         ${ck('watch_orders', st.watch_orders !== '0', t('auOrders'))}</div>
+      <div class="tool-box wp-box"><h3>🎯 ${t('wpTitle')}</h3><p class="muted small">${t('wpHint')}</p>
+        <div class="tool-path" id="wpPath"></div>
+        <div class="tool-row"><button class="btn sm" data-au-act="wp-pick">📁 ${t('auScanPick')}</button>
+          <button class="btn sm ghost" data-au-act="wp-run">${t('wNow')}</button><button class="btn sm ghost" data-au-act="wp-open">${t('auRepOpen')}</button></div>
+        <div class="muted small" id="wpStat"></div>
+        <details class="wp-names"><summary class="small">${t('wpNames')}</summary>
+          <textarea data-au-names rows="3" placeholder="${esc(t('wpNamesPh'))}">${esc(st.weapon_names || '')}</textarea>
+          <small class="muted">${t('wpNamesHint')}</small></details>
+        <div id="wpRecent"></div></div>
       <div class="tool-box"><h3>🌅 ${t('auMorning')}</h3><p class="muted small">${t('auMorningHint')}</p>
         ${ck('morning', st.morning !== '0', t('auMorningOn'))}
         <div class="tool-row"><label class="tool-keep">${t('auMorningAt')} <input type="time" data-au-time value="${esc(st.morning_time || '09:00')}"></label>
@@ -349,7 +358,41 @@ function fillAutoPanel() {
   if ($('#auScanPath')) $('#auScanPath').innerHTML = st.watch_dir ? esc(st.watch_dir) : `<span class="muted">${t('auScanNoDir')}</span>`;
   if ($('#auRepPath')) $('#auRepPath').innerHTML = st.reports_dir ? esc(st.reports_dir) : `<span class="muted">${t('auRepNoDir')}</span>`;
   if ($('#auRepStat')) $('#auRepStat').textContent = st.rep_week_last || st.rep_month_last ? t('auRepLast', st.rep_week_last ? ru(st.rep_week_last) : '—', st.rep_month_last || '—') : '';
+  if ($('#wpPath')) $('#wpPath').innerHTML = st.weapons_dir ? esc(st.weapons_dir) : `<span class="muted">${t('wpNoDir')}</span>`;
+  weaponsStatus();
 }
+
+/* ---------- номера оружия: папка сканов, распознавание в фоне, копии в папки рапортов ---------- */
+async function weaponsStatus() {
+  if (!$('#wpStat') || !S.settings.weapons_dir) { if ($('#wpStat')) $('#wpStat').textContent = ''; if ($('#wpRecent')) $('#wpRecent').innerHTML = ''; return; }
+  const s = await auInv('weapons_status').catch(() => null); if (!s || !$('#wpStat')) return;
+  const prog = ui.wpProgress && s.running ? ` · ${t('wpReading', ui.wpProgress.done, ui.wpProgress.total)}` : '';
+  $('#wpStat').textContent = t('wpStat', s.read, s.total, s.copied) + prog;
+  $('[data-au-names]')?.setAttribute('placeholder', s.default_names || '');
+  $('#wpRecent').innerHTML = s.recent.length ? `<div class="wp-recent"><div class="muted small">${t('wpRecent')}</div>
+    ${s.recent.map(x => `<button class="link-btn" data-open="${x.report_id}" title="${esc(x.path)}">📎 ${esc(x.file)} → ${esc(x.label)}</button>`).join('')}</div>` : '';
+}
+async function weaponsRun(manual) {
+  if (!S.settings.weapons_dir) { if (manual) toast(t('wpNoDir'), 'bad'); return; }
+  try { await auInv('weapons_run'); if (manual) toast(t('wpStarted')); } catch (e) { if (manual) toast(t('error') + ': ' + esc(e?.message || e), 'bad'); }
+  setTimeout(weaponsStatus, 600);
+}
+if (window.__TAURI__?.event?.listen) {
+  window.__TAURI__.event.listen('weapons-progress', e => { ui.wpProgress = e.payload; clearTimeout(weaponsStatus._t); weaponsStatus._t = setTimeout(weaponsStatus, 400); });
+  window.__TAURI__.event.listen('weapons-done', async e => {
+    ui.wpProgress = null;
+    const made = e.payload?.made || 0;
+    if (made) {
+      setState(await call('get_state'));
+      if (document.hasFocus()) toast(t('wpCopied', made), 'good'); else pushNotify(t('wpTitle'), t('wpCopied', made));
+    }
+    weaponsStatus();
+  });
+  // текст нового рапорта прочитан — сверить его номера со сканами
+  window.__TAURI__.event.listen('index-done', () => weaponsRun(false));
+}
+setTimeout(() => weaponsRun(false), 20000);
+setInterval(() => weaponsRun(false), 10 * 60 * 1000);
 {
   const _setAu = settingsExtra;
   settingsExtra = function (box) {
@@ -363,7 +406,8 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.au) { await auSave({ [el.dataset.au]: el.checked ? '1' : '0' }); toast(t('settingsSaved'), 'good'); if (el.checked && el.dataset.au.startsWith('rep_')) autoReports(); return; }
   if ('auTime' in el.dataset && el.value) { await auSave({ morning_time: el.value }); toast(t('settingsSaved'), 'good'); return; }
-  if ('auFmt' in el.dataset) { await auSave({ rep_fmt: el.value }); toast(t('settingsSaved'), 'good'); }
+  if ('auFmt' in el.dataset) { await auSave({ rep_fmt: el.value }); toast(t('settingsSaved'), 'good'); return; }
+  if ('auNames' in el.dataset) { await auSave({ weapon_names: el.value.trim() }); toast(t('settingsSaved'), 'good'); weaponsRun(false); }
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-au-act]'); if (!b) return;
@@ -373,6 +417,9 @@ document.addEventListener('click', async e => {
   if (a === 'rep-month') return autoReports('month');
   if (a === 'rep-open') { if (!S.settings.reports_dir) return toast(t('auRepNoDir'), 'bad'); if (!(await call('open_folder', S.settings.reports_dir))) toast(t('folderNotFound'), 'bad'); return; }
   if (a === 'rep-pick') { const st = await auInv('pick_tool_dir', { kind: 'reports' }).catch(() => null); if (st) { setState(st); autoReports(); } return; }
+  if (a === 'wp-pick') { const st = await auInv('pick_tool_dir', { kind: 'weapons' }).catch(() => null); if (st) { setState(st); weaponsRun(true); } return; }
+  if (a === 'wp-run') return weaponsRun(true);
+  if (a === 'wp-open') { if (!S.settings.weapons_dir) return toast(t('wpNoDir'), 'bad'); if (!(await call('open_folder', S.settings.weapons_dir))) toast(t('folderNotFound'), 'bad'); return; }
   if (a === 'new-doc') { openEditor(null); const p = await auInv('pick_doc_file').catch(() => null); if (p) prefillFromPaths([p]); }
 });
 // после смены папки сканов в панели «Инструменты» обновляем и нашу
@@ -382,3 +429,20 @@ document.addEventListener('click', async e => {
 setTimeout(() => { morningRun(false); autoReports(); }, 9000);
 setInterval(() => morningRun(false), 60 * 1000);
 setInterval(() => autoReports(), 30 * 60 * 1000);
+
+/* тексты раздела «Номера оружия» */
+Object.assign(I18N.ru, { wpTitle: 'Номера оружия', wpNoDir: 'Папка со сканами не выбрана',
+  wpHint: 'Укажите папку со сканами и фото документов с номерами оружия (вложенные папки тоже). Программа в фоне распознаёт номера, и если номер есть в прикреплённом рапорте, копирует скан в папку рапорта с именем «АК-74 №1234567» и прикрепляет к рапорту. Исходные файлы не меняются.',
+  wpNames: 'Названия оружия', wpNamesPh: '', wpNamesHint: 'Через запятую. Пусто — стандартный список. Номер ищется после названия: «АК-74 № 1234567», «ПМ ЕВ 4521».',
+  wpStat: (r, n, c) => `Распознано файлов: ${r} из ${n} · скопировано в рапорты: ${c}`, wpReading: (d, n) => `читаю ${d} из ${n}…`,
+  wpRecent: 'Последние копии', wpStarted: 'Проверка папки запущена в фоне', wpCopied: n => `Сканы оружия скопированы в папки рапортов: ${n}` });
+Object.assign(I18N.uk, { wpTitle: 'Номери зброї', wpNoDir: 'Папку зі сканами не вибрано',
+  wpHint: 'Вкажіть папку зі сканами й фото документів з номерами зброї (вкладені папки теж). Програма у фоні розпізнає номери, і якщо номер є в прикріпленому рапорті, копіює скан у папку рапорту з назвою «АК-74 №1234567» і прикріплює до рапорту. Вихідні файли не змінюються.',
+  wpNames: 'Назви зброї', wpNamesPh: '', wpNamesHint: 'Через кому. Порожньо — стандартний список. Номер шукається після назви: «АК-74 № 1234567», «ПМ ЕВ 4521».',
+  wpStat: (r, n, c) => `Розпізнано файлів: ${r} з ${n} · скопійовано до рапортів: ${c}`, wpReading: (d, n) => `читаю ${d} з ${n}…`,
+  wpRecent: 'Останні копії', wpStarted: 'Перевірку папки запущено у фоні', wpCopied: n => `Скани зброї скопійовано до папок рапортів: ${n}` });
+Object.assign(I18N.en, { wpTitle: 'Weapon numbers', wpNoDir: 'No scan folder chosen',
+  wpHint: 'Choose the folder with scans and photos of documents with weapon numbers (subfolders included). The app recognises the numbers in the background, and when a number appears in an attached report it copies the scan into the report folder as "AK-74 №1234567" and attaches it. Original files are not changed.',
+  wpNames: 'Weapon names', wpNamesPh: '', wpNamesHint: 'Comma-separated. Empty — the standard list. The number is looked for after the name: "АК-74 № 1234567", "ПМ ЕВ 4521".',
+  wpStat: (r, n, c) => `Files recognised: ${r} of ${n} · copied to reports: ${c}`, wpReading: (d, n) => `reading ${d} of ${n}…`,
+  wpRecent: 'Recent copies', wpStarted: 'Folder check started in the background', wpCopied: n => `Weapon scans copied to report folders: ${n}` });

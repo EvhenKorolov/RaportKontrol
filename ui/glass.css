@@ -1744,3 +1744,9 @@ body.light .pin-btn.on { color: #d08a0a; }
 .md-x:active { transform: scale(.88); }
 .md-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 14px; }
 .md-line { padding: 7px 10px; border-radius: 12px; background: rgba(var(--ink-rgb), .04); }
+/* «Номера оружия» в «Автоматизации» */
+.wp-names { margin-top: 10px; }
+.wp-names summary { cursor: pointer; color: var(--muted); }
+.wp-names textarea { width: 100%; margin-top: 6px; box-sizing: border-box; resize: vertical; }
+.wp-recent { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 10px; }
+#wpStat { margin-top: 10px; }

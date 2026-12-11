@@ -95,6 +95,8 @@ pub fn pick_tool_dir(window: WebviewWindow, db: State<Db>, kind: String) -> Res<
         let c = db.0.lock().map_err(err)?;
         if kind == "watch" {
             ("watch_dir", tr(&c, "Папка, куда сохраняются сканы ведомостей", "Папка, куди зберігаються скани відомостей"))
+        } else if kind == "weapons" {
+            ("weapons_dir", tr(&c, "Папка со сканами документов с номерами оружия", "Папка зі сканами документів з номерами зброї"))
         } else if kind == "reports" {
             ("reports_dir", tr(&c, "Папка для отчётов по расписанию", "Папка для звітів за розкладом"))
         } else if kind == "widget" {

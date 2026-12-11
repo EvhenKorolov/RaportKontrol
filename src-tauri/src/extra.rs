@@ -834,7 +834,10 @@ pub fn ocr(path: &Path) -> Option<String> {
         // UTF-8 с BOM — иначе Windows PowerShell 5 читает кириллицу в комментариях как ANSI
         std::fs::write(&script, format!("\u{feff}{OCR_SCRIPT}")).ok()?;
     }
-    let out = dir.join(format!("ocr-{}.txt", std::process::id()));
+    // своё имя на каждый вызов: распознавание может идти сразу из двух фоновых потоков
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let out = dir.join(format!("ocr-{}-{n}.txt", std::process::id()));
     let _ = std::fs::remove_file(&out);
     let mut child = Command::new("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
