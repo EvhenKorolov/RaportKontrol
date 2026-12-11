@@ -1733,3 +1733,14 @@ body.light .pin-btn.on { color: #d08a0a; }
 /* кнопки под переключателями в «Автоматизации» — с отступом, а не вплотную */
 .au-grid .check + .tool-row { margin-top: 14px; }
 #auRepStat { margin-top: 10px; }
+
+/* «Ранкове зведення» на главной — карточка с крестиком «прочитано» */
+.md-card { border-color: rgba(var(--accent-rgb), .35); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .18), 0 14px 30px -20px rgba(var(--accent-rgb), .8); transition: opacity .2s, transform .2s; }
+.md-card .h-title-t .lic { color: rgb(var(--accent-rgb)); }
+.md-card.md-gone { opacity: 0; transform: translateY(-6px) scale(.98); }
+.md-x { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; margin-left: 6px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(var(--ink-rgb), .07); color: var(--muted); font-size: 13px; transition: background .15s, color .15s, transform .15s; }
+.md-x:hover { background: rgba(var(--late-rgb), .16); color: rgb(var(--late-rgb)); }
+.md-x:active { transform: scale(.88); }
+.md-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 14px; }
+.md-line { padding: 7px 10px; border-radius: 12px; background: rgba(var(--ink-rgb), .04); }

@@ -10,7 +10,7 @@
 Object.assign(I18N.ru, {
   auTitle: 'Автоматизация', auScan: 'Папка сканов', auScanHint: 'Ведомости и приказы, сохранённые в папку сканов, сами прикрепляются к рапорту и отмечаются полученными (проверка каждые 5 минут).',
   auScanNoDir: 'Папка сканов не выбрана', auScanPick: 'Выбрать папку', auOrders: 'Распознавать приказы (слово «приказ» и номер рапорта в имени файла или в тексте)',
-  auMorning: 'Утренняя сводка', auMorningHint: 'Раз в день — уведомление Windows: что просрочено, что истекает, кому напомнить, приоритетные. Если приложение запущено позже — сводка придёт при запуске.',
+  auMorning: 'Утренняя сводка', auMorningHint: 'Раз в день — уведомление Windows и карточка 🔔 на главной: что просрочено, что истекает, кому напомнить, приоритетные. Если приложение запущено позже — сводка придёт при запуске.',
   auMorningOn: 'Присылать утреннюю сводку', auMorningAt: 'Время', auMorningNow: 'Показать сейчас',
   auRem: 'Ступени напоминаний', auRemHint: 'По просроченным службам приложение само решает, кому пора напомнить сегодня, и готовит текст: ① напомнить — раз в 3 дня, ② повторно — раз в 2 дня (просрочка от 7 дней), ③ доложить — каждый день (от 14 дней). Список — на главной.',
   auRemOn: 'Готовить напоминания на каждый день',
@@ -19,7 +19,7 @@ Object.assign(I18N.ru, {
   auRepFmt: 'Формат', auRepPdf: 'PDF', auRepDoc: 'Word', auRepWeekNow: 'Неделя — сейчас', auRepMonthNow: 'Месяц — сейчас', auRepOpen: 'Открыть папку',
   auRepSaved: p => `Отчёт сохранён: ${p}`, auRepDocFallback: 'PDF сделать не удалось — сохранён документ Word', auRepLast: (w, m) => `Последние: неделя — ${w}, месяц — ${m}`,
   auDoc: 'Рапорт из документа', auDocHint: 'В окне нового рапорта нажмите «Заполнить из документа» или перетащите туда PDF, Word или скан — номер, дата, тема, службы и метки подставятся сами, а файл прикрепится к рапорту.',
-  mdTitle: d => `Утренняя сводка · ${d}`, mdLate: (n, s) => `⚠ Просрочено ведомостей: ${n} (служб: ${s})`, mdSoon: n => `⏳ Истекает за 2 дня: ${n}`,
+  mdTitle: d => `Утренняя сводка · ${d}`, mdDismiss: 'Прочитано — убрать', mdAt: tm => `отправлена в ${tm}`, mdLate: (n, s) => `⚠ Просрочено ведомостей: ${n} (служб: ${s})`, mdSoon: n => `⏳ Истекает за 2 дня: ${n}`,
   mdRem: s => `🔔 Напомнить сегодня: ${s}`, mdPins: s => `★ Приоритетные с просрочкой: ${s}`, mdNoOrd: n => `⚖ Ждут приказ: ${n}`, mdAllGood: '✓ Всё в срок, напоминать некому',
   arTitle: 'Напомнить сегодня', arHint: 'по ступеням просрочки', arCopy: 'Текст', arAll: 'Скопировать все и отметить', arNever: 'не напоминали', arLast: d => `последнее: ${d}`,
   arSheets: n => `ведомостей: ${n}`, arRepeat: 'ПОВТОРНОЕ НАПОМИНАНИЕ', arReport: (svc, n) => `Докладываю: службой ${svc} не предоставлены ведомости (рапортов: ${n}), напоминания результата не дали:`,
@@ -31,8 +31,8 @@ Object.assign(I18N.ru, {
 Object.assign(I18N.uk, {
   auTitle: 'Автоматизація', auScan: 'Папка сканів', auScanHint: 'Відомості й накази, збережені в папку сканів, самі прикріплюються до рапорту й позначаються отриманими (перевірка кожні 5 хвилин).',
   auScanNoDir: 'Папку сканів не вибрано', auScanPick: 'Вибрати папку', auOrders: 'Розпізнавати накази (слово «наказ» і номер рапорту в імені файлу або в тексті)',
-  auMorning: 'Ранкова зводка', auMorningHint: 'Раз на день — сповіщення Windows: що прострочено, що спливає, кому нагадати, пріоритетні. Якщо програму запущено пізніше — зводка прийде під час запуску.',
-  auMorningOn: 'Надсилати ранкову зводку', auMorningAt: 'Час', auMorningNow: 'Показати зараз',
+  auMorning: 'Ранкове зведення', auMorningHint: 'Раз на день — сповіщення Windows і картка 🔔 на головній: що прострочено, що спливає, кому нагадати, пріоритетні. Якщо програму запущено пізніше — зведення прийде під час запуску.',
+  auMorningOn: 'Надсилати ранкове зведення', auMorningAt: 'Час', auMorningNow: 'Показати зараз',
   auRem: 'Ступені нагадувань', auRemHint: 'За простроченими службами програма сама вирішує, кому час нагадати сьогодні, і готує текст: ① нагадати — раз на 3 дні, ② повторно — раз на 2 дні (прострочка від 7 днів), ③ доповісти — щодня (від 14 днів). Список — на головній.',
   auRemOn: 'Готувати нагадування щодня',
   auRep: 'Звіти за розкладом', auRepHint: 'У вибрану папку самі зберігаються: щопонеділка — зводка за минулий тиждень, 1-го числа — звіт за минулий місяць.',
@@ -40,7 +40,7 @@ Object.assign(I18N.uk, {
   auRepFmt: 'Формат', auRepPdf: 'PDF', auRepDoc: 'Word', auRepWeekNow: 'Тиждень — зараз', auRepMonthNow: 'Місяць — зараз', auRepOpen: 'Відкрити папку',
   auRepSaved: p => `Звіт збережено: ${p}`, auRepDocFallback: 'PDF зробити не вдалося — збережено документ Word', auRepLast: (w, m) => `Останні: тиждень — ${w}, місяць — ${m}`,
   auDoc: 'Рапорт із документа', auDocHint: 'У вікні нового рапорту натисніть «Заповнити з документа» або перетягніть туди PDF, Word чи скан — номер, дата, тема, служби й мітки підставляться самі, а файл прикріпиться до рапорту.',
-  mdTitle: d => `Ранкова зводка · ${d}`, mdLate: (n, s) => `⚠ Прострочено відомостей: ${n} (служб: ${s})`, mdSoon: n => `⏳ Спливає за 2 дні: ${n}`,
+  mdTitle: d => `Ранкове зведення · ${d}`, mdDismiss: 'Прочитано — прибрати', mdAt: tm => `надіслано о ${tm}`, mdLate: (n, s) => `⚠ Прострочено відомостей: ${n} (служб: ${s})`, mdSoon: n => `⏳ Спливає за 2 дні: ${n}`,
   mdRem: s => `🔔 Нагадати сьогодні: ${s}`, mdPins: s => `★ Пріоритетні з прострочкою: ${s}`, mdNoOrd: n => `⚖ Чекають наказ: ${n}`, mdAllGood: '✓ Усе в строк, нагадувати нікому',
   arTitle: 'Нагадати сьогодні', arHint: 'за ступенями прострочки', arCopy: 'Текст', arAll: 'Скопіювати все й позначити', arNever: 'не нагадували', arLast: d => `останнє: ${d}`,
   arSheets: n => `відомостей: ${n}`, arRepeat: 'ПОВТОРНЕ НАГАДУВАННЯ', arReport: (svc, n) => `Доповідаю: службою ${svc} не надано відомості (рапортів: ${n}), нагадування результату не дали:`,
@@ -52,7 +52,7 @@ Object.assign(I18N.uk, {
 Object.assign(I18N.en, {
   auTitle: 'Automation', auScan: 'Scan folder', auScanHint: 'Sheets and orders saved to the scan folder attach to their report by themselves and are marked received (checked every 5 minutes).',
   auScanNoDir: 'No scan folder chosen', auScanPick: 'Choose folder', auOrders: 'Recognise orders (the word "order" and the report number in the file name or text)',
-  auMorning: 'Morning summary', auMorningHint: 'Once a day, a Windows notification: what is overdue, what is due, whom to remind, priority reports. If the app starts later, the summary comes at startup.',
+  auMorning: 'Morning summary', auMorningHint: 'Once a day, a Windows notification and a 🔔 card on the home page: what is overdue, what is due, whom to remind, priority reports. If the app starts later, the summary comes at startup.',
   auMorningOn: 'Send the morning summary', auMorningAt: 'Time', auMorningNow: 'Show now',
   auRem: 'Reminder steps', auRemHint: 'For overdue services the app decides whom to remind today and prepares the text: ① remind — every 3 days, ② repeat — every 2 days (7+ days late), ③ escalate — daily (14+ days late). The list is on the home page.',
   auRemOn: 'Prepare reminders every day',
@@ -61,7 +61,7 @@ Object.assign(I18N.en, {
   auRepFmt: 'Format', auRepPdf: 'PDF', auRepDoc: 'Word', auRepWeekNow: 'Week — now', auRepMonthNow: 'Month — now', auRepOpen: 'Open folder',
   auRepSaved: p => `Report saved: ${p}`, auRepDocFallback: 'Could not make a PDF — saved a Word document', auRepLast: (w, m) => `Last: week — ${w}, month — ${m}`,
   auDoc: 'Report from a document', auDocHint: 'In the new report window click "Fill from document" or drop a PDF, Word file or scan there — number, date, topic, services and tags fill in, and the file is attached to the report.',
-  mdTitle: d => `Morning summary · ${d}`, mdLate: (n, s) => `⚠ Overdue sheets: ${n} (services: ${s})`, mdSoon: n => `⏳ Due within 2 days: ${n}`,
+  mdTitle: d => `Morning summary · ${d}`, mdDismiss: 'Read — dismiss', mdAt: tm => `sent at ${tm}`, mdLate: (n, s) => `⚠ Overdue sheets: ${n} (services: ${s})`, mdSoon: n => `⏳ Due within 2 days: ${n}`,
   mdRem: s => `🔔 Remind today: ${s}`, mdPins: s => `★ Overdue priority reports: ${s}`, mdNoOrd: n => `⚖ Awaiting order: ${n}`, mdAllGood: '✓ All on time, nobody to remind',
   arTitle: 'Remind today', arHint: 'by escalation step', arCopy: 'Text', arAll: 'Copy all and log', arNever: 'never reminded', arLast: d => `last: ${d}`,
   arSheets: n => `sheets: ${n}`, arRepeat: 'REPEATED REMINDER', arReport: (svc, n) => `Reporting: ${svc} has not provided sheets (reports: ${n}); reminders had no effect:`,
@@ -127,6 +127,8 @@ function autoRemindCard() {
   renderHome = function () {
     _homeAu();
     const box = $('#homeBody'); if (!box) return;
+    const md = morningCard();
+    if (md) $('.h-kpis', box)?.insertAdjacentHTML('beforebegin', md);
     const card = autoRemindCard();
     if (card) {
       $('.h-kpis', box)?.insertAdjacentHTML('afterend', card);
@@ -180,9 +182,34 @@ async function morningRun(force) {
     const title = t('mdTitle', ru(today).slice(0, 5)), lines = morningLines();
     try { await api.notify(title, lines.join('\n')); } catch (e) { console.warn('notify', e); }
     if (document.hasFocus() || force) toast(`<b>${esc(title)}</b><br>${lines.map(esc).join('<br>')}`, 'good');
-    if (!force) { const st = await api.save_settings({ morning_last: today }); S.settings = st.settings; }
+    // то же — карточкой 🔔 на главной, пока её не уберут крестиком
+    const now = new Date(), at = `${today}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const patch = { morning_text: JSON.stringify(lines), morning_at: at };
+    if (!force) patch.morning_last = today;
+    const st = await api.save_settings(patch); S.settings = st.settings;
+    renderHome();
   } finally { morningRun._busy = false; }
 }
+/** Карточка «Ранкове зведення» на главной: последнее зведення, пока его не отметили прочитанным. */
+function morningCard() {
+  const st = S.settings, at = st.morning_at;
+  if (!at || st.morning_seen === at) return '';
+  let lines; try { lines = JSON.parse(st.morning_text || '[]'); } catch { lines = []; }
+  if (!lines.length) return '';
+  const title = t('mdTitle', ru(at.slice(0, 10)).slice(0, 5));
+  return `<div class="glass h-card md-card${foldCls('morning')}" data-sec="morning" style="--i:1">${foldHead('🔔 ' + esc(title),
+      `<span class="muted small">${t('mdAt', at.slice(11, 16))}</span><span class="grow"></span>
+       <button class="md-x" data-md-dismiss title="${esc(t('mdDismiss'))}" aria-label="${esc(t('mdDismiss'))}">✕</button>`)}
+    <div class="md-lines">${lines.map(l => `<div class="md-line">${esc(l)}</div>`).join('')}</div></div>`;
+}
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-md-dismiss]')) return;
+  e.stopPropagation(); e.preventDefault();          // не сворачивать карточку
+  const card = e.target.closest('.md-card');
+  card?.classList.add('md-gone');
+  const st = await api.save_settings({ morning_seen: S.settings.morning_at || '' }); S.settings = st.settings;
+  setTimeout(() => renderHome(), 220);
+}, true);
 
 /* ---------- 4) отчёты по расписанию ---------- */
 function prevMonth(day) { const d = parse(day); d.setDate(1); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
