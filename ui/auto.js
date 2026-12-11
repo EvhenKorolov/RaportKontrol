@@ -36,7 +36,7 @@ Object.assign(I18N.uk, {
   auRem: 'Ступені нагадувань', auRemHint: 'За простроченими службами програма сама вирішує, кому час нагадати сьогодні, і готує текст: ① нагадати — раз на 3 дні, ② повторно — раз на 2 дні (прострочка від 7 днів), ③ доповісти — щодня (від 14 днів). Список — на головній.',
   auRemOn: 'Готувати нагадування щодня',
   auRep: 'Звіти за розкладом', auRepHint: 'У вибрану папку самі зберігаються: щопонеділка — зводка за минулий тиждень, 1-го числа — звіт за минулий місяць.',
-  auRepNoDir: 'Папку для звітів не вибрано', auRepPick: 'Вибрати папку', auRepWeek: 'Зводка за тиждень (щопонеділка)', auRepMonth: 'Звіт за місяць (1-го числа)',
+  auRepNoDir: 'Папку для звітів не вибрано', auRepPick: 'Вибрати папку', auRepWeek: 'Зведення за тиждень (щопонеділка)', auRepMonth: 'Звіт за місяць (1-го числа)',
   auRepFmt: 'Формат', auRepPdf: 'PDF', auRepDoc: 'Word', auRepWeekNow: 'Тиждень — зараз', auRepMonthNow: 'Місяць — зараз', auRepOpen: 'Відкрити папку',
   auRepSaved: p => `Звіт збережено: ${p}`, auRepDocFallback: 'PDF зробити не вдалося — збережено документ Word', auRepLast: (w, m) => `Останні: тиждень — ${w}, місяць — ${m}`,
   auDoc: 'Рапорт із документа', auDocHint: 'У вікні нового рапорту натисніть «Заповнити з документа» або перетягніть туди PDF, Word чи скан — номер, дата, тема, служби й мітки підставляться самі, а файл прикріпиться до рапорту.',
@@ -182,34 +182,38 @@ async function morningRun(force) {
     const title = t('mdTitle', ru(today).slice(0, 5)), lines = morningLines();
     try { await api.notify(title, lines.join('\n')); } catch (e) { console.warn('notify', e); }
     if (document.hasFocus() || force) toast(`<b>${esc(title)}</b><br>${lines.map(esc).join('<br>')}`, 'good');
-    // то же — карточкой 🔔 на главной, пока её не уберут крестиком
+    // время отправки — для карточки 🔔 на главной; «Показать сейчас» возвращает и убранную карточку
     const now = new Date(), at = `${today}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const patch = { morning_text: JSON.stringify(lines), morning_at: at };
-    if (!force) patch.morning_last = today;
+    const patch = { morning_at: at };
+    if (force) patch.morning_seen = '';
+    else patch.morning_last = today;
     const st = await api.save_settings(patch); S.settings = st.settings;
     renderHome();
   } finally { morningRun._busy = false; }
 }
-/** Карточка «Ранкове зведення» на главной: последнее зведення, пока его не отметили прочитанным. */
+/** Карточка «Ранкове зведення» на главной: каждый день после заданного часа (или после «Показать сейчас»),
+    с актуальными цифрами, пока её не уберут крестиком — до следующего дня. */
 function morningCard() {
-  const st = S.settings, at = st.morning_at;
-  if (!at || st.morning_seen === at) return '';
-  let lines; try { lines = JSON.parse(st.morning_text || '[]'); } catch { lines = []; }
-  if (!lines.length) return '';
-  const title = t('mdTitle', ru(at.slice(0, 10)).slice(0, 5));
-  return `<div class="glass h-card md-card${foldCls('morning')}" data-sec="morning" style="--i:1">${foldHead('🔔 ' + esc(title),
-      `<span class="muted small">${t('mdAt', at.slice(11, 16))}</span><span class="grow"></span>
+  const st = S.settings, today = auToday();
+  if (st.morning === '0' || (st.morning_seen || '').slice(0, 10) === today) return '';
+  const now = new Date(), hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const sentToday = (st.morning_at || '').slice(0, 10) === today;
+  if (!sentToday && st.morning_last !== today && hm < (st.morning_time || '09:00')) return '';
+  const lines = morningLines();
+  return `<div class="glass h-card md-card${foldCls('morning')}" data-sec="morning" style="--i:1">${foldHead('🔔 ' + esc(t('mdTitle', ru(today).slice(0, 5))),
+      `${sentToday ? `<span class="muted small">${t('mdAt', st.morning_at.slice(11, 16))}</span>` : ''}<span class="grow"></span>
        <button class="md-x" data-md-dismiss title="${esc(t('mdDismiss'))}" aria-label="${esc(t('mdDismiss'))}">✕</button>`)}
     <div class="md-lines">${lines.map(l => `<div class="md-line">${esc(l)}</div>`).join('')}</div></div>`;
 }
 document.addEventListener('click', async e => {
   if (!e.target.closest('[data-md-dismiss]')) return;
   e.stopPropagation(); e.preventDefault();          // не сворачивать карточку
-  const card = e.target.closest('.md-card');
-  card?.classList.add('md-gone');
-  const st = await api.save_settings({ morning_seen: S.settings.morning_at || '' }); S.settings = st.settings;
+  e.target.closest('.md-card')?.classList.add('md-gone');
+  const st = await api.save_settings({ morning_seen: auToday() }); S.settings = st.settings;
   setTimeout(() => renderHome(), 220);
 }, true);
+// карточка появляется в заданный час, даже если сводка уже была отправлена раньше
+setInterval(() => { if (!$('#homeBody .md-card') && morningCard()) renderHome(); }, 60 * 1000);
 
 /* ---------- 4) отчёты по расписанию ---------- */
 function prevMonth(day) { const d = parse(day); d.setDate(1); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
