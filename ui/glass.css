@@ -1773,3 +1773,7 @@ body.light .pin-btn.on { color: #d08a0a; }
 /* поле с подписью вне «Автоматизации» (резервные копии) — те же размеры */
 .au-field input[type="number"] { margin: 0; height: 28px; box-sizing: border-box; padding: 0 10px; width: 80px; }
 #bkStat { margin-top: 8px; }
+
+/* Уведомления — в правом верхнем углу, под заголовком окна и над нижним меню */
+.toast { top: 50px; right: 20px; bottom: auto; left: auto; z-index: 3000; max-width: min(440px, calc(100vw - 40px)); transform: translateX(24px); }
+.toast.show { transform: translateX(0); }
