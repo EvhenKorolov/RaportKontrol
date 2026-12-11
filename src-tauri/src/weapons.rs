@@ -149,7 +149,9 @@ pub fn number_re(key: &str) -> Option<Regex> {
     Regex::new(&format!(r"(?:^|[^\d]){}(?:$|[^\d])", pat.join(r"[\s\-]?"))).ok()
 }
 
-/// Есть ли номер в тексте скана (текст — после norm_text).
+/// Есть ли номер в тексте скана (текст — после norm_text). В рабочем коде регулярное
+/// выражение строится один раз на номер (number_re), здесь — для тестов.
+#[cfg(test)]
 pub fn has_number(scan_norm: &str, key: &str) -> bool {
     number_re(key).map_or(false, |re| re.is_match(&fix_zero(scan_norm)))
 }
