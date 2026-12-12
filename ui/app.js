@@ -1413,7 +1413,6 @@ function go(view) {
   closeDetail();
   hidePopover();
   $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-  moveDockLens();
   $$('.view').forEach(v => {
     const on = v.id === 'view-' + (view === 'doccal' ? 'calendar' : view);
     v.classList.toggle('hidden', !on);

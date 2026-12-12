@@ -66,71 +66,21 @@ body .dock .nav-btn .lbl { white-space: nowrap; transition: transform .45s cubic
 body .dock .nav-btn.active .lbl { transform: scale(1.04); }
 
 /* линза — прозрачная капсула, выступает за края панели, едет с пружиной и «увеличивает» */
-body .dock-lens {
-  position: absolute; left: 0; top: -4px; bottom: -4px; width: 0; z-index: 1; pointer-events: none;
-  border-radius: 999px;
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.16), transparent 60%),
-    linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), inset 0 2px 2px rgba(255,255,255,.3),
-    inset 0 -4px 10px rgba(0,0,0,.25), 0 8px 20px rgba(0,0,0,.35);
-  backdrop-filter: blur(1.5px) brightness(1.15); -webkit-backdrop-filter: blur(1.5px) brightness(1.15);
-  transition: transform .6s cubic-bezier(.3,1.3,.45,1), width .6s cubic-bezier(.3,1.3,.45,1);
-}
-body.light .dock-lens {
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.9), transparent 60%),
-    linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.2));
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.95), inset 0 -3px 8px rgba(20,30,60,.06),
-    0 10px 22px rgba(20,30,60,.16), 0 1px 3px rgba(20,30,60,.08);
-}
-body .dock-lens.stretch { animation: lens-move .6s ease; }
-@keyframes lens-move { 0% { scale: 1 1; } 30% { scale: 1.16 1.1; } 65% { scale: .98 1.02; } 100% { scale: 1 1; } }
-@keyframes lens-squish { 0% { scale: 1 1; } 35% { scale: 1.14 .88; } 70% { scale: .97 1.04; } 100% { scale: 1 1; } }
 
 /* ================= Переключатель светлая / тёмная (правый верхний угол) ================= */
-body .mode-sw {
-  order: 99; position: relative; flex: none; width: 64px; height: 34px; padding: 0; margin-left: 4px;
-  border-radius: 999px; cursor: pointer; border: 1px solid rgba(255,255,255,.12);
-  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.35),
-    inset 0 5px 12px rgba(0,0,0,.28), 0 8px 18px rgba(0,0,0,.3);
-  transition: background .55s ease, box-shadow .55s ease, border-color .55s ease;
-}
-body .mode-sw.is-light {
-  border-color: rgba(255,255,255,.95);
-  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.25));
-  box-shadow: inset 0 1px 0 #fff, inset 0 4px 10px rgba(20,30,60,.08), 0 8px 18px rgba(20,30,60,.14);
-}
-body .mode-sw:hover { border-color: rgba(var(--accent-rgb), .45); }
-body .mode-sw:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .7); outline-offset: 3px; }
 
 /* светящийся шарик в цвет акцента темы */
-body .ms-orb, body .bn-orb {
+body .bn-orb {
   display: grid; place-items: center; border-radius: 50%;
   background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 62%, white), var(--accent) 58%,
     color-mix(in srgb, var(--accent) 78%, black));
   box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -2px 4px rgba(0,0,0,.25),
     0 2px 6px rgba(0,0,0,.35), 0 0 14px rgba(var(--accent-rgb), .35);
 }
-body.light .ms-orb, body.light .bn-orb {
+body.light .bn-orb {
   box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,0,0,.12),
     0 3px 8px rgba(var(--accent-rgb), .35), 0 0 22px 4px rgba(var(--accent-rgb), .45);
 }
-body .ms-orb {
-  position: absolute; top: 4px; left: calc(100% - 30px); width: 26px; height: 26px;
-  transition: left .6s cubic-bezier(.4,1.35,.5,1), box-shadow .55s ease, background .55s ease;
-}
-body .mode-sw.is-light .ms-orb { left: 4px; }
-body .mode-sw.moving .ms-orb { animation: lens-squish .6s ease; }
-body .ms-orb svg {
-  position: absolute; width: 15px; height: 15px; fill: none; stroke: rgba(0,0,0,.62); stroke-width: 1.5;
-  stroke-linecap: round; stroke-linejoin: round;
-  transition: opacity .4s ease, transform .6s cubic-bezier(.3,1.3,.4,1);
-}
-body.light .ms-orb svg { stroke: #fff; }
-body .mode-sw.is-light .ms-moon { opacity: 0; transform: rotate(90deg) scale(.3); }
-body .mode-sw:not(.is-light) .ms-sun { opacity: 0; transform: rotate(-120deg) scale(.3); }
 
 /* ================= Кнопка «Новый рапорт» — та же капсула с шариком ================= */
 body .btn-new {
@@ -319,19 +269,12 @@ body.light .stat { background: linear-gradient(180deg, rgba(255,255,255,.9), rgb
 body .tag-chip { border-radius: 999px; box-shadow: inset 0 1px 0 var(--g-hi); }
 
 /* кромка стекла: тонкое радужное кольцо поверх, через маску (не просвечивает внутрь) */
-body .dock-lens::after {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.2px; pointer-events: none;
-  background: var(--g-rim);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-body .dock-lens::after { opacity: .85; }
 /* ручка переключателя — псевдоэлемент, поэтому кромка через тени */
 body .check .switch::after { border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.18), 0 3px 8px rgba(0,0,0,.4); }
 body.light .check .switch::after { box-shadow: inset 0 0 0 1px rgba(20,30,60,.08), inset 0 -2px 4px rgba(20,30,60,.06), 0 3px 7px rgba(20,30,60,.25); }
 
 @media (prefers-reduced-motion: reduce) {
-  body .dock, body .dock-lens, body .ms-orb, body .ms-orb svg, body .bn-orb, body .check .switch::after { animation: none !important; transition: none !important; }
+  body .dock, body .bn-orb, body .check .switch::after { animation: none !important; transition: none !important; }
 }
 
 /* =====================================================================
@@ -418,14 +361,6 @@ body:not(.light) .dock .nav-btn { color: rgba(235,235,245,.6); }
 body:not(.light) .dock .nav-btn:hover { color: #fff; }
 body:not(.light) .dock .nav-btn.active { color: #fff; }
 body:not(.light) .dock .nav-btn.active .ico svg { stroke: var(--accent); fill: rgba(var(--accent-rgb), .22); }
-body:not(.light) .dock-lens {
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.22), transparent 62%),
-    linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05));
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), inset 0 1px 1px rgba(255,255,255,.3),
-    0 6px 16px rgba(0,0,0,.35);
-}
-body:not(.light) .dock-lens::after { opacity: .35; }
 
 /* =====================================================================
    Поиск в стиле Spotlight: капсула поля и отдельная стеклянная панель
@@ -560,9 +495,6 @@ body:not(.light) .check input:checked + .switch {
 /* =====================================================================
    Тёмные темы: без свечения
    ===================================================================== */
-body:not(.light) .ms-orb {
-  box-shadow: inset 0 1px 1px rgba(255,255,255,.45), inset 0 -2px 4px rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.35);
-}
 body:not(.light) .rb-bar i { box-shadow: none; }
 body:not(.light) .ord-mark.ok { box-shadow: 0 1px 3px rgba(0,0,0,.3), inset 0 1px 1px rgba(255,255,255,.4); }
 body:not(.light) .cal-grid .day.selected { box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
@@ -687,23 +619,11 @@ body:not(.light) .dock {
     inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.3);
 }
 body:not(.light) .dock .nav-btn { color: rgba(var(--ink-rgb), .62); }
-body:not(.light) .dock .nav-btn:hover { color: rgb(var(--ink-rgb)); }
-body:not(.light) .dock-lens {
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.2), transparent 62%),
-    linear-gradient(180deg, rgba(var(--accent-rgb), .24), rgba(var(--accent-rgb), .1));
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.3), 0 4px 12px rgba(0,0,0,.3);
-}
-body:not(.light) .dock-lens::after { opacity: 0; }   /* без цветного ободка */
+body:not(.light) .dock .nav-btn:hover { color: rgb(var(--ink-rgb)); }   /* без цветного ободка */
 body.light .dock {
   background:
     linear-gradient(180deg, rgba(var(--accent-rgb), .08), rgba(var(--accent-rgb), .03)),
     linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.6));
-}
-body.light .dock-lens {
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.9), transparent 60%),
-    linear-gradient(180deg, rgba(var(--accent-rgb), .16), rgba(var(--accent-rgb), .06));
 }
 body .dock .nav-btn:hover:not(.active) .ico svg { transform: translateY(-2px) scale(1.12); }
 body .dock .nav-btn .ico { position: relative; }
@@ -832,7 +752,6 @@ body .dash-kpis, body .dash-kpis.k5 { grid-template-columns: repeat(auto-fit, mi
    значок плавно «дышит», при наведении — пружинка, вокруг — расходящееся кольцо
    ===================================================================== */
 body .dock.min::after { content: none; display: none; }
-body .dock.min .dock-lens { display: none; }
 body .dock.min { padding: 0; width: 48px; height: 48px; justify-content: center; align-items: center; }
 body .dock.min .nav-btn.active {
   width: 48px; height: 48px; min-width: 0; padding: 0; display: grid; place-items: center; border-radius: 999px;
@@ -1980,3 +1899,36 @@ body:not(.light) .dp-wd.off, body:not(.light) .dp-d.off { color: color-mix(in sr
 }
 
 #repList { z-index: 60; }
+
+/* =====================================================================
+   Нижнее меню и переключатель темы (dock.js)
+   ===================================================================== */
+body .mode-sw { order: 99; position: relative; flex: none; width: 70px; height: 36px; padding: 0; margin-left: 4px; border: 0; border-radius: 11px; background: none; cursor: grab; touch-action: none; transition: filter .2s ease; }
+body .mode-sw:active { cursor: grabbing; } body .mode-sw:hover { filter: brightness(1.06); }
+body .mode-sw canvas { display: block; width: 70px; height: 36px; border-radius: inherit; box-shadow: 0 0 0 1px rgba(var(--ink-rgb), .1), 0 6px 14px -6px rgba(0,0,0,.4); }
+body .mode-sw:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .8); outline-offset: 3px; }
+
+/* у каждого раздела свой цвет: неактивный — капсула с цветным дном, активный горит и раскрыт */
+#dock [data-view="home"] { --dk: 212, 88, 36; } #dock [data-view="calendar"] { --dk: 18, 140, 106; } #dock [data-view="doccal"] { --dk: 158, 82, 218; }
+#dock [data-view="reports"] { --dk: 58, 114, 224; } #dock [data-view="analytics"] { --dk: 176, 116, 10; } #dock [data-view="settings"] { --dk: 92, 112, 146; }
+#dock { gap: 6px; padding: 6px 7px; align-items: center; }
+.dock-fx { position: absolute; left: -34px; top: -34px; z-index: 0; pointer-events: none; }
+#dock .nav-btn { z-index: 2; flex-direction: row; gap: 0; min-width: 44px; height: 42px; padding: 0 11px; border-radius: 999px; font-size: 13px; letter-spacing: 0; color: rgba(var(--ink-rgb), .82);
+  border: 1px solid rgba(var(--dk), .5); background: linear-gradient(180deg, rgba(var(--dk), .06) 25%, rgba(var(--dk), .5)); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); transition: background .3s ease, color .3s ease, box-shadow .3s ease, border-color .3s ease; }
+body.light #dock .nav-btn { color: color-mix(in srgb, rgb(var(--dk)) 78%, #000); border-color: rgba(var(--dk), .32); background: linear-gradient(180deg, rgba(255,255,255,.9) 25%, rgba(var(--dk), .26)); box-shadow: inset 0 1px 0 #fff; }
+#dock .nav-btn:hover:not(.active) { border-color: rgba(var(--dk), .85); background: linear-gradient(180deg, rgba(var(--dk), .22), rgba(var(--dk), .62)); }
+body.light #dock .nav-btn:hover:not(.active) { background: linear-gradient(180deg, rgba(var(--dk), .1), rgba(var(--dk), .4)); }
+#dock .nav-btn.active, body.light #dock .nav-btn.active { color: #fff; border-color: rgba(255,255,255,.5); background: linear-gradient(180deg, color-mix(in srgb, rgb(var(--dk)) 90%, #fff), rgb(var(--dk)) 60%); box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 5px 18px -2px rgba(var(--dk), .6); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+#dock .nav-btn .ico { flex: none; }
+#dock .nav-btn.active .ico svg { stroke: currentColor; fill: rgba(255,255,255,.2); transform: none; }
+#dock .nt { display: flex; flex-direction: column; justify-content: center; min-width: 0; max-width: 0; opacity: 0; overflow: hidden; text-align: left; white-space: nowrap; line-height: 1.2; transition: max-width .45s cubic-bezier(.3,1,.4,1), opacity .25s ease, margin .4s ease; }
+#dock .nav-btn.active .nt { max-width: 210px; opacity: 1; margin: 0 5px 0 9px; }
+#dock .nt .lbl { font-weight: 650; transform: none; } #dock .nsub { font-size: 11px; font-weight: 500; }
+#dock .nav-btn.active .dock-badge { display: none; }   /* число уже написано под названием */
+#dock .nav-btn:not(.active)::after { content: attr(data-tip-text); position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 4px; padding: 5px 11px; border-radius: 9px; border: 1px solid var(--edge); background: rgba(var(--base-rgb), .97); color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 8px 20px rgba(0,0,0,.28); opacity: 0; pointer-events: none; transition: opacity .15s ease, translate .2s ease; }
+#dock .nav-btn:not(.active):hover::after, #dock .nav-btn:not(.active):focus-visible::after { opacity: 1; translate: -50% 0; }
+#dock .nav-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+#dock.min { gap: 0; padding: 0; } #dock.min .dock-fx, #dock.min .nt { display: none; }
+#dock.min .nav-btn.active { padding: 0; width: 46px; height: 46px; }
+#dock.min .nav-btn.active .dock-badge { display: block; } #dock.min .nav-btn.active .dock-badge[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { #dock .nav-btn, #dock .nt, #dock .nav-btn::after { transition: none; } }
