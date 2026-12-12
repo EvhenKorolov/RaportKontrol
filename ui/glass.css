@@ -792,21 +792,7 @@ body:not(.light) .day-panel .ml-kpis span, body:not(.light) .day-panel .yr {
 /* =====================================================================
    Главная: сворачиваемые карточки и все графики в одном блоке
    ===================================================================== */
-body .home { max-width: 1640px; }
-.h-title[data-fold] { cursor: pointer; user-select: none; align-items: center; }
 .h-title-t { font-weight: 650; }
-.h-title .fold-ch { margin-left: auto; width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
-  color: var(--muted); flex: none; transition: background .2s ease, color .2s ease; }
-.h-title[data-fold]:hover .fold-ch { background: rgba(127,127,127,.16); color: var(--text); }
-.fold-ch svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-  transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
-.h-card.folded .fold-ch svg { transform: rotate(-90deg); }
-.h-card.folded > :not(.h-title) { display: none !important; }
-.h-card.folded { gap: 0; }
-.h-card.folded .h-title { margin-bottom: 0; }
-.h-card.folded .h-title .muted.small { display: none; }
-.h-charts-card { gap: 12px; }
-.h-charts-card .h-charts { gap: 12px; }
 body .h-tile { padding: 12px 14px; border-radius: 14px; box-shadow: none; background: rgba(127,127,127,.06); border: 1px solid var(--edge-soft); }
 body:not(.light) .h-tile { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); box-shadow: none; }
 body.light .h-tile { background: rgba(255,255,255,.55); border-color: rgba(20,30,60,.06); box-shadow: none; }
@@ -1061,14 +1047,6 @@ body .side-foot.floating > button { border-radius: 999px; }
 .badge-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
 /* ================= Раунд 38: ровная главная и эффекты из примеров ================= */
-/* главная: карточки раскладываются по двум колонкам одинаковой высоты */
-body .h-grid.h-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
-body .h-grid.h-even > .h-wrap { display: flex; flex-direction: column; }
-body .h-grid.h-even > .h-wrap > * { flex: 1; }
-body .h-grid.h-even > .h-wrap:empty { display: none; }
-body .h-grid.h-even > .h-wrap > * { margin: 0; }
-body .h-grid.h-even > .span2 { grid-column: 1 / -1; }
-@media (max-width: 1100px) { body .h-grid.h-even { grid-template-columns: 1fr; } }
 
 /* переключатели: стеклянная пилюля переезжает к выбранной кнопке с пружинкой */
 body .seg { position: relative; isolation: isolate; }
@@ -1187,18 +1165,6 @@ body:not(.has-art) .bg-art { opacity: 0; }
 .bd-card.dragging { opacity: .45; transform: scale(.97); }
 .bd-col.drop-on { outline: 2px dashed rgba(var(--c), .8); outline-offset: -4px; background: rgba(var(--c), .08); }
 
-/* ===== Главная: своя раскладка ===== */
-#homeBody .h-even > .sec-gone, #homeBody:not(.h-edit) [data-sec].sec-off { display: none; }
-#homeBody.h-edit [data-sec] { position: relative; outline: 1.5px dashed rgba(var(--accent-rgb), .45); outline-offset: 2px; }
-#homeBody.h-edit [data-sec].sec-off { opacity: .45; }
-#homeBody.h-edit .h-even [data-sec] { cursor: grab; }
-#homeBody .h-even > .dragging { opacity: .4; }
-#homeBody .h-even > .drop-on { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 16px; }
-.h-edit-bar { display: flex; align-items: center; gap: 2px; margin-left: auto; order: 5; }
-.h-title .fold-ch { order: 6; }
-.h-grip { font-size: 16px; color: var(--muted); padding: 0 4px; }
-.h-edit-hint { margin: -6px 0 10px; }
-
 /* ===== Компактный режим ===== */
 body.compact .report-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
 body.compact .rcard { padding: 10px 12px; gap: 6px; }
@@ -1279,8 +1245,8 @@ body.compact .kpi { padding-top: 8px; padding-bottom: 8px; }
 .pd-ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: .9; overflow: hidden; margin: 0;
   box-shadow: 0 14px 34px rgba(0,0,0,.35); border-radius: 12px; transition: none; }
 body.pdragging, body.pdragging * { cursor: grabbing !important; user-select: none !important; }
-.bd-card[draggable="true"], #homeBody.h-edit [draggable="true"] { user-select: none; }
-.bd-card.dragging, .h-even > .dragging { opacity: .4; }
+.bd-card[draggable="true"] { user-select: none; }
+.bd-card.dragging { opacity: .4; }
 
 /* ===== Красные счётчики на светлых темах: светлый фон, тёмно-красная цифра ===== */
 body.light .ss-late { background: color-mix(in srgb, var(--late) 16%, white); color: color-mix(in srgb, var(--late) 80%, black);
@@ -1864,5 +1830,20 @@ body .an-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom:
   .an-kpis { gap: 8px; }
   .an-kpis .kpi { padding: 10px; }
 }
-/* узкое окно: кнопки в шапке «Головної» не сжимаются */
-@media (max-width: 1250px) { .h-top { gap: 8px; } .h-top > .btn { flex: none; padding-left: 9px; padding-right: 9px; } }
+
+/* Главная: те же панели, что в настройках и отчётах */
+.hm-tools { display: flex; gap: 8px; flex: none; }
+.hm-body { display: flex; flex-direction: column; gap: 14px; }
+.hm-body .an-kpis { margin: 0; }
+.hm-body > .h-card { padding: 12px 14px; border: 1px solid var(--edge-soft); border-radius: 14px; background: rgba(var(--ink-rgb), .025); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hm-body > .h-card::before, .hm-body > .h-card::after { display: none; }
+.hm-body > .md-card { border-color: rgba(var(--accent-rgb), .4); }
+.hm-one .h-title { display: none; }
+.st-main .hm-list { padding: 8px 10px; }
+.hm-body > .st-card + .st-card { margin-top: 0; }
+.hm-list .h-row { min-height: 38px; box-sizing: border-box; padding: 4px 8px; }
+.hm-list .h-row + .h-row { border-top: 1px solid var(--edge-soft); border-radius: 0; }
+.hm-svc .h-svc-head { min-height: 34px; margin: 0 0 4px; padding: 2px 8px 6px; border-bottom: 1px solid var(--edge-soft); }
+.hm-list .h-ok, .hm-list .h-empty { padding: 10px 8px; }
+.hm-body .h-charts { gap: 14px; }
+@media (max-width: 1250px) { .hm-body .h-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm-body .h-charts > :last-child { grid-column: 1 / -1; } }

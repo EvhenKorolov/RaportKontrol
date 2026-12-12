@@ -221,8 +221,6 @@ document.addEventListener('click', async e => {
     if (!(await call('open_folder', dir))) toast(t('folderNotFound'), 'bad');
   }
   if (a === 'month') openMonthReport();
-  if (a === 'h-custom') toggleHomeEdit();
-  if (a === 'h-reset') { localStorage.removeItem('home_order'); localStorage.removeItem('home_hidden'); renderHome(); }
 });
 document.addEventListener('change', async e => {
   if (e.target.id === 'bkKeep') {
@@ -387,84 +385,6 @@ document.addEventListener('drop', async e => {
   if (to === 'closed' && !r.has_order) setState(await call('pick_files', 'order', r.id));
   else if (to === 'noord') toast(t('bdBack'));
 });
-
-/* ================= Главная: свой порядок карточек и скрытие ================= */
-const homeOrder = () => { try { return JSON.parse(localStorage.getItem('home_order') || '[]'); } catch { return []; } };
-const homeHidden = () => { try { return new Set(JSON.parse(localStorage.getItem('home_hidden') || '[]')); } catch { return new Set(); } };
-const secOf = el => el.dataset.sec || el.querySelector('[data-sec]')?.dataset.sec || '';
-function applyHomeLayout() {
-  const box = $('#homeBody'); if (!box) return;
-  const hidden = homeHidden(), editing = box.classList.contains('h-edit');
-  $$('[data-sec]', box).forEach(card => {
-    const off = hidden.has(card.dataset.sec);
-    card.classList.toggle('sec-off', off);
-    if (editing && !$('.h-edit-bar', card)) ($('.h-title', card) || card).insertAdjacentHTML('beforeend',
-      `<div class="h-edit-bar"><span class="h-grip" title="${esc(t('hCustomHint'))}">⠿</span>
-        <button class="icon-btn" data-sec-eye="${card.dataset.sec}" title="${esc(off ? t('hShow') : t('hHide'))}">${off ? '🙈' : '👁'}</button></div>`);
-    if (editing) card.setAttribute('draggable', 'true'); else card.removeAttribute('draggable');
-  });
-  const grid = $('.h-even', box); if (!grid) return;
-  const order = homeOrder();
-  const kids = [...grid.children];
-  kids.forEach((el, i) => { const k = order.indexOf(secOf(el)); el.style.order = k < 0 ? 100 + i : k; });
-  // ровные пары: нечётное число видимых — последняя на всю ширину
-  kids.forEach(el => el.classList.remove('span2'));
-  const vis = kids.filter(el => {
-    if (el.classList.contains('h-wrap') && !el.children.length) return false;
-    return editing || !hidden.has(secOf(el));
-  }).sort((a, b) => a.style.order - b.style.order);
-  kids.forEach(el => el.classList.toggle('sec-gone', !editing && hidden.has(secOf(el))));
-  if (vis.length % 2) vis[vis.length - 1].classList.add('span2');
-}
-const _renderHome = renderHome;
-renderHome = function () {
-  _renderHome();
-  const top = $('#homeBody .h-top');
-  top?.querySelector('[data-fold-all]')?.insertAdjacentHTML('beforebegin',
-    `<button class="btn ghost" data-mx="month">📅 ${t('mrBtn')}</button>
-     ${ui.homeEdit ? `<button class="btn ghost" data-mx="h-reset">${t('hReset')}</button>` : ''}
-     <button class="btn ${ui.homeEdit ? 'primary' : 'ghost'}" data-mx="h-custom">${ui.homeEdit ? '✓ ' + t('hCustomDone') : '⚙ ' + t('hCustomize')}</button>`);
-  $('#homeBody').classList.toggle('h-edit', !!ui.homeEdit);
-  if (ui.homeEdit) top?.insertAdjacentHTML('afterend', `<div class="h-edit-hint muted small">${t('hCustomHint')}</div>`);
-  applyHomeLayout();
-};
-function toggleHomeEdit() { ui.homeEdit = !ui.homeEdit; renderHome(); }
-document.addEventListener('click', e => {
-  const eye = e.target.closest('[data-sec-eye]'); if (!eye) return;
-  e.stopPropagation();
-  const h = homeHidden(), k = eye.dataset.secEye;
-  h.has(k) ? h.delete(k) : h.add(k);
-  localStorage.setItem('home_hidden', JSON.stringify([...h]));
-  renderHome();
-}, true);
-let secDrag = null;
-document.addEventListener('dragstart', e => {
-  const card = e.target.closest?.('#homeBody.h-edit [data-sec]'); if (!card) return;
-  const gridKid = card.closest('.h-even > *');
-  if (!gridKid) { e.preventDefault(); return; }   // верхние карточки (на всю ширину) остаются на месте
-  secDrag = secOf(gridKid);
-  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', secDrag);
-  gridKid.classList.add('dragging');
-});
-document.addEventListener('dragover', e => {
-  if (!secDrag) return;
-  const kid = e.target.closest('#homeBody .h-even > *'); if (!kid) return;
-  e.preventDefault();
-  $$('.h-even > .drop-on').forEach(x => x !== kid && x.classList.remove('drop-on'));
-  if (secOf(kid) !== secDrag) kid.classList.add('drop-on');
-});
-document.addEventListener('drop', e => {
-  if (!secDrag) return;
-  const kid = e.target.closest('#homeBody .h-even > *'); if (!kid) return;
-  e.preventDefault();
-  const grid = kid.parentElement;
-  const cur = [...grid.children].sort((a, b) => a.style.order - b.style.order).map(secOf).filter(Boolean);
-  const from = cur.indexOf(secDrag), to = cur.indexOf(secOf(kid));
-  if (from >= 0 && to >= 0 && from !== to) { cur.splice(to, 0, cur.splice(from, 1)[0]); localStorage.setItem('home_order', JSON.stringify(cur)); }
-  secDrag = null;
-  applyHomeLayout();
-});
-document.addEventListener('dragend', () => { secDrag = null; $$('.h-even > .dragging, .h-even > .drop-on').forEach(x => x.classList.remove('dragging', 'drop-on')); });
 
 /* ================= Компактный режим ================= */
 function syncCompact() { document.body.classList.toggle('compact', S?.settings?.compact === '1'); }

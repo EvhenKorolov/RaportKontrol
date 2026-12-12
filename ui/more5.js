@@ -504,17 +504,9 @@ function pinsCard() {
       <div class="pin-prog"><i style="width:${Math.max(p, 4)}%"></i></div>
       <span class="pin-st">${st.txt}</span><span class="dg-chev">›</span></div>`;
   }).join('');
-  return `<div class="glass h-card pin-card${foldCls('pins')}" data-sec="pins" style="--i:2">${foldHead(svgIc('bookmark') + t('pinTitle'), list.length ? `<span class="muted">${list.length}</span>` : '')}
+  return `<div class="glass h-card pin-card" data-sec="pins" style="--i:2">${cardHead(svgIc('bookmark') + t('pinTitle'), list.length ? `<span class="muted">${list.length}</span>` : '')}
     ${rows || `<div class="muted small h-empty">${t('pinHint')}</div>`}</div>`;
 }
-{
-  const _home5 = renderHome;
-  renderHome = function () {
-    _home5();
-    const k = $('#homeBody .h-kpis'); if (k && !$('#homeBody .pin-card')) k.insertAdjacentHTML('afterend', pinsCard());
-  };
-}
-
 /* ================= Карта руху рапортів (вкладка «Звіти») =================
    Две интерактивные диаграммы потоков: путь рапортов по этапам и путь ведомостей от служб.
    Наведение подсвечивает поток, щелчок — список рапортов этого потока под картой. */
@@ -642,7 +634,3 @@ document.addEventListener('click', e => { const el = e.target.closest('.fl-link,
 }
 const openFlow = () => openAnalytics('flow');
 document.addEventListener('click', e => { if (e.target.closest('[data-open-flow]')) openFlow(); });
-{
-  const _home6 = renderHome;
-  renderHome = function () { _home6(); $('#homeBody [data-mx="month"]')?.insertAdjacentHTML('beforebegin', `<button class="btn ghost" data-open-flow>${svgIc('flow')}${t('tabFlow')}</button>`); };
-}

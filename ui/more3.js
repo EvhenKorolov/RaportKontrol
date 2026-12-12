@@ -68,7 +68,7 @@ function disciplineCard() {
     return `<button class="ds-row ds-${lvl(g.pct)}" data-svc-search="${esc(g.name)}" title="${esc(t('dsOnTime', g.ok, g.ok + g.bad) + (g.lateNow ? ' · ' + t('dsLateNow', g.lateNow) : ''))}">
       <span class="ds-name">${esc(g.name)}</span><span class="ds-bar"><i style="width:${g.pct}%"></i></span><b>${g.pct}%</b>${tr}</button>`;
   }).join('');
-  return `<div class="glass h-card${foldCls('disc')}" data-sec="disc" id="hDisc">${foldHead(svgIc('shield') + esc(t('dsTitle')), `<span class="muted small">${t('dsHint')}</span>`)}
+  return `<div class="glass h-card" data-sec="disc" id="hDisc">${cardHead(svgIc('shield') + esc(t('dsTitle')), `<span class="muted small">${t('dsHint')}</span>`)}
     ${list.length ? `<div class="ds-list">${rows}</div>` : `<div class="h-ok">${t('dsNone')}</div>`}</div>`;
 }
 
@@ -143,20 +143,6 @@ document.addEventListener('click', e => {
   }, 0);
 });
 
-/* ================= Главная: карточка дисциплины ================= */
-const _renderHome3 = renderHome;
-renderHome = function () {
-  _renderHome3();
-  const grid = $('#homeBody .h-even');
-  if (!grid || $('#hDisc')) return;
-  grid.insertAdjacentHTML('afterbegin', `<div class="h-wrap">${disciplineCard()}</div>`);
-  // пересчитать пары карточек и пользовательский порядок
-  $$('.h-even > .span2', $('#homeBody')).forEach(x => x.classList.remove('span2'));
-  if (typeof applyHomeLayout === 'function') applyHomeLayout();
-  const cards = $$('.h-even > *', $('#homeBody')).filter(el => !el.classList.contains('sec-off') && !(el.classList.contains('h-wrap') && !el.children.length));
-  if (cards.length % 2) cards[cards.length - 1].classList.add('span2');
-};
-
 /* ================= Настройки: нерабочие дни ================= */
 function holidaysField() {
   const wd = $('#setWorkdays'); if (!wd || $('#setHolidays')) return;
@@ -171,4 +157,3 @@ function holidaysField() {
 }
 new MutationObserver(() => holidaysField()).observe(document.body, { childList: true, subtree: true });
 
-if (S.reports.length && $('#homeBody') && !$('#homeBody').closest('.hidden')) renderHome();

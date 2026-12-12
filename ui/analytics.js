@@ -87,7 +87,7 @@ function renderAnalytics() {
   const body = $('#anBody');
   body.classList.toggle('stagger', !!ui.animate);
   body.innerHTML = sec.html();
-  if (ui.animate) countUp(body); else $$('[data-count]', body).forEach(el => { el.textContent = el.dataset.count; });
+  if (ui.animate) countUp(body); else $$('[data-count]', body).forEach(el => { el.textContent = el.dataset.count + (el.dataset.suffix || ''); });
 }
 /** Открыть отчёт по id раздела. */
 function openAnalytics(id) {

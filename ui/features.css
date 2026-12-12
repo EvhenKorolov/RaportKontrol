@@ -22,20 +22,11 @@
 .doc-row { margin-top: 10px; }
 
 /* ---------- Главная ---------- */
-.home { display: flex; flex-direction: column; gap: 14px; max-width: 1400px; }
-.h-top { display: flex; align-items: center; gap: 12px; }
-.h-date { font-size: 18px; font-weight: 650; }
-.h-kpis { margin-bottom: 0; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .h-kpis .kpi { background: linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.025)); }
 .h-kpis .kpi.k-late { border-color: rgba(var(--late-rgb),.45); }
-.h-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.h-side { display: flex; flex-direction: column; gap: 14px; }
-.h-side > div:empty { display: none; }
 .h-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 .h-title { display: flex; align-items: baseline; gap: 8px; font-weight: 650; font-size: 15px; margin-bottom: 4px; flex-wrap: wrap; }
 .h-title .muted { font-weight: 400; }
-.h-svc { border: 1px solid var(--edge-soft); border-radius: 10px; padding: 8px 10px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
-.h-svc + .h-svc { margin-top: 6px; }
 .h-svc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
 .h-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; cursor: pointer; min-width: 0; }
 .h-row:hover { background: var(--surface-hover); }
@@ -45,7 +36,6 @@
 .late-t { color: var(--late); }
 .h-ok { color: var(--done); padding: 14px 4px; }
 .h-empty { padding: 8px 4px; }
-@media (max-width: 1100px) { .h-grid { grid-template-columns: 1fr; } }
 
 /* ---------- Календарь: месяц / неделя ---------- */
 .cal-range { margin-left: 4px; }

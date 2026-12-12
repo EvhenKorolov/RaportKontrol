@@ -939,74 +939,7 @@ async function checkWeekly() {
   try { const st = await api.save_settings({ weekly_last: key }); S.settings = st.settings; } catch { }
 }
 
-/* ================= Главный экран ================= */
-function renderHome() {
-  const box = $('#homeBody');
-  const reports = S.reports.filter(matches);
-  const late = [], soon = [], recent = [], rows = [];
-  let waiting = 0;
-  const weekAgo = addDays(S.today, -7);
-  for (const r of reports) for (const s of visibleServices(r)) {
-    rows.push({ r, s });
-    if (pending(s)) {
-      waiting++;
-      if (s.overdue) late.push({ r, s });
-      else { const due = dueDate(r, s); if (due && due <= addDays(S.today, 5)) soon.push({ r, s, due }); }
-    } else if (s.received_date && s.received_date >= weekAgo) recent.push({ r, s });
-  }
-  const toPack = reports.filter(r => r.needs_pack && S.settings.archive_dir);
-  const noOrder = reports.filter(r => r.complete && !r.has_order);
-  // просроченные — по службам
-  const bySvc = new Map();
-  for (const x of late) { const k = x.s.name.trim().toUpperCase(); (bySvc.get(k) || bySvc.set(k, []).get(k)).push(x); }
-  const groups = [...bySvc.values()].map(list => list.sort((a, b) => (b.s.open_days ?? 0) - (a.s.open_days ?? 0))).sort((a, b) => b.length - a.length || (b[0].s.open_days ?? 0) - (a[0].s.open_days ?? 0));
-  const d = parse(S.today), w = thisWeek();
-  const lateHtml = groups.length ? groups.map(list => `<div class="h-svc">
-      <div class="h-svc-head"><b>${hl(list[0].s.name)}</b><span class="badge late">${list.length}</span>${escBadge(list)}${contactHtml(list[0].s.name)}${remSummary(list)}<span class="grow"></span>
-        <button class="btn sm" data-remind-svc="${esc(list[0].s.name)}" title="${esc(t('remindOne'))}">📋 ${t('remindAll')}</button></div>
-      ${list.map(({ r, s }) => `<div class="h-row" data-open="${r.id}">${ordMark(r.has_order)}<span class="h-name">${dupBadge(r)}${hl(reportName(r, false))}</span>
-        <span class="muted small nowrap">${t('sentOn', ru(r.sent_date))}</span>${svcMarks(s, false)}<span class="grow"></span><span class="h-late">${t('lateBy', (s.open_days ?? 0) - svcNorm(s))}</span></div>`).join('')}
-    </div>`).join('') : `<div class="h-ok">✓ ${t('hAllGood')}</div>`;
-  const soonHtml = soon.length ? soon.sort((a, b) => a.due.localeCompare(b.due)).map(({ r, s, due }) => `<div class="h-row" data-open="${r.id}">
-      <span class="h-when">${ru(due).slice(0, 5)}</span><span class="h-name"><b>${hl(s.name)}</b> · ${hl(reportName(r))}</span>${svcMarks(s)}<span class="grow"></span>
-      <span class="muted small">${t('inDays', CH.diff(S.today, due))}</span>
-      <button class="icon-btn" data-remind="${s.id}" title="${esc(t('remindOne'))}">📋</button></div>`).join('') : `<div class="muted small h-empty">${t('hNothingSoon')}</div>`;
-  const recentHtml = recent.length ? recent.sort((a, b) => b.s.received_date.localeCompare(a.s.received_date)).slice(0, 10).map(({ r, s }) => `<div class="h-row" data-open="${r.id}">
-      <span class="h-when">${ru(s.received_date).slice(0, 5)}</span><span class="h-name"><b>${hl(s.name)}</b> · ${hl(reportName(r))}</span><span class="grow"></span>
-      <span class="muted small ${s.overdue ? 'late-t' : ''}">${t('days', s.days ?? 0)}</span></div>`).join('') : `<div class="muted small h-empty">${t('hNoRecent')}</div>`;
-  const listCard = (id, title, list, btn) => list.length ? `<div class="glass h-card${foldCls(id)}" data-sec="${id}">${foldHead(title, `<span class="muted">${list.length}</span>`)}
-      ${list.slice(0, 8).map(r => `<div class="h-row" data-open="${r.id}">${ordMark(r.has_order)}<span class="h-name">${hl(reportName(r))}</span><span class="grow"></span>${btn(r)}</div>`).join('')}
-      ${list.length > 8 ? `<div class="muted small">${t('impMore', list.length - 8)}</div>` : ''}</div>` : '';
-  box.classList.toggle('stagger', ui.animate);
-  box.innerHTML = `
-    <div class="h-top" style="--i:0"><div><div class="h-date">${d.getDate()} ${t('monthsGen')[d.getMonth()]} ${d.getFullYear()}, ${LANG === 'en' ? t('weekdays')[d.getDay()] : t('weekdays')[d.getDay()].toLowerCase()}</div>
-      <div class="muted">${t('homeHello')}</div></div><span class="grow"></span>
-      <button class="btn ghost" data-fold-all>${homeFolded().size ? t('unfoldAll') : t('foldAll')}</button>
-      <button class="btn" data-week-doc>🖨 ${t('printSummary')}</button></div>
-    <div class="summary h-kpis" style="--i:1">
-      <button class="kpi glass kpi-link ${late.length ? 'k-late' : ''}" data-scroll="#hAttention" title="${esc(t('showList'))}"><span>${t('kOverdueSvc')}</span><b style="color:var(--late)" data-count="${late.length}">0</b></button>
-      <button class="kpi glass kpi-link" data-scroll="#hSoon" title="${esc(t('showList'))}"><span>${t('kSoon')}</span><b style="color:var(--p75)" data-count="${soon.length}">0</b></button>
-      <button class="kpi glass kpi-link" data-rfilter="open" title="${esc(t('showList'))}"><span>${t('kWaiting')}</span><b style="color:var(--recv)" data-count="${waiting}">0</b></button>
-      <button class="kpi glass kpi-link" data-scroll="#hRecent" title="${esc(t('showList'))}"><span>${t('wRecv')} · 7 ${t('dShort')}</span><b style="color:var(--done)" data-count="${w.recv.length}">0</b></button>
-      <button class="kpi glass kpi-link" data-rfilter="noorder" title="${esc(t('showList'))}"><span>${t('kNoOrderDone')}</span><b style="color:var(--order)" data-count="${noOrder.length}">0</b></button>
-    </div>
-    ${homeTodo({ late, soon, groups, toPack, noOrder, reports })}
-    ${rows.length ? `<div class="glass h-card h-charts-card${foldCls('charts')}" data-sec="charts" style="--i:3">${foldHead('📊 ' + t('hCharts'))}
-      ${homeCharts(reports, rows)}
-      <div class="dash-card h-tile h-monthly"><div class="dash-card-t">📈 ${t('hMonthly')}</div>${monthlyChart(rows, norm())}</div></div>` : ''}
-    <div class="h-grid h-even">
-      <div class="glass h-card h-main${foldCls('att')}" data-sec="att" id="hAttention" style="--i:4">${foldHead('⚠ ' + t('hAttention'), `<span class="muted small">${t('hAttentionHint')}</span>`)}${lateHtml}</div>
-      <div class="glass h-card${foldCls('soon')}" data-sec="soon" id="hSoon" style="--i:5">${foldHead('⏳ ' + t('hSoon'), `<span class="muted small">${t('hSoonHint')}</span>`)}${soonHtml}</div>
-      <div class="glass h-card${foldCls('rem')}" data-sec="rem" id="hRem" style="--i:6">${foldHead('🔔 ' + t('hRem'), `<span class="muted small">${t('hRemHint')}</span>`)}${homeReminders()}</div>
-      <div class="glass h-card${foldCls('recent')}" data-sec="recent" id="hRecent" style="--i:7">${foldHead('↙ ' + t('hRecent'), `<span class="muted small">${t('hRecentHint')}</span>`)}${recentHtml}</div>
-      <div class="h-wrap" style="--i:8">${listCard('pack', '🗀 ' + t('hToPack'), toPack, r => `<button class="btn sm primary" data-pack="${r.id}">${t('packNow')}</button>`)}</div>
-      <div class="h-wrap" style="--i:9">${listCard('noorder', '⚖ ' + t('hNoOrder'), noOrder, r => `<button class="btn sm" data-pick="order:${r.id}">＋ ${t('attachOrder')}</button>`)}</div>
-    </div>`;
-  if (ui.animate) countUp(box); else $$('[data-count]', box).forEach(el => { el.textContent = el.dataset.count; });
-  // нечётное число карточек — последняя на всю ширину, чтобы ряды были ровными
-  const cards = $$('.h-even > *', box).filter(el => !(el.classList.contains('h-wrap') && !el.children.length));
-  if (cards.length % 2) cards[cards.length - 1].classList.add('span2');
-}
+/* ================= Главный экран: части (разделы собирает home.js) ================= */
 
 /* ---------- Переключатели: стеклянная пилюля переезжает к выбранной кнопке ---------- */
 const segPos = {};
@@ -1095,33 +1028,8 @@ function escBadge(list) {
   return `<span class="esc esc-${lv}" title="${esc(t('escHint'))}">${['', '①', '②', '③'][lv]} ${t('escT' + lv)}</span>`;
 }
 
-/* ---------- Сворачиваемые карточки главной (состояние помнится) ---------- */
-function homeFolded() { try { return new Set(JSON.parse(localStorage.getItem('home_fold') || '[]')); } catch { return new Set(); } }
-function foldCls(id) { return homeFolded().has(id) ? ' folded' : ''; }
-function foldHead(title, extra = '') {
-  return `<div class="h-title" data-fold title="${esc(t('foldHint'))}"><span class="h-title-t">${title}</span>${extra}
-    <span class="fold-ch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span></div>`;
-}
-function bindHomeFold() {
-  const box = $('#homeBody');
-  box.addEventListener('click', e => {
-    const all = e.target.closest('[data-fold-all]');
-    if (all) {
-      const ids = $$('[data-sec]', box).map(x => x.dataset.sec), f = homeFolded();
-      const fold = !f.size;
-      $$('[data-sec]', box).forEach(x => x.classList.toggle('folded', fold));
-      localStorage.setItem('home_fold', JSON.stringify(fold ? ids : []));
-      all.textContent = fold ? t('unfoldAll') : t('foldAll');
-      return;
-    }
-    const h = e.target.closest('[data-fold]'); if (!h || e.target.closest('a, button:not([data-fold])')) return;
-    const card = h.closest('[data-sec]'); if (!card) return;
-    const f = homeFolded(), id = card.dataset.sec;
-    if (card.classList.toggle('folded')) f.add(id); else f.delete(id);
-    localStorage.setItem('home_fold', JSON.stringify([...f]));
-    const btn = $('[data-fold-all]', box); if (btn) btn.textContent = f.size ? t('unfoldAll') : t('foldAll');
-  });
-}
+/** Заголовок карточки «Главной». */
+const cardHead = (title, extra = '') => `<div class="h-title"><span class="h-title-t">${title}</span>${extra}</div>`;
 
 /* ---------- Нижнюю панель можно свернуть в маленький значок ---------- */
 function bindDockMin() {
@@ -1154,17 +1062,17 @@ function homeTodo({ late, soon, groups, toPack, noOrder, reports }) {
       btn: `<button class="btn sm" data-remind-svc="${esc(list[0].s.name)}">${t('tdRemindBtn')}</button>` });
   }
   const dueSoon = late.length + soon.length ? soon.filter(x => x.s.due_date && x.due <= addDays(S.today, 3)) : [];
-  if (dueSoon.length) items.push({ ic: '⏱', kind: 'warn', text: t('tdDueSoon', dueSoon.length), btn: `<button class="btn sm ghost" data-scroll="#hSoon">${t('tdShow')}</button>` });
-  else if (soon.length) items.push({ ic: '⏳', kind: 'warn', text: t('tdSoon', soon.length), btn: `<button class="btn sm ghost" data-scroll="#hSoon">${t('tdShow')}</button>` });
+  if (dueSoon.length) items.push({ ic: '⏱', kind: 'warn', text: t('tdDueSoon', dueSoon.length), btn: `<button class="btn sm ghost" data-home-go="soon">${t('tdShow')}</button>` });
+  else if (soon.length) items.push({ ic: '⏳', kind: 'warn', text: t('tdSoon', soon.length), btn: `<button class="btn sm ghost" data-home-go="soon">${t('tdShow')}</button>` });
   if (toPack.length) items.push({ ic: '🗀', kind: 'ok', text: t('tdPack', toPack.length), btn: `<button class="btn sm primary" data-pack-all>${t('tdPackAll')}</button>` });
   if (S.settings.cloud_dir) {
     const stale = reports.filter(r => r.packed && (!r.cloud_at || (r.packed_at && r.cloud_at < r.packed_at)));
     if (stale.length) items.push({ ic: '☁', kind: 'ok', text: t('tdCloud', stale.length), btn: `<button class="btn sm" data-cloud-all>${t('tdCopyAll')}</button>` });
   }
-  if (noOrder.length) items.push({ ic: '⚖', kind: 'order', text: t('tdNoOrder', noOrder.length), btn: `<button class="btn sm ghost" data-rfilter="noorder">${t('tdShow')}</button>` });
+  if (noOrder.length) items.push({ ic: '⚖', kind: 'order', text: t('tdNoOrder', noOrder.length), btn: `<button class="btn sm ghost" data-home-go="order">${t('tdShow')}</button>` });
   const noFile = reports.filter(r => !r.files.length);
   if (noFile.length) items.push({ ic: '📄', kind: 'order', text: t('tdNoFile', noFile.length), btn: `<button class="btn sm ghost" data-missing="nofile">${t('tdShow')}</button>` });
-  return `<div class="glass h-card h-todo${foldCls('todo')}" data-sec="todo" style="--i:2">${foldHead('💡 ' + t('hTodo'), items.length ? `<span class="muted">${items.length}</span>` : '')}
+  return `<div class="glass h-card h-todo" data-sec="todo" style="--i:2">${cardHead('💡 ' + t('hTodo'), items.length ? `<span class="muted">${items.length}</span>` : '')}
     ${items.length ? items.map(x => `<div class="td-row td-${x.kind}"><span class="td-ic">${x.ic}</span><span class="td-text">${esc(x.text)}</span>${x.btn}</div>`).join('')
       : `<div class="h-ok">✓ ${t('hTodoNone')}</div>`}</div>`;
 }
@@ -1208,7 +1116,7 @@ function homeCharts(reports, rows) {
 
 /** Последние напоминания: когда, какой службе, по какому рапорту. */
 function homeReminders() {
-  const list = (S.recent_reminders || []).slice(0, 8);
+  const list = (S.recent_reminders || []);
   if (!list.length) return `<div class="muted small h-empty">${t('hRemNone')}</div>`;
   return list.map(m => {
     const r = findReport(m.report_id);
@@ -1265,12 +1173,6 @@ function gotoReports(f) {
   $$('#reportFilter button').forEach(b => b.classList.toggle('active', b.dataset.f === f));
   ui.animate = true; renderReports(); ui.animate = false;
 }
-function scrollToEl(sel) {
-  const el = $(sel); if (!el) return;
-  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
-}
-
 /* ================= Календарь: неделя ================= */
 function weekStart() { if (!ui.week) ui.week = mondayOf(ui.selected || S.today); return ui.week; }
 function shiftWeek(dir) {
@@ -1737,7 +1639,6 @@ function bindFeatures() {
   new ResizeObserver(() => alignBottomBar()).observe(document.body);
   addEventListener('resize', alignBottomBar);
   bindDayPanelToggle();
-  bindHomeFold();
   bindDockMin();
   bindSegPills();
   ui.calRange = localStorage.getItem('calRange') || 'month';
@@ -1780,7 +1681,7 @@ function bindFeatures() {
   $('#view-reports').addEventListener('click', e => { const b = e.target.closest('[data-bulk]'); if (b) bulkAction(b.dataset.bulk, b); });
   // общие кнопки новых разделов (до общего обработчика app.js — тот на document)
   document.body.addEventListener('click', async e => {
-    const el = e.target.closest('[data-tag],[data-remind],[data-remind-svc],[data-doc-inv],[data-week-doc],[data-undo],[data-doc-act],[data-trash-restore],[data-trash-purge],[data-unremind],[data-rfilter],[data-scroll],[data-missing],[data-cloud],[data-cloud-all],[data-cloud-use],[data-pack-all],#btnCloudDir,[data-due-edit],[data-due-reset],[data-due-save],[data-rem-open],[data-rem-add],[data-rem-del],#btnTrashClear,#btnImportExcel,#btnKeys,[data-pick-theme],#btnKeysSide');
+    const el = e.target.closest('[data-tag],[data-remind],[data-remind-svc],[data-doc-inv],[data-week-doc],[data-undo],[data-doc-act],[data-trash-restore],[data-trash-purge],[data-unremind],[data-rfilter],[data-missing],[data-cloud],[data-cloud-all],[data-cloud-use],[data-pack-all],#btnCloudDir,[data-due-edit],[data-due-reset],[data-due-save],[data-rem-open],[data-rem-add],[data-rem-del],#btnTrashClear,#btnImportExcel,#btnKeys,[data-pick-theme],#btnKeysSide');
     if (!el) return;
     const d = el.dataset;
     if (d.tag !== undefined) { e.stopPropagation(); return setTag(d.tag); }
@@ -1789,7 +1690,6 @@ function bindFeatures() {
     if (d.docInv) { e.stopPropagation(); const r = findReport(+d.docInv); if (r) docMenu(el, () => inventoryDoc(r)); return; }
     if (d.weekDoc !== undefined) { e.stopPropagation(); return docMenu(el, () => weekDoc(thisWeek())); }
     if (d.rfilter) { e.stopPropagation(); return gotoReports(d.rfilter); }
-    if (d.scroll) { e.stopPropagation(); return scrollToEl(d.scroll); }
     if (d.missing) {
       e.stopPropagation(); return openAnalytics(d.missing);
     }

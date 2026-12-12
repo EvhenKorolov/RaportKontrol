@@ -115,33 +115,12 @@ async function autoRemindLog(groups) {
 function autoRemindCard() {
   const gs = autoRemindGroups(); if (!gs.length) return '';
   const mark = ['', '①', '②', '③'];
-  return `<div class="glass h-card ar-card${foldCls('autorem')}" data-sec="autorem" style="--i:2">${foldHead('🔔 ' + t('arTitle'), `<span class="muted">${gs.length}</span><span class="muted small">${t('arHint')}</span>`)}
+  return `<div class="glass h-card ar-card" data-sec="autorem" style="--i:2">${cardHead('🔔 ' + t('arTitle'), `<span class="muted">${gs.length}</span><span class="muted small">${t('arHint')}</span>`)}
     ${gs.map((g, i) => `<div class="ar-row">
       <span class="esc esc-${g.lv}">${mark[g.lv]} ${t('escT' + g.lv)}</span><b class="ar-name">${esc(g.name)}</b>
       <span class="muted small">${t('arSheets', g.list.length)} · ${g.last ? t('arLast', shortDate(g.last)) : t('arNever')}</span><span class="grow"></span>
       <button class="btn sm" data-ar-one="${i}">📋 ${t('arCopy')}</button></div>`).join('')}
     <div class="ar-foot"><button class="btn sm primary" data-ar-all>📋 ${t('arAll')}</button></div></div>`;
-}
-{
-  const _homeAu = renderHome;
-  renderHome = function () {
-    _homeAu();
-    const box = $('#homeBody'); if (!box) return;
-    const md = morningCard();
-    if (md) $('.h-kpis', box)?.insertAdjacentHTML('beforebegin', md);
-    const card = autoRemindCard();
-    if (card) {
-      $('.h-kpis', box)?.insertAdjacentHTML('afterend', card);
-      // те же службы в «Что стоит сделать» не повторяем
-      const todo = $('.h-todo', box);
-      if (todo) {
-        $$('.td-row.td-late', todo).forEach(x => x.remove());
-        const n = $$('.td-row', todo).length, cnt = $('.h-title .muted', todo);
-        if (cnt) cnt.textContent = n || '';
-        if (!n && !$('.h-ok', todo)) todo.insertAdjacentHTML('beforeend', `<div class="h-ok">✓ ${t('hTodoNone')}</div>`);
-      }
-    }
-  };
 }
 document.addEventListener('click', e => {
   const one = e.target.closest('[data-ar-one]'), all = e.target.closest('[data-ar-all]');
@@ -200,20 +179,20 @@ function morningCard() {
   const sentToday = (st.morning_at || '').slice(0, 10) === today;
   if (!sentToday && st.morning_last !== today && hm < (st.morning_time || '09:00')) return '';
   const lines = morningLines();
-  return `<div class="glass h-card md-card${foldCls('morning')}" data-sec="morning" style="--i:1">${foldHead('🔔 ' + esc(t('mdTitle', ru(today).slice(0, 5))),
+  return `<div class="glass h-card md-card" data-sec="morning" style="--i:1">${cardHead('🔔 ' + esc(t('mdTitle', ru(today).slice(0, 5))),
       `${sentToday ? `<span class="muted small">${t('mdAt', st.morning_at.slice(11, 16))}</span>` : ''}<span class="grow"></span>
        <button class="md-x" data-md-dismiss title="${esc(t('mdDismiss'))}" aria-label="${esc(t('mdDismiss'))}">✕</button>`)}
     <div class="md-lines">${lines.map(l => `<div class="md-line">${esc(l)}</div>`).join('')}</div></div>`;
 }
 document.addEventListener('click', async e => {
   if (!e.target.closest('[data-md-dismiss]')) return;
-  e.stopPropagation(); e.preventDefault();          // не сворачивать карточку
+  e.stopPropagation(); e.preventDefault();
   e.target.closest('.md-card')?.classList.add('md-gone');
   const st = await api.save_settings({ morning_seen: auToday() }); S.settings = st.settings;
   setTimeout(() => renderHome(), 220);
 }, true);
 // карточка появляется в заданный час, даже если сводка уже была отправлена раньше
-setInterval(() => { if (!$('#homeBody .md-card') && morningCard()) renderHome(); }, 60 * 1000);
+setInterval(() => { if (ui.view === 'home' && ui.homeSec === 'today' && !$('#homeBody .md-card') && morningCard()) renderHome(); }, 60 * 1000);
 
 /* ---------- 4) отчёты по расписанию ---------- */
 function prevMonth(day) { const d = parse(day); d.setDate(1); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }

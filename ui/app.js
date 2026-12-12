@@ -1793,4 +1793,5 @@ async function start() {
   }, 15 * 60000);
 }
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
-start();
+// запускаем, когда загружены все скрипты: разделы и обёртки лежат в файлах после этого
+document.addEventListener('DOMContentLoaded', start);
