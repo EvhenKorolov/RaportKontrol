@@ -1676,11 +1676,7 @@ body.light .pin-btn.on { color: #d08a0a; }
 /* =====================================================================
    Карта руху рапортів (вкладка «Звіти»)
    ===================================================================== */
-#view-analytics.an-flow #btnExport { display: none; }
-.fl-panel { margin-bottom: 14px; }
-.fl-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
-.fl-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; }
-.fl-head h3 .lic { color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.fl-panel { padding: 14px 16px; }
 .fl-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .fl-link { fill: none; stroke-opacity: .42; cursor: pointer; transition: stroke-opacity .2s; animation: fl-in .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d); }
 @keyframes fl-in { from { stroke-opacity: 0; } }
@@ -1841,3 +1837,32 @@ body.light .pin-btn.on { color: #d08a0a; }
 .st-hit { background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), .13) 12% 88%, transparent); }
 @media (max-width: 1250px) { .st-wrap { grid-template-columns: 206px minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .st-sec { animation: none; } }
+
+/* Отчёты: те же панели, что в настройках */
+#anNav .st-group:first-child { padding-top: 4px; }
+.st-sec > .an-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.an-head .btn { height: 34px; box-sizing: border-box; flex: none; }
+.an-head .btn.hidden, .an-bar .field.hidden { display: none; }
+.st-sec > .an-bar { margin: 0 0 14px; padding: 0; gap: 8px 14px; }
+body .an-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 14px; }
+.an-kpis .kpi { display: flex; flex-direction: column; justify-content: space-between; }
+.st-main .an-charts { margin: 0; gap: 14px; }
+.st-main .an-charts .dash-card { box-shadow: none; }
+.an-table { margin: 0; border: 1px solid var(--edge-soft); border-radius: 14px; background: rgba(var(--ink-rgb), .025); }
+.an-line { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.an-line b { color: var(--text); }
+.an-tools { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+.an-tools .btn { height: 34px; box-sizing: border-box; }
+.an-table th.num { text-align: right; }
+.an-table .btn-cell .btn { vertical-align: middle; height: 30px; box-sizing: border-box; }
+.an-table .grp-table tr.g-rep td { line-height: 28px; }
+.an-table .grp-table .g-open { height: 28px; box-sizing: border-box; line-height: 1; }
+@media (max-width: 1250px) {
+  .an-lbl { display: none; }
+  .an-table th { padding: 9px 6px; font-size: 10.5px; letter-spacing: 0; white-space: normal; vertical-align: bottom; }
+  .an-table td { padding: 8px 6px; }
+  .an-kpis { gap: 8px; }
+  .an-kpis .kpi { padding: 10px; }
+}
+/* узкое окно: кнопки в шапке «Головної» не сжимаются */
+@media (max-width: 1250px) { .h-top { gap: 8px; } .h-top > .btn { flex: none; padding-left: 9px; padding-right: 9px; } }

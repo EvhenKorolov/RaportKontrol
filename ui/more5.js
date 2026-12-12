@@ -569,8 +569,8 @@ function flowServices(list) {
   return { N, L, unit: t('flUnit2') };
 }
 /** Раскладка и рисование диаграммы потоков (SVG). */
-function sankeySvg(G, gi, W = 1000, H = 360) {
-  const cols = Math.max(...G.N.map(n => n.col)) + 1, NW = 14, PAD = 8, LBL = 150, RL = 230;
+function sankeySvg(G, gi, W = 1000, H = 360, LBL = 150, RL = 230) {
+  const cols = Math.max(...G.N.map(n => n.col)) + 1, NW = 14, PAD = 8;
   const byId = Object.fromEntries(G.N.map(n => [n.id, n]));
   G.N.forEach(n => { n.in = G.L.filter(l => l.t === n.id).reduce((a, l) => a + l.ids.length, 0); n.out = G.L.filter(l => l.s === n.id).reduce((a, l) => a + l.ids.length, 0); n.v = Math.max(n.in, n.out); });
   const nodes = G.N.filter(n => n.v > 0);
@@ -607,26 +607,15 @@ function flowListHtml() {
       return `<div class="pin-row" data-open="${r.id}" style="--c:var(--${st.cls}-rgb)">${pinBtn(r.id, 'pb-sm')}<div class="pin-main"><div class="pin-name">${hl(reportName(r))}</div>
         <div class="pin-sub muted small">${t('sentOn', ru(r.sent_date))}${r.title ? ' · ' + hl(r.title) : ''}</div></div><span class="pin-st">${st.txt}</span><span class="dg-chev">›</span></div>`; }).join('')}</div>`;
 }
-function renderFlow() {
-  const list = flowReports(), body = $('#anBody');
-  if (!list.length) { body.innerHTML = `<div class="glass panel empty">${t('flNone')}</div>`; return; }
+/** Карта движения: i = 0 — путь рапортов, 1 — ведомости по службам. Ширина рисунка — по месту, чтобы подписи не мельчали. */
+function flowHtml(i) {
+  const list = flowReports();
+  if (!list.length) return `<div class="empty">${t('flNone')}</div>`;
   FL.graphs = [flowJourney(list), flowServices(list)];
-  const svcH = Math.max(260, Math.min(520, FL.graphs[1].N.filter(n => n.col === 0).length * 46));
-  body.innerHTML = `<div class="glass panel fl-panel" style="--i:0"><div class="fl-head"><h3>${svgIc('flow')}${t('flTitle')}</h3><span class="muted small">${t('flHint')}</span></div>${sankeySvg(FL.graphs[0], 0, 1000, 330)}</div>
-    <div class="glass panel fl-panel" style="--i:1"><div class="fl-head"><h3>${svgIc('flow')}${t('flTitle2')}</h3></div>${sankeySvg(FL.graphs[1], 1, 1000, svcH)}</div>
-    <div class="glass panel fl-panel" id="flList" style="--i:2">${flowListHtml()}</div>`;
-}
-{
-  const _an5 = renderAnalytics;
-  renderAnalytics = function () {
-    if (ui.anTab !== 'flow') { $('#view-analytics').classList.remove('an-flow'); return _an5(); }
-    $('#view-analytics').classList.add('an-flow');
-    const sel = $('#anService'), cur = sel.value;     // список служб заполняет обычная вкладка — делаем то же
-    sel.innerHTML = `<option value="">${t('all')}</option>` + S.service_names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
-    renderFlow();
-  };
-  const tabs = $('#anTabs');
-  if (tabs && !tabs.querySelector('[data-t="flow"]')) tabs.insertAdjacentHTML('beforeend', `<button data-t="flow">${t('tabFlow')}</button>`);
+  const W = Math.max(760, $('#anBody').clientWidth - 34 || 1000);
+  const H = i ? Math.max(260, Math.min(520, FL.graphs[1].N.filter(n => n.col === 0).length * 46)) : 330;
+  return `<div class="st-card fl-panel" style="--i:0">${sankeySvg(FL.graphs[i], i, W, H, i ? 140 : 112, i ? 205 : 165)}</div>
+    <div class="st-card fl-panel" id="flList" style="--i:1">${flowListHtml()}</div>`;
 }
 function flSelect(el, persist) {
   const svg = el.closest('.fl-svg'); if (!svg) return;
@@ -651,7 +640,7 @@ document.addEventListener('click', e => { const el = e.target.closest('.fl-link,
     return out;
   };
 }
-function openFlow() { ui.anTab = 'flow'; go('analytics'); $$('#anTabs button').forEach(b => b.classList.toggle('active', b.dataset.t === 'flow')); renderAnalytics(); }
+const openFlow = () => openAnalytics('flow');
 document.addEventListener('click', e => { if (e.target.closest('[data-open-flow]')) openFlow(); });
 {
   const _home6 = renderHome;

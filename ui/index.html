@@ -119,20 +119,19 @@
     </section>
 
     <section class="view hidden" id="view-analytics">
-      <div class="toolbar">
-        <div class="seg" id="anTabs">
-          <button data-t="terms" class="active" data-i18n="tabTerms"></button>
-          <button data-t="missing" data-i18n="tabMissing"></button>
-        </div>
-        <label class="field inline"><span data-i18n="from"></span> <input type="date" id="anFrom"></label>
-        <label class="field inline"><span data-i18n="to"></span> <input type="date" id="anTo"></label>
-        <label class="field inline"><span data-i18n="service"></span>
-          <select id="anService"></select>
-        </label>
-        <div class="grow"></div>
-        <button class="btn" id="btnExport">⇩ <span data-i18n="export"></span></button>
+      <div class="st-wrap">
+        <nav class="glass st-nav" id="anNav"></nav>
+        <div class="glass st-main"><div class="st-sec">
+          <header class="an-head"><div><h2 id="anTitle"></h2><p id="anSub"></p></div>
+            <button class="btn" id="btnExport">⇩ <span data-i18n="export"></span></button></header>
+          <div class="toolbar an-bar">
+            <label class="field inline"><span data-i18n="from"></span> <input type="date" id="anFrom"></label>
+            <label class="field inline"><span data-i18n="to"></span> <input type="date" id="anTo"></label>
+            <label class="field inline" id="anSvcBox"><span data-i18n="service"></span> <select id="anService"></select></label>
+          </div>
+          <div id="anBody"></div>
+        </div></div>
       </div>
-      <div id="anBody"></div>
     </section>
 
     <section class="view hidden" id="view-settings">
@@ -216,5 +215,6 @@
 <script src="auto.js"></script>
 <script src="more5.js"></script>
 <script src="settings.js"></script>
+<script src="analytics.js"></script>
 </body>
 </html>

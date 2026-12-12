@@ -155,12 +155,14 @@ function stLayout(box) {
   // окно обновилось во время ввода в поиск — возвращаем курсор на место
   if (old.find != null) { const i = $('#stSearch'); i.focus(); i.setSelectionRange(old.find, old.find); }
 }
+/** Пункт меню разделов (настройки и отчёты): state — [текст, класс] под названием, n — число справа. */
+const stItem = (attr, ic, name, state, n, on) => `<button class="st-item${on ? ' active' : ''}" ${attr}${on ? ' aria-current="page"' : ''}>${svgIc(ic)}<span class="st-name">${esc(name)}${state ? `<small class="${state[1]}">${esc(state[0])}</small>` : ''}</span>${n ? `<b class="st-count">${n}</b>` : ''}</button>`;
 function stNavEl() {
   const st = S.settings; let group = '';
   const items = ST_SECTIONS.map(s => {
     const state = s.state?.(st), n = s.count?.() || 0, head = s.group && s.group !== group ? `<div class="st-group">${esc(t(s.group))}</div>` : '';
     group = s.group || '';
-    return `${head}<button class="st-item" data-st-go="${s.id}">${svgIc(s.ic)}<span class="st-name">${esc(t(s.name))}${state ? `<small class="${state[1]}">${esc(state[0])}</small>` : ''}</span>${n ? `<b class="st-count">${n}</b>` : ''}</button>`;
+    return head + stItem(`data-st-go="${s.id}"`, s.ic, t(s.name), state, n);
   }).join('');
   return stEl(`<nav class="glass st-nav" id="stNav"><label class="st-search">${svgIc('search')}<input id="stSearch" placeholder="${esc(t('stSearch'))}" value="${esc(ui.setQ || '')}" spellcheck="false"></label>
     ${items}<div class="st-none muted small hidden">${esc(t('stNothing'))}</div></nav>`);
@@ -189,14 +191,14 @@ function stFilter() {
   return found;
 }
 /** Открыть настройки сразу на нужном разделе. */
-function openSettings(id) { ui.setQ = ''; ui.setSec = id; go('settings'); $('.st-main').scrollTop = 0; }
+function openSettings(id) { ui.setQ = ''; ui.setSec = id; go('settings'); $('#view-settings .st-main').scrollTop = 0; }
 
 {
   const _render = renderSettings;
   renderSettings = function () {
     const a = document.activeElement;
     // запоминаем до перерисовки: она стирает прежнюю разметку
-    ui.setOld = { top: $('.st-main')?.scrollTop, nav: $('#stNav')?.scrollTop, find: a?.id === 'stSearch' ? a.selectionStart : null };
+    ui.setOld = { top: $('#view-settings .st-main')?.scrollTop, nav: $('#stNav')?.scrollTop, find: a?.id === 'stSearch' ? a.selectionStart : null };
     return _render();
   };
   const _set = settingsExtra;
@@ -204,13 +206,13 @@ function openSettings(id) { ui.setQ = ''; ui.setSec = id; go('settings'); $('.st
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-st-go]'); if (!b) return;
-  stShow(b.dataset.stGo); $('.st-main').scrollTop = 0;
+  stShow(b.dataset.stGo); $('#view-settings .st-main').scrollTop = 0;
 });
 document.addEventListener('input', e => {
   if (e.target.id !== 'stSearch') return;
   ui.setQ = e.target.value;
   const found = stFilter();
-  if (found.length && !found.includes(ui.setSec)) { stShow(found[0]); $('.st-main').scrollTop = 0; }
+  if (found.length && !found.includes(ui.setSec)) { stShow(found[0]); $('#view-settings .st-main').scrollTop = 0; }
 });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'stSearch' && e.key === 'Escape' && ui.setQ) { e.stopPropagation(); e.target.value = ui.setQ = ''; stFilter(); }

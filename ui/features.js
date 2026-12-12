@@ -1163,7 +1163,7 @@ function homeTodo({ late, soon, groups, toPack, noOrder, reports }) {
   }
   if (noOrder.length) items.push({ ic: '⚖', kind: 'order', text: t('tdNoOrder', noOrder.length), btn: `<button class="btn sm ghost" data-rfilter="noorder">${t('tdShow')}</button>` });
   const noFile = reports.filter(r => !r.files.length);
-  if (noFile.length) items.push({ ic: '📄', kind: 'order', text: t('tdNoFile', noFile.length), btn: `<button class="btn sm ghost" data-missing="#mNoFile">${t('tdShow')}</button>` });
+  if (noFile.length) items.push({ ic: '📄', kind: 'order', text: t('tdNoFile', noFile.length), btn: `<button class="btn sm ghost" data-missing="nofile">${t('tdShow')}</button>` });
   return `<div class="glass h-card h-todo${foldCls('todo')}" data-sec="todo" style="--i:2">${foldHead('💡 ' + t('hTodo'), items.length ? `<span class="muted">${items.length}</span>` : '')}
     ${items.length ? items.map(x => `<div class="td-row td-${x.kind}"><span class="td-ic">${x.ic}</span><span class="td-text">${esc(x.text)}</span>${x.btn}</div>`).join('')
       : `<div class="h-ok">✓ ${t('hTodoNone')}</div>`}</div>`;
@@ -1791,9 +1791,7 @@ function bindFeatures() {
     if (d.rfilter) { e.stopPropagation(); return gotoReports(d.rfilter); }
     if (d.scroll) { e.stopPropagation(); return scrollToEl(d.scroll); }
     if (d.missing) {
-      e.stopPropagation(); go('analytics'); ui.anTab = 'missing';
-      $$('#anTabs button').forEach(b => b.classList.toggle('active', b.dataset.t === 'missing')); renderAnalytics();
-      return setTimeout(() => scrollToEl(d.missing), 80);
+      e.stopPropagation(); return openAnalytics(d.missing);
     }
     if (d.cloud) { e.stopPropagation(); return cloudOne(+d.cloud); }
     if (d.cloudAll !== undefined) { e.stopPropagation(); return cloudAll(); }

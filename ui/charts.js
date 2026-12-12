@@ -159,7 +159,7 @@ function serviceTermsChart(summary, norm) {
 }
 
 /** По месяцам отправки: столбцы «запросов» и «получено», линия — средний срок. */
-function monthlyChart(rows, norm) {
+function monthlyChart(rows, norm, wide = 0) {   // wide — растянуть столбцы на эту ширину
   const by = {};
   for (const { r, s } of rows) {
     const m = r.sent_date.slice(0, 7);
@@ -171,7 +171,7 @@ function monthlyChart(rows, norm) {
   const list = Object.values(by).sort((a, b) => a.m.localeCompare(b.m)).slice(-12);
   if (!list.length) return `<div class="empty">${t('noData')}</div>`;
   const L = 34, R = 40, top = 14, ch = 150, bottom = 34;
-  const colW = Math.min(90, Math.max(46, 640 / list.length));
+  const colW = wide ? Math.max(46, wide / list.length) : Math.min(90, Math.max(46, 640 / list.length));
   const W = list.length * colW, H = top + ch + bottom;
   const maxC = Math.max(...list.map(g => g.total), 1);
   const avgs = list.map(g => g.n ? g.sum / g.n : null);
@@ -181,7 +181,7 @@ function monthlyChart(rows, norm) {
   for (let k = 0; k <= 4; k++) { const y = top + ch * k / 4; grid += `<line x1="${L}" y1="${y}" x2="${L + W}" y2="${y}" class="tl-grid"/>
     <text x="${L - 6}" y="${y + 4}" class="tl-tick" text-anchor="end">${Math.round(maxC * (4 - k) / 4)}</text>
     <text x="${L + W + 6}" y="${y + 4}" class="tl-tick" style="fill:var(--order)">${(maxD * (4 - k) / 4).toFixed(0)}</text>`; }
-  const bw = Math.min(18, colW / 3.2);
+  const bw = Math.min(wide ? 26 : 18, colW / 3.2);
   const cols = list.map((g, i) => {
     const cx = L + i * colW + colW / 2;
     const [y, mo] = g.m.split('-');

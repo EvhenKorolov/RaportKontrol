@@ -13,7 +13,7 @@ const ui = {
   openReportId: null,
   dash: null,            // { date, reportId } — открытая панель даты
   dashAnim: false,
-  anTab: 'terms',
+  anTab: 'terms', anSec: 'over',
   animate: true,         // анимировать появление при следующей отрисовке
   calDir: '',
   expanded: new Set(),   // раскрытые рапорты в панели дня
@@ -1123,8 +1123,8 @@ function missingData() {
     const lost = s.files.filter(f => !f.exists);
     if (lost.length) out.push({ r, s, what: t('lackLost', lost.map(f => f.name).join(', ')) });
   }
-  const svc = $('#anService').value, from = $('#anFrom').value, to = $('#anTo').value;
-  const noReportFile = svc ? [] : S.reports.filter(r => matches(r) && (!from || r.sent_date >= from) && (!to || r.sent_date <= to) && !r.files.length);
+  const from = $('#anFrom').value, to = $('#anTo').value;
+  const noReportFile = S.reports.filter(r => matches(r) && (!from || r.sent_date >= from) && (!to || r.sent_date <= to) && !r.files.length);
   return { out, noReportFile };
 }
 
@@ -1132,74 +1132,6 @@ function missingData() {
 function ordersData() {
   const from = $('#anFrom').value, to = $('#anTo').value;
   return S.reports.filter(r => matches(r) && (!from || r.sent_date >= from) && (!to || r.sent_date <= to));
-}
-
-function renderAnalytics() {
-  const sel = $('#anService'), cur = sel.value;
-  sel.innerHTML = `<option value="">${t('all')}</option>` + S.service_names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
-  const body = $('#anBody');
-  body.classList.toggle('stagger', ui.animate);
-  if (ui.anTab === 'terms') {
-    const { rows, summary } = termsData();
-    const got = rows.filter(x => x.s.days != null);
-    const avg = got.length ? (got.reduce((a, x) => a + x.s.days, 0) / got.length).toFixed(1) : null;
-    const ords = ordersData(), withOrd = ords.filter(r => r.has_order);
-    const ordT = withOrd.filter(r => r.order_days != null);
-    const ordAvg = ordT.length ? (ordT.reduce((a, r) => a + r.order_days, 0) / ordT.length).toFixed(1) : null;
-    body.innerHTML = `
-      <div class="summary" style="--i:0">
-        <div class="kpi glass"><span>${t('aWithOrder')}</span><b style="color:var(--order)"><span data-count="${withOrd.length}">0</span> ${t('of')} ${ords.length}</b></div>
-        <div class="kpi glass"><span>${t('aRequests')}</span><b data-count="${rows.length}">0</b></div>
-        <div class="kpi glass"><span>${t('aReceived')}</span><b data-count="${got.length}">0</b></div>
-        <div class="kpi glass"><span>${t('aAvg')}</span><b>${avg != null ? `<span data-count="${avg}">0</span> ${t('dShort')}` : '—'}</b></div>
-        <div class="kpi glass"><span>${t('aOverNorm')}</span><b style="color:var(--late)" data-count="${rows.filter(x => x.s.overdue).length}">0</b></div>
-      </div>
-      ${analyticsCharts(rows, summary)}
-      <div class="h2" style="--i:2">${t('byService')}</div>
-      <div class="glass table-wrap" style="--i:2"><table>
-        <tr><th>${t('thService')}</th><th>${t('thRequests')}</th><th>${t('thReceived')}</th><th>${t('thExpected')}</th><th>${t('thAvg')}</th><th>${t('thMin')}</th><th>${t('thMax')}</th><th>${t('thOver')}</th></tr>
-        ${summary.map(g => `<tr><td>${hl(g.name)}</td><td class="num">${g.total}</td><td class="num">${g.got}</td><td class="num">${g.wait}</td>
-          <td class="num">${g.got ? (g.sum / g.got).toFixed(1) : '—'}</td><td class="num">${g.got ? g.min : '—'}</td><td class="num">${g.got ? g.max : '—'}</td>
-          <td class="num" style="${g.late ? 'color:var(--late)' : ''}">${g.late}</td></tr>`).join('') || `<tr><td colspan="8" class="empty">${t('noData')}</td></tr>`}
-      </table></div>
-      <div class="h2" style="--i:3">${t('ordersTitle')}${ordAvg != null ? ` <span class="muted small">· ${t('aAvg')}: ${ordAvg} ${t('dShort')}</span>` : ''}</div>
-      <div class="glass table-wrap" style="--i:3"><table>
-        <tr><th>${t('thReport')}</th><th>${t('thSent')}</th><th>${t('order')}</th><th>${t('thOrderDate')}</th><th>${t('thOrderTerm')}</th><th>${t('thStatus')}</th></tr>
-        ${ords.map(r => `<tr class="click" data-open="${r.id}"><td>${hl(reportName(r))}</td><td>${ru(r.sent_date)}</td><td>${orderChip(r)}</td>
-          <td>${ru(r.order_date)}</td><td class="num">${r.order_days ?? (r.has_order ? '—' : `<span class="muted">${CH.diff(r.sent_date, S.today)} (${t('waitingSuffix')})</span>`)}</td>
-          <td>${r.has_order ? `<span class="badge done">${t('sOrderOk')}</span>` : `<span class="badge late">${t('sOrderNo')}</span>`}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">${t('noData')}</td></tr>`}
-      </table></div>
-      <div class="h2 with-tools" style="--i:3">${t('detailed')}
-        <span class="grow"></span><button class="btn sm ghost" data-grp-all="open">${t('expandAll')}</button><button class="btn sm ghost" data-grp-all="close">${t('collapseAll')}</button></div>
-      <div class="glass table-wrap" style="--i:4">${detailedGrouped(rows)}</div>`;
-  } else {
-    const { out, noReportFile } = missingData();
-    const noOrder = $('#anService').value ? [] : ordersData().filter(r => !r.has_order);
-    body.innerHTML = `
-      <div class="summary" style="--i:0">
-        <button class="kpi glass kpi-link" data-scroll="#mSheets"><span>${t('mNoSheets')}</span><b style="color:var(--late)" data-count="${out.filter(x => !x.s.files.length).length}">0</b></button>
-        <button class="kpi glass kpi-link" data-scroll="#mNoFile"><span>${t('mNoReportFile')}</span><b style="color:var(--warn)" data-count="${noReportFile.length}">0</b></button>
-        <button class="kpi glass kpi-link" data-scroll="#mNoOrder"><span>${t('mNoOrder')}</span><b style="color:var(--order)" data-count="${noOrder.length}">0</b></button>
-      </div>
-      ${noOrder.length ? `<div class="h2" id="mNoOrder" style="--i:1">${t('mReportsNoOrder')}</div>
-      <div class="glass table-wrap" style="--i:2"><table><tr><th>${t('thReport')}</th><th>${t('thSent')}</th><th>${t('thTopic')}</th><th>${t('thPassed')}</th><th></th></tr>
-        ${noOrder.map(r => `<tr class="click" data-open="${r.id}"><td>${hl(reportName(r))}</td><td>${ru(r.sent_date)}</td><td>${hl(r.title)}</td>
-          <td class="num">${Math.max(0, CH.diff(r.sent_date, S.today))}</td><td class="btn-cell">${missBtns(r)}</td></tr>`).join('')}
-      </table></div>` : ''}
-      <div class="h2" id="mSheets" style="--i:1">${t('mLackSheets')}</div>
-      <div class="glass table-wrap" style="--i:2"><table>
-        <tr><th>${t('thReport')}</th><th>${t('thSent')}</th><th>${t('thService')}</th><th>${t('thPassed')}</th><th>${t('thLack')}</th><th></th></tr>
-        ${out.map(({ r, s, what }) => `<tr class="click" data-open="${r.id}"><td>${hl(reportName(r))}</td><td>${ru(r.sent_date)}</td><td>${hl(s.name)}</td>
-          <td class="num" style="${s.overdue ? 'color:var(--late)' : ''}">${s.days ?? s.open_days}</td><td>${esc(what)}</td>
-          <td class="btn-cell">${s.files.length ? '' : `<button class="btn sm" data-pick="service:${s.id}">＋ ${t('attachSheet')}</button>`}${pending(s) ? `<button class="btn sm ghost" data-remind="${s.id}" title="${esc(t('remindOne'))}">📋</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">${t('mAllHere')}</td></tr>`}
-      </table></div>
-      ${noReportFile.length ? `<div class="h2" id="mNoFile" style="--i:3">${t('mReportsNoFile')}</div>
-      <div class="glass table-wrap" style="--i:4"><table><tr><th>${t('thReport')}</th><th>${t('thSent')}</th><th>${t('thTopic')}</th><th>${t('thPassed')}</th><th></th></tr>
-        ${noReportFile.map(r => `<tr class="click" data-open="${r.id}"><td>${hl(reportName(r))}</td><td>${ru(r.sent_date)}</td><td>${hl(r.title)}</td>
-          <td class="num">${Math.max(0, CH.diff(r.sent_date, S.today))}</td><td class="btn-cell">${missBtns(r)}</td></tr>`).join('')}
-      </table></div>` : ''}`;
-  }
-  if (ui.animate) countUp(body); else $$('[data-count]', body).forEach(el => { el.textContent = el.dataset.count; });
 }
 
 /** Графики вкладки «Сроки выполнения». */
@@ -1221,7 +1153,7 @@ function analyticsCharts(rows, summary) {
         { value: cnt.over, color: 'var(--late)', label: t('chOverdue') },
       ], pct, t('chInTermPct'))}</div>
     <div class="glass dash-card"><div class="dash-card-t">${t('chByService')}${n ? ' · ' + t('normInfo', t('days', n)) : ''}</div>${serviceTermsChart(summary, n)}</div>
-    <div class="glass dash-card wide"><div class="dash-card-t">${t('chMonthly')}</div>${monthlyChart(rows, n)}</div>
+    <div class="glass dash-card wide"><div class="dash-card-t">${t('chMonthly')}</div>${monthlyChart(rows, n, Math.max(560, ($('#anBody').clientWidth || 860) - 112))}</div>
   </div>`;
 }
 
@@ -1268,7 +1200,7 @@ function detailedGrouped(rows) {
 }
 
 async function exportAnalytics() {
-  const period = [$('#anFrom').value && t('periodFrom', ru($('#anFrom').value)), $('#anTo').value && t('periodTo', ru($('#anTo').value))].filter(Boolean).join(' ');
+  const period = [$('#anFrom').value && t('periodFrom', ru($('#anFrom').value)), $('#anTo').value && t('periodTo', ru($('#anTo').value)), $('#anService').value].filter(Boolean).join(' ');
   let title, sheets;
   if (ui.anTab === 'terms') {
     const { rows, summary } = termsData();
@@ -1501,9 +1433,7 @@ function bind() {
     ui.reportGroup = b.dataset.g; localStorage.setItem('reportGroup', ui.reportGroup); ui.animate = true; renderReports(); ui.animate = false; };
   $('#reportFilter').onclick = e => { const b = e.target.closest('button'); if (!b) return;
     ui.filter = b.dataset.f; ui.animate = true; $$('#reportFilter button').forEach(x => x.classList.toggle('active', x === b)); renderReports(); ui.animate = false; };
-  $('#anTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    ui.anTab = b.dataset.t; ui.animate = true; $$('#anTabs button').forEach(x => x.classList.toggle('active', x === b)); renderAnalytics(); ui.animate = false; };
-  ['#anFrom', '#anTo', '#anService'].forEach(s => $(s).onchange = renderAnalytics);
+  ['#anFrom', '#anTo', '#anService'].forEach(s => $(s).onchange = () => renderAnalytics());
   $('#btnExport').onclick = exportAnalytics;
 
   // Настройки (содержимое перерисовывается, поэтому делегирование)
