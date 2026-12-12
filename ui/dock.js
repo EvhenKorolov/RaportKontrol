@@ -1,6 +1,6 @@
 /* ================= Нижнее меню и переключатель темы =================
    Меню: вокруг линзы активного раздела идёт своё движение, у каждого раздела — своё.
-   Переключатель: солнце рассыпается на пиксели и собирается луной, бегунок можно тянуть. */
+   Переключатель «Затмение»: тень закрывает месяц, остаётся золотое кольцо, из него вырастает солнце; каплю можно тянуть. */
 const px2 = { hash: n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }, mix: (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), rgb: (c, a = 1) => `rgba(${c.map(Math.round)},${a})` };
 
 /* ================= Меню: движение вокруг активного раздела =================
@@ -118,58 +118,104 @@ const DFX = {
   for (const el of [dock, document.body, $('#detailOverlay'), $('#dashOverlay')]) mo.observe(el, { attributes: true, attributeFilter: ['class'] });
 }
 
-/* ================= Переключатель светлая / тёмная ================= */
-const MSW = { w: 70, h: 36, t: null, to: 0, raf: 0, last: 0, moon: [], sun: [] };
-for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
-  const d = Math.hypot(x, y);
-  if (d <= 5.6 && Math.hypot(x - 2.8, y + 2) > 4.7) MSW.moon.push([x, y]);
-  if (d <= 3.1 || ((x === 0 || y === 0) && d >= 4.6 && d <= 6) || (Math.abs(x) === Math.abs(y) && Math.abs(x) === 4)) MSW.sun.push([x, y]);
-}
-MSW.moon.push([4, -5], [5, -4], [3, -4], [4, -3], [4, -4]);   // звёздочка рядом с луной
-/** t: 0 — солнце (светлая тема), 1 — луна (тёмная). */
+/* ================= Переключатель светлая / тёмная: «Затмение» =================
+   t: 0 — солнце (светлая тема), 1 — месяц (тёмная). Тема меняется на вспышке (flash), волной от кнопки. */
+const MSW = { w: 82, h: 36, t: null, to: 0, raf: 0, last: 0, ms: 1100, flash: .38, goal: null, drag: false };
 function mswDraw() {
-  const cv = $('#modeSw canvas'), { w, h } = MSW, { hash, mix, rgb } = px2, k = Math.max(2, devicePixelRatio);
-  if (cv.width !== Math.round(w * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
-  const c = cv.getContext('2d'), t = MSW.t, e = t * t * (3 - 2 * t), r = h * .3, gp = 2.5, kw = h - gp * 2 + 1, kh = h - gp * 2, kx = gp + (w - gp * 2 - kw) * e, kc = kx + kw / 2, ky = h / 2;
-  const col = mix([255, 170, 60], [110, 215, 255], e), box = (x, y, W, H, R) => { c.beginPath(); c.roundRect(x, y, W, H, R); };
-  c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h); c.save(); box(0, 0, w, h, r); c.clip();
-  let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, rgb(mix([190, 197, 213], [8, 9, 14], e))); g.addColorStop(1, rgb(mix([222, 227, 238], [24, 26, 37], e))); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.shadowColor = rgb(col, .95); c.shadowBlur = h * .34 * k; c.shadowOffsetY = h * .06 * k; box(kx, gp, kw, kh, r * .84); c.fillStyle = rgb(col); c.fill(); c.shadowColor = 'transparent';
-  g = c.createLinearGradient(0, gp, 0, h); g.addColorStop(0, rgb(mix([255, 255, 255], [112, 118, 142], e))); g.addColorStop(1, rgb(mix([226, 231, 242], [56, 60, 80], e))); c.fillStyle = g; box(kx, gp, kw, kh, r * .84); c.fill();
-  g = c.createConicGradient(Math.PI * (.5 - e * 2) - 1.3, kc, ky); g.addColorStop(0, rgb(col, 0)); g.addColorStop(.2, rgb(col)); g.addColorStop(.42, rgb(col, 0)); g.addColorStop(1, rgb(col, 0)); c.strokeStyle = g; c.lineWidth = 1.5; box(kx + .8, gp + .8, kw - 1.6, kh - 1.6, r * .8); c.stroke();
-  const s = h * .05, burst = Math.sin(Math.PI * t); c.fillStyle = rgb(mix([226, 124, 8], [248, 242, 222], e));
-  for (let i = 0, n = Math.max(MSW.moon.length, MSW.sun.length); i < n; i++) {
-    const a = MSW.sun[i % MSW.sun.length], b = MSW.moon[i % MSW.moon.length], q = hash(i) * 6.283 + t * 5, f = burst * h * (.1 + .2 * hash(i + 9));
-    c.fillRect(kc + (a[0] + (b[0] - a[0]) * e) * s + Math.cos(q) * f - s * .46, ky + (a[1] + (b[1] - a[1]) * e) * s + Math.sin(q) * f - s * .46, s * .92, s * .92);
+  const cv = $('#modeSw canvas'), { w, h, t } = MSW, { mix, rgb } = px2, K = Math.max(2, devicePixelRatio), TAU = Math.PI * 2;
+  if (cv.width !== Math.round(w * K)) { cv.width = Math.round(w * K); cv.height = Math.round(h * K); }
+  const c = cv.getContext('2d'), sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const u = 1 - t, L = sm(.56, .84, u), gp = h * .055, kw = w * .485, kh = h - gp * 2, kx = gp + (w - gp * 2 - kw) * sm(0, 1, t), cx = kx + kw / 2, cy = h / 2;
+  const gold = [255, 206, 132], white = [255, 255, 255], ecl = sm(.2, .46, u) * (1 - sm(.6, .84, u)), box = (x, y, W, H, r) => { c.beginPath(); c.roundRect(x, y, W, H, r); };
+  const ray = (a, r1, r2) => { c.beginPath(); c.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); c.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); c.stroke(); };
+  let g; const lin = (x0, y0, x1, y1, ...st) => { g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([s, col]) => g.addColorStop(s, col)); return g; };
+  c.setTransform(K, 0, 0, K, 0, 0); c.clearRect(0, 0, w, h); c.save(); c.lineCap = c.lineJoin = 'round';
+
+  // дорожка и тень капли
+  c.save(); box(0, 0, w, h, h / 2); c.clip();
+  c.fillStyle = lin(0, 0, w * .5, h, [0, rgb(mix([16, 14, 14], [214, 208, 204], L), .62 + .2 * L)], [.55, rgb(mix([8, 8, 10], [240, 234, 228], L), .7 + .15 * L)], [1, rgb(mix([58, 50, 46], [224, 216, 210], L), .62 + .2 * L)]); c.fillRect(0, 0, w, h);
+  if (L > 0 && L < 1) { g = c.createRadialGradient(cx, cy, 0, cx, cy, w * .8); g.addColorStop(0, rgb([255, 232, 196], .5 * Math.sin(L * Math.PI))); g.addColorStop(1, rgb([255, 232, 196], 0)); c.fillStyle = g; c.fillRect(0, 0, w, h); }
+  c.shadowColor = rgb([0, 0, 0], .5 - .28 * L); c.shadowBlur = h * .12 * K; c.shadowOffsetY = h * .03 * K; box(kx, gp, kw, kh, kh * .48); c.fillStyle = rgb(mix([24, 22, 22], [214, 206, 200], L), .9); c.fill(); c.restore();
+  c.lineWidth = 1; c.strokeStyle = lin(0, 0, w, h, [0, rgb([255, 250, 244], .42 + .4 * L)], [.5, rgb([255, 250, 244], .16 + .3 * L)], [1, rgb([255, 244, 230], .72 + .2 * L)]); box(.5, .5, w - 1, h - 1, h / 2); c.stroke();
+  if (L) { c.strokeStyle = rgb([92, 80, 72], .34 * L); box(1, 1, w - 2, h - 2, h / 2); c.stroke(); }
+
+  // подсказка на свободной стороне: контур солнца или месяца
+  c.strokeStyle = rgb(mix([226, 220, 214], [84, 74, 66], L)); c.lineWidth = 1.1;
+  const sunA = .75 * sm(.82, 1, t), moonA = .85 * sm(.82, 1, u);
+  if (sunA) { c.save(); c.translate(gp + kw / 2, cy); c.globalAlpha = sunA; c.beginPath(); c.arc(0, 0, 2.1, 0, TAU); c.stroke(); for (let i = 0; i < 8; i++) ray(i / 8 * TAU, 3.5, 4.6); c.restore(); }
+  if (moonA) {
+    const r = h * .142, b = r * .8, dx = r * .5, dy = -r * .46, q = Math.hypot(dx, dy), al = Math.atan2(dy, dx), A = Math.acos((r * r + q * q - b * b) / (2 * r * q)), B = Math.acos((b * b + q * q - r * r) / (2 * b * q));
+    c.save(); c.translate(w - gp - kw / 2, cy); c.globalAlpha = moonA; c.beginPath(); c.arc(0, 0, r, al + A, al - A + TAU); c.arc(dx, dy, b, al + Math.PI + B, al + Math.PI - B, true); c.closePath(); c.stroke(); c.restore();
   }
+
+  // стеклянная капля: тело, блики, кромка
+  c.save(); box(kx, gp, kw, kh, kh * .48); c.clip();
+  c.fillStyle = lin(kx, gp, kx + kw * .3, gp + kh, [0, rgb(mix([70, 66, 64], [226, 220, 216], L))], [.45, rgb(mix([20, 19, 20], [206, 198, 193], L))], [1, rgb(mix([34, 30, 28], [228, 216, 206], L))]); c.fillRect(kx, gp, kw, kh);
+  const blob = (x, y, rx, ry, rot, a, col) => { c.save(); c.translate(kx + kw * x, gp + kh * y); c.rotate(rot); c.scale(1, ry / rx); g = c.createRadialGradient(0, 0, 0, 0, 0, kw * rx); g.addColorStop(0, rgb(col, a)); g.addColorStop(1, rgb(col, 0)); c.fillStyle = g; c.fillRect(-kw, -kw * 3, kw * 2, kw * 6); c.restore(); };
+  blob(.3 + .2 * u, .1, .42, .12, -.12, .22 + .3 * L, white); blob(.82 - .6 * ecl, .86, .24, .12, -.5, .34 * t + .12 + .2 * L, mix(white, gold, .4)); blob(.96, .5, .12, .3, 0, .12 + .18 * L, white);
+  if (ecl) blob(.5, .5, .42, .42, 0, .16 * ecl, gold);
+  c.lineWidth = h * .045; c.strokeStyle = rgb(mix(white, [96, 82, 74], L), .13 + .12 * L); box(kx, gp, kw, kh, kh * .48); c.stroke(); c.restore();
+  g = c.createConicGradient(Math.PI * .02, cx, cy); for (const [s, a, k] of [[0, .3], [.1, .95, 1], [.2, .7, 1], [.32, .16], [.5, .22], [.62, .85], [.72, .45], [.86, .12], [1, .3]]) g.addColorStop(s, rgb(k ? mix(white, gold, .55) : white, a));
+  c.strokeStyle = g; c.lineWidth = 1.1; box(kx + .5, gp + .5, kw - 1, kh - 1, kh * .475); c.stroke();
+
+  // светило
+  const R = h * .207, cover = sm(.12, .44, u), rays = sm(.6, .84, u), shrink = sm(.64, 1, u), r = R * (1 - .42 * shrink), dark = mix([22, 19, 17], [46, 40, 35], L);
+  c.translate(cx, cy);
+  if (ecl) { g = c.createRadialGradient(0, 0, R * .8, 0, 0, R * 2.2); g.addColorStop(0, rgb(gold, .28 * ecl)); g.addColorStop(1, rgb(gold, 0)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 2.2, 0, TAU); c.fill(); }
+  if (cover < 1) {   // месяц — диск без наехавшей на него тени
+    c.save(); c.beginPath(); c.rect(-w, -h, w * 2, h * 2); c.arc(R * .5 * (1 - cover), -R * .46 * (1 - cover), R * (.84 + .16 * cover), 0, TAU); c.clip('evenodd');
+    c.fillStyle = rgb(mix([252, 247, 241], [255, 232, 190], cover)); c.shadowColor = rgb(gold, .8 * cover); c.shadowBlur = h * .06 * K; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.restore();
+  }
+  if (cover > .5) {   // тень и золотое кольцо вокруг неё; к концу тень становится солнцем
+    const a = sm(.5, 1, cover), ra = a * (1 - sm(.54, .72, u));
+    c.fillStyle = lin(-r, -r, r, r, [0, rgb(mix(dark, [120, 108, 98], .28 * L), a)], [1, rgb(dark, a)]); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    if (ra > .01) { c.save(); c.strokeStyle = lin(-R, R, R, -R, [0, rgb([238, 170, 92], ra)], [1, rgb([255, 250, 238], ra)]); c.lineWidth = 1.4; c.shadowColor = rgb(gold, ra); c.shadowBlur = h * .05 * K; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.restore(); }
+  }
+  const bead = sm(.4, .5, u) * (1 - sm(.56, .66, u));   // яркая точка на кольце
+  if (bead) { const x = R * Math.cos(-.6), y = R * Math.sin(-.6); g = c.createRadialGradient(x, y, 0, x, y, R * .75); g.addColorStop(0, rgb([255, 255, 250], bead)); g.addColorStop(.18, rgb([255, 244, 214], bead * .75)); g.addColorStop(1, rgb(gold, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, R * .75, 0, TAU); c.fill(); }
+  if (rays) { c.strokeStyle = rgb(mix([255, 222, 160], dark, sm(.1, .7, L))); c.lineWidth = 1.5; const a0 = r + R * (.08 + .3 * shrink); for (let i = 0; i < 8; i++) ray(i / 8 * TAU, a0, a0 + R * .42 * rays); }
   c.restore();
 }
+/** Новая тема расходится кругом от переключателя. Без поддержки или при «уменьшить движение» — сразу. */
+function themeWave(apply) {
+  const root = document.documentElement;
+  if (!document.startViewTransition || DFX.calm.matches || document.hidden) { apply(); return Promise.resolve(); }
+  const b = $('#modeSw').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.classList.add('theme-wave');
+  const vt = document.startViewTransition(apply);
+  vt.ready.then(() => root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 650, easing: 'cubic-bezier(.3,.1,.3,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  return vt.finished.catch(() => {}).then(() => root.classList.remove('theme-wave'));
+}
+let mswFlash = () => {};
 function mswTo(v) {
   MSW.to = v;
-  if (MSW.t == null || DFX.calm.matches) { MSW.t = v; return mswDraw(); }
-  if (MSW.raf || MSW.t === v) return;
+  if (MSW.t == null || DFX.calm.matches || document.hidden) { cancelAnimationFrame(MSW.raf); MSW.raf = 0; MSW.t = v; mswDraw(); return mswFlash(); }
+  if (MSW.raf) return;
   MSW.last = performance.now();
   const step = ms => {
-    const d = MSW.to - MSW.t; MSW.t += Math.sign(d) * Math.min(Math.abs(d), Math.max(0, Math.min(50, ms - MSW.last)) / 700); MSW.last = ms;
-    mswDraw(); MSW.raf = MSW.t === MSW.to ? 0 : requestAnimationFrame(step);
+    const d = MSW.to - MSW.t; MSW.t += Math.sign(d) * Math.min(Math.abs(d), Math.max(0, Math.min(50, ms - MSW.last)) / MSW.ms); MSW.last = ms;
+    mswDraw(); MSW.raf = MSW.t === MSW.to ? 0 : requestAnimationFrame(step); mswFlash();
   };
   MSW.raf = requestAnimationFrame(step);
 }
 {
-  const sw = $('#modeSw'); sw.innerHTML = '<canvas aria-hidden="true"></canvas>';
-  const _sync = syncModeSw;
-  syncModeSw = () => { _sync(); mswTo(document.body.classList.contains('light') ? 0 : 1); };
+  const sw = $('#modeSw'), _sync = syncModeSw, _toggle = toggleMode, isDark = () => !document.body.classList.contains('light');
+  sw.innerHTML = '<canvas aria-hidden="true"></canvas>';
+  syncModeSw = () => { _sync(); if (MSW.goal == null && !MSW.drag) mswTo(isDark() ? 1 : 0); };
+  /** Сначала затмение, сама тема — на вспышке. Повторный щелчок до вспышки возвращает всё назад. */
+  const head = dark => { MSW.goal = dark === isDark() ? null : dark; mswTo(dark ? 1 : 0); };
+  mswFlash = () => { if (MSW.goal != null && (MSW.goal ? MSW.t > MSW.flash : MSW.t < MSW.flash)) { MSW.goal = null; _toggle(); } };
+  toggleMode = () => head(!(MSW.goal ?? isDark()));
   let x0 = null, t0 = 0, moved = false;
   sw.addEventListener('pointerdown', e => { if (e.button) return; x0 = e.clientX; t0 = MSW.t; moved = false; sw.setPointerCapture(e.pointerId); });
   sw.addEventListener('pointermove', e => {
     if (x0 == null) return; const d = e.clientX - x0;
     if (!moved && Math.abs(d) < 4) return;
-    moved = true; cancelAnimationFrame(MSW.raf); MSW.raf = 0; MSW.t = Math.max(0, Math.min(1, t0 + d / (MSW.w - MSW.h))); mswDraw();
+    moved = MSW.drag = true; cancelAnimationFrame(MSW.raf); MSW.raf = 0; MSW.t = Math.max(0, Math.min(1, t0 + d / (MSW.w * .48))); mswDraw();
   });
   const end = e => {
     if (x0 == null) return; x0 = null; if (!moved) return;
-    const dark = MSW.t > .5, now = !document.body.classList.contains('light');
-    if (e.type === 'pointerup' && dark !== now) toggleMode(); else mswTo(now ? 1 : 0);
+    MSW.drag = false; head(e.type === 'pointerup' ? MSW.t > .5 : isDark());
   };
   sw.addEventListener('pointerup', end); sw.addEventListener('pointercancel', end);
   sw.addEventListener('click', e => { if (moved) { moved = false; e.stopImmediatePropagation(); } }, true);   // тянули, а не щёлкали

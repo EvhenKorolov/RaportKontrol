@@ -1951,9 +1951,12 @@ body:not(.light) .dp-wd.off, body:not(.light) .dp-d.off { color: color-mix(in sr
 /* =====================================================================
    Переключатель темы и движение вокруг активного раздела (dock.js)
    ===================================================================== */
-body .mode-sw { order: 99; position: relative; flex: none; width: 70px; height: 36px; padding: 0; margin-left: 4px; border: 0; border-radius: 11px; background: none; cursor: grab; touch-action: none; transition: filter .2s ease; }
+body .mode-sw { order: 99; position: relative; flex: none; width: 82px; height: 36px; padding: 0; margin-left: 4px; border: 0; border-radius: 999px; background: none; cursor: grab; touch-action: none; transition: filter .2s ease; }
 body .mode-sw:active { cursor: grabbing; } body .mode-sw:hover { filter: brightness(1.06); }
-body .mode-sw canvas { display: block; width: 70px; height: 36px; border-radius: inherit; box-shadow: 0 0 0 1px rgba(var(--ink-rgb), .1), 0 6px 14px -6px rgba(0,0,0,.4); }
+body .mode-sw canvas { display: block; width: 82px; height: 36px; border-radius: inherit; box-shadow: 0 6px 14px -6px rgba(0,0,0,.4); }
 body .mode-sw:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .8); outline-offset: 3px; }
 .dock-fx { position: absolute; left: -34px; top: -34px; z-index: 0; pointer-events: none; }
 body .dock.min .dock-fx { display: none; }
+/* смена темы волной от переключателя: снимок новой темы открывается кругом, обычное перетекание цветов на это время выключено */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-wave body, html.theme-wave body *, html.theme-wave body *::before, html.theme-wave body *::after { transition: none !important; }

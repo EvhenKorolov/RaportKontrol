@@ -94,7 +94,7 @@ Analytics and Settings use the same layout. Home and Analytics sections can also
 - 48 themes (dark, light, Air Assault and Ukraine themes), frosted-glass interface, compact mode, tray and autostart,
   taskbar icon badges, keyboard shortcuts (F1) and a command palette (**Ctrl+K**).
 - **Animated bottom menu**: a glass lens slides to the active section, and each section has its own motion around it: fireflies, breeze, ticked days, flying sheets, bars and gears.
-- **Pixel sun/moon theme switch** that can be clicked or dragged.
+- **Eclipse theme switch**: click or drag the glass drop; the moon is eclipsed, a golden ring turns into the sun, and the new theme spreads across the window from the switch.
 - **Report path** at the top of a card: sent → sheets → order → package, with dates and the days between the steps.
 - **Themed date picker** with weekends and holidays marked; in Analytics a period takes two clicks or one preset. Typing dates still works.
 - **Ring charts** highlight a segment on hover and open the list of its reports on click.

@@ -594,8 +594,8 @@ async function toggleMode() {
   let id = cur.dark ? (s.theme_light || 'light') : (s.theme_dark || 'dark');
   if (!themeById(id) || themeById(id).dark === cur.dark) id = cur.dark ? 'light' : 'dark';
   S.settings = { ...s, theme: id };                 // сразу, не дожидаясь сохранения
-  applyTheme();
-  setState(await call('save_settings', { theme: id }));
+  const wave = themeWave(applyTheme), st = await call('save_settings', { theme: id });
+  await wave; setState(st);                         // перерисовка — после волны, чтобы она шла плавно
 }
 /* ---------- Нижняя плавающая панель: стеклянная линза под активной кнопкой ---------- */
 function moveDockLens(instant) {
