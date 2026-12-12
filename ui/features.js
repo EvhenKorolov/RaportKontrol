@@ -597,6 +597,21 @@ async function toggleMode() {
   applyTheme();
   setState(await call('save_settings', { theme: id }));
 }
+/* ---------- Нижняя плавающая панель: стеклянная линза под активной кнопкой ---------- */
+function moveDockLens(instant) {
+  const dock = document.getElementById('dock'); if (!dock) return;
+  const lens = dock.querySelector('.dock-lens'), b = dock.querySelector('.nav-btn.active');
+  if (!lens || !b) return;
+  const x = b.offsetLeft, w = b.offsetWidth, prev = +lens.dataset.x;
+  if (instant || isNaN(prev)) lens.style.transition = 'none';
+  else {
+    lens.style.transition = '';
+    if (Math.abs(prev - x) > 4) { lens.classList.remove('stretch'); void lens.offsetWidth; lens.classList.add('stretch'); }
+  }
+  lens.style.width = (w + 12) + 'px'; lens.style.transform = `translateX(${x - 6}px)`;
+  lens.dataset.x = x;
+  if (instant || isNaN(prev)) requestAnimationFrame(() => { lens.style.transition = ''; });
+}
 async function pickTheme(id) {
   const x = themeById(id); if (!x) return;
   const key = x.dark ? 'theme_dark' : 'theme_light';
@@ -1026,7 +1041,7 @@ function bindDockMin() {
     localStorage.setItem('dock_min', min ? '1' : '0');
     btn.setAttribute('aria-label', t('dockHide')); dock.setAttribute('aria-label', min ? t('dockShow') : '');
     dock.classList.remove('pop'); void dock.offsetWidth; dock.classList.add('pop');
-    requestAnimationFrame(() => { alignBottomBar(); });
+    requestAnimationFrame(() => { moveDockLens(true); alignBottomBar(); });
   };
   btn.addEventListener('click', e => { e.stopPropagation(); set(true); });
   // свёрнутая панель: любой щелчок по значку разворачивает её
@@ -1035,7 +1050,7 @@ function bindDockMin() {
 }
 
 /** Подсказки «что сделать»: короткий список дел с кнопкой прямо в строке. */
-function todoItems({ late, soon, groups, toPack, noOrder, reports }) {
+function homeTodo({ late, soon, groups, toPack, noOrder, reports }) {
   const items = [];
   for (const list of groups) {
     const last = list.map(x => x.s.last_reminder).filter(Boolean).sort().pop();
@@ -1055,10 +1070,6 @@ function todoItems({ late, soon, groups, toPack, noOrder, reports }) {
   if (noOrder.length) items.push({ ic: '⚖', kind: 'order', text: t('tdNoOrder', noOrder.length), btn: `<button class="btn sm ghost" data-home-go="order">${t('tdShow')}</button>` });
   const noFile = reports.filter(r => !r.files.length);
   if (noFile.length) items.push({ ic: '📄', kind: 'order', text: t('tdNoFile', noFile.length), btn: `<button class="btn sm ghost" data-missing="nofile">${t('tdShow')}</button>` });
-  return items;
-}
-function homeTodo(d) {
-  const items = todoItems(d);
   return `<div class="glass h-card h-todo" data-sec="todo" style="--i:2">${cardHead('💡 ' + t('hTodo'), items.length ? `<span class="muted">${items.length}</span>` : '')}
     ${items.length ? items.map(x => `<div class="td-row td-${x.kind}"><span class="td-ic">${x.ic}</span><span class="td-text">${esc(x.text)}</span>${x.btn}</div>`).join('')
       : `<div class="h-ok">✓ ${t('hTodoNone')}</div>`}</div>`;
@@ -1632,6 +1643,9 @@ function bindFeatures() {
   bindHotkeys();
   document.getElementById('modeSw')?.addEventListener('click', toggleMode);
   syncModeSw();
+  new ResizeObserver(() => moveDockLens(true)).observe(document.getElementById('dock'));
+  document.fonts?.ready.then(() => moveDockLens(true));
+  setTimeout(() => moveDockLens(true), 60);
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); e.stopPropagation(); openPalette(); }
   }, true);

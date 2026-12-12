@@ -1,56 +1,7 @@
 /* ================= Нижнее меню и переключатель темы =================
-   Меню: видны цветные значки разделов, активный раскрывается в капсулу с названием и живым числом.
+   Меню: вокруг линзы активного раздела идёт своё движение, у каждого раздела — своё.
    Переключатель: солнце рассыпается на пиксели и собирается луной, бегунок можно тянуть. */
-Object.assign(I18N.ru, {
-  dkTodo: n => n ? `${n} ${pluralRu(n, 'дело', 'дела', 'дел')}` : 'всё сделано', dkToday: n => `${n} сегодня`, dkMonth: n => `${n} за месяц`, dkDates: n => `${n} ${pluralRu(n, 'дата', 'даты', 'дат')}`,
-  dkLate: n => `${n} ${pluralRu(n, 'просрочен', 'просрочены', 'просрочено')}`, dkOpen: n => `${n} в работе`, dkAll: 'всё выполнено', dkOnTime: n => `${n}% в срок`, dkNoData: 'нет данных', dkBackup: d => `копия ${d}`, dkNoBackup: 'без копии' });
-Object.assign(I18N.uk, {
-  dkTodo: n => n ? `${n} ${pluralRu(n, 'справа', 'справи', 'справ')}` : 'усе зроблено', dkToday: n => `${n} сьогодні`, dkMonth: n => `${n} за місяць`, dkDates: n => `${n} ${pluralRu(n, 'дата', 'дати', 'дат')}`,
-  dkLate: n => `${n} ${pluralRu(n, 'прострочений', 'прострочені', 'прострочено')}`, dkOpen: n => `${n} в роботі`, dkAll: 'усе виконано', dkOnTime: n => `${n}% вчасно`, dkNoData: 'немає даних', dkBackup: d => `копія ${d}`, dkNoBackup: 'без копії' });
-Object.assign(I18N.en, {
-  dkTodo: n => n ? `${n} to do` : 'all done', dkToday: n => `${n} today`, dkMonth: n => `${n} this month`, dkDates: n => `${n} ${plEn(n, 'date', 'dates')}`,
-  dkLate: n => `${n} overdue`, dkOpen: n => `${n} in progress`, dkAll: 'all completed', dkOnTime: n => `${n}% on time`, dkNoData: 'no data', dkBackup: d => `backup ${d}`, dkNoBackup: 'no backup' });
-
 const px2 = { hash: n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }, mix: (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), rgb: (c, a = 1) => `rgba(${c.map(Math.round)},${a})` };
-
-/* ================= Меню: подписи и числа ================= */
-/** Число под названием раздела: что там происходит прямо сейчас. */
-function dockInfo(view) {
-  const list = S.reports || [];
-  if (view === 'home') return t('dkTodo', todoItems(homeData()).length);
-  if (view === 'calendar') {
-    const n = list.filter(r => r.sent_date === S.today).length;
-    return n ? t('dkToday', n) : t('dkMonth', list.filter(r => r.sent_date.slice(0, 7) === S.today.slice(0, 7)).length);
-  }
-  if (view === 'doccal') { const n = new Set(list.map(docDate).filter(Boolean)).size; return n ? t('dkDates', n) : t('dkNoData'); }
-  if (view === 'reports') {
-    const late = list.filter(r => !r.complete && r.overdue).length, open = list.filter(r => !r.complete).length;
-    return !list.length ? t('dkNoData') : late ? t('dkLate', late) : open ? t('dkOpen', open) : t('dkAll');
-  }
-  if (view === 'analytics') {
-    const all = list.flatMap(r => r.services), ok = all.filter(s => s.days != null && !(svcNorm(s) && s.days > svcNorm(s))).length;
-    return all.length ? t('dkOnTime', Math.round(ok / all.length * 100)) : t('dkNoData');
-  }
-  const last = S.settings.backup_dir && S.settings.backup_last;
-  return last ? t('dkBackup', ru(last.slice(0, 10)).slice(0, 5)) : t('dkNoBackup');
-}
-{
-  const dock = $('#dock');
-  $$('.nav-btn', dock).forEach(b => {
-    const tx = document.createElement('span'); tx.className = 'nt';
-    tx.append($('.lbl', b), Object.assign(document.createElement('small'), { className: 'nsub' })); b.append(tx);
-  });
-  const _paint = paintDock;
-  paintDock = () => {
-    _paint();
-    $$('.nav-btn', dock).forEach(b => {
-      const s = dockInfo(b.dataset.view), el = $('.nsub', b); if (el.textContent !== s) el.textContent = s;
-      b.dataset.tipText = `${$('.lbl', b).textContent} · ${s}`;
-    });
-  };
-  const _go = go;
-  go = view => { _go(view); DFX.start(); };
-}
 
 /* ================= Меню: движение вокруг активного раздела =================
    Рисуется только пока панель видна и окно активно; при «уменьшить движение» — неподвижно. */
@@ -72,20 +23,37 @@ const DFX = {
     const m = this.pad, k = Math.max(1, devicePixelRatio), W = dock.offsetWidth + m * 2, H = dock.offsetHeight + m * 2, c = this.c.getContext('2d');
     if (this.c.width !== Math.round(W * k) || this.c.height !== Math.round(H * k)) { this.c.width = Math.round(W * k); this.c.height = Math.round(H * k); this.c.style.width = W + 'px'; this.c.style.height = H + 'px'; }
     c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
-    const r = { x: b.offsetLeft + m, y: b.offsetTop + m, w: b.offsetWidth, h: b.offsetHeight, r: b.offsetHeight / 2 }, col = this.col[this.view];
+    const r = this.box(dock, b), col = this.col[this.view];
     c.save();
     if (this.view !== 'reports') { c.beginPath(); c.rect(0, 0, W, H); c.roundRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, r.r); c.clip('evenodd'); }
     if (!document.body.classList.contains('light') && this.view !== 'reports') c.globalCompositeOperation = 'lighter';
     c.globalAlpha = .9; this[this.view](c, r, tm, col, p * .5); c.restore();
   },
+  /** Где сейчас линза: рисунок едет вместе с ней, пока она скользит к новому разделу. */
+  box(dock, b) {
+    const l = $('.dock-lens', dock), m = this.pad, a = l.getBoundingClientRect(), o = dock.getBoundingClientRect(), k = o.width / dock.offsetWidth || 1;
+    const q = a.width ? { x: (a.left - o.left) / k, y: (a.top - o.top) / k, w: a.width / k, h: a.height / k } : { x: b.offsetLeft - 6, y: b.offsetTop, w: b.offsetWidth + 12, h: b.offsetHeight };
+    return { x: q.x + m, y: q.y + m, w: q.w, h: q.h, r: q.h / 2 };
+  },
   ring(c, b, d) { c.beginPath(); c.roundRect(b.x - d, b.y - d, b.w + d * 2, b.h + d * 2, b.r + d); c.stroke(); },
-  /** Главная — огоньки, календарь — ветер, календарь рапортов — лепестки, рапорты — листы, отчёты — лучи, настройки — орбита. */
+  /** Точка на контуре линзы: k — доля пути (0…1), d — отступ наружу; n — направление от линзы. */
+  edge(b, k, d) {
+    const R = b.h / 2, half = Math.max(0, b.w - b.h), P = 2 * half + 2 * Math.PI * R; let s = (k % 1 + 1) % 1 * P, a, x, y;
+    if (s < half) { a = -Math.PI / 2; x = b.x + R + s; y = b.y + R; }
+    else if ((s -= half) < Math.PI * R) { a = -Math.PI / 2 + s / R; x = b.x + b.w - R; y = b.y + R; }
+    else if ((s -= Math.PI * R) < half) { a = Math.PI / 2; x = b.x + b.w - R - s; y = b.y + R; }
+    else { a = Math.PI / 2 + (s - half) / R; x = b.x + R; y = b.y + R; }
+    return { x: x + Math.cos(a) * (R + d), y: y + Math.sin(a) * (R + d), a };
+  },
+  /** Главная — светлячки, календарь — ветер, календарь рапортов — дни отмечаются по кругу, рапорты — листы, отчёты — столбики, настройки — шестерёнки. */
   home(c, b, tm, col, p) {
     const { hash, mix, rgb } = px2;
-    for (let i = 0; i < 44; i++) {
-      const l = (tm * (.35 + hash(i) * .4) + hash(i + 7)) % 1, x = b.x + b.w * (.06 + .88 * hash(i + 3)) + Math.sin(tm * 3 + i) * 4 * l, e = Math.abs((x - b.x) / b.w - .5) * 2;
-      const y = b.y + b.h * .3 * e ** 4 + 3 - l * 50 * p * (1 - e * .4), s = 8 * (1 - l) * p * (.5 + hash(i + 5));
-      c.fillStyle = rgb(mix([255, 214, 110], col, l), .55 * (1 - l)); c.beginPath(); c.ellipse(x, y, s * .75, s * 1.5, 0, 0, 7); c.fill();
+    for (let i = 0; i < 13; i++) {
+      const dir = i % 2 ? 1 : -1, at = s => this.edge(b, hash(i) + dir * s * (.018 + .022 * hash(i + 3)), (7 + 9 * hash(i + 6) + Math.sin(s * (.8 + hash(i + 2)) + i * 2) * 5) * p * 2);
+      const on = Math.max(0, Math.sin(tm * (.9 + hash(i + 8) * .9) + i * 1.7)) ** .7 * (.3 + .7 * Math.abs(Math.sin(at(tm).a))), cl = mix([255, 226, 130], col, hash(i + 4) * .8);
+      for (let n = 5; n > 0; n--) { const q = at(tm - n * .16); c.fillStyle = rgb(cl, on * .09 * (6 - n)); c.beginPath(); c.arc(q.x, q.y, 1.5 - n * .18, 0, 7); c.fill(); }
+      const q = at(tm), g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, 7); g.addColorStop(0, rgb(cl, on * .75)); g.addColorStop(1, rgb(cl, 0));
+      c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y, 7, 0, 7); c.fill(); c.fillStyle = rgb(mix(cl, document.body.classList.contains('light') ? col : [255, 255, 255], .6), on); c.beginPath(); c.arc(q.x, q.y, 1.7, 0, 7); c.fill();
     }
   },
   calendar(c, b, tm, col, p) {
@@ -94,11 +62,15 @@ const DFX = {
     c.setLineDash([]);
   },
   doccal(c, b, tm, col, p) {
-    const { hash, mix, rgb } = px2;
-    for (let i = 0; i < 18; i++) {
-      const l = (tm * .16 + hash(i)) % 1, a = hash(i + 4) * 6.283, d = l * 40 * p;
-      c.save(); c.translate(b.x + b.w / 2 + Math.cos(a) * (b.w / 2 + d), b.y + b.h / 2 + Math.sin(a) * (b.h / 2 + d) + l * l * 6); c.rotate(a + tm * .8 + i);
-      c.fillStyle = rgb(mix([255, 170, 226], col, hash(i + 2)), Math.sin(l * Math.PI) * .9); c.beginPath(); c.moveTo(-4.5, 0); c.quadraticCurveTo(0, -4.5, 4.5, 0); c.quadraticCurveTo(0, 4.5, -4.5, 0); c.fill(); c.restore();
+    const { rgb } = px2, n = Math.round((2 * (b.w - b.h) + Math.PI * (b.h + 18)) / 13), head = tm * 5 % (n + 9);
+    c.lineWidth = 1.1; c.lineCap = c.lineJoin = 'round';
+    for (let i = 0; i < n; i++) {   // клетки-дни вокруг линзы: волна заполняет их и ставит отметки
+      const age = head - i, k = Math.max(0, Math.min(1, age / 1.2)), out = Math.max(0, Math.min(1, (head - n - 5) / 3)), f = k * (1 - out), hop = Math.sin(k * Math.PI), q = this.edge(b, i / n, 18 * p + hop * 3), s = (3.7 + hop * 1.4) * Math.min(1, p * 2);
+      const side = Math.max(0, Math.min(1, (Math.abs(Math.sin(q.a)) - .55) / .3)); if (!side) continue;   // сбоку — подписи соседних разделов
+      c.save(); c.globalAlpha *= side; c.translate(q.x, q.y); c.rotate(q.a + Math.PI / 2);
+      c.strokeStyle = rgb(col, .4 + .5 * f); c.beginPath(); c.roundRect(-s, -s, s * 2, s * 2, 2); c.stroke();
+      if (f) { c.fillStyle = rgb(col, .75 * f); c.fill(); c.globalCompositeOperation = 'source-over'; c.strokeStyle = `rgba(255,255,255,${f})`; c.beginPath(); c.moveTo(-s * .5, 0); c.lineTo(-s * .1, s * .42); c.lineTo(s * .55, -s * .42); c.stroke(); }
+      c.restore();
     }
   },
   reports(c, b, tm, col, p) {
@@ -110,22 +82,30 @@ const DFX = {
     }
   },
   analytics(c, b, tm, col, p) {
-    const { hash, rgb } = px2, n = 30, P = 2 * (b.w - b.h) + Math.PI * b.h, half = b.w - b.h;
-    c.lineCap = 'round'; c.lineWidth = 2;
-    for (let i = 0; i < n; i++) {   // лучи идут от края капсулы наружу
-      let d = ((i + tm * .25) % n) / n * P, x, y, nx = 0, ny = -1; const R = b.h / 2;
-      if (d < half) { x = b.x + R + d; y = b.y; }
-      else if ((d -= half) < Math.PI * R) { const a = -Math.PI / 2 + d / R; nx = Math.cos(a); ny = Math.sin(a); x = b.x + b.w - R + nx * R; y = b.y + R + ny * R; }
-      else if ((d -= Math.PI * R) < half) { x = b.x + b.w - R - d; y = b.y + b.h; ny = 1; }
-      else { const a = Math.PI / 2 + (d - half) / R; nx = Math.cos(a); ny = Math.sin(a); x = b.x + R + nx * R; y = b.y + R + ny * R; }
-      const len = (7 + 13 * Math.abs(Math.sin(tm * .9 + hash(i) * 6))) * p, g = c.createLinearGradient(x, y, x + nx * len, y + ny * len);
-      g.addColorStop(0, rgb(col, .9)); g.addColorStop(1, rgb(col, 0)); c.strokeStyle = g; c.beginPath(); c.moveTo(x + nx, y + ny); c.lineTo(x + nx * len, y + ny * len); c.stroke();
+    const { hash, mix, rgb } = px2, x0 = b.x + b.r * .75, w = b.w - b.r * 1.5, n = Math.max(5, Math.round(w / 9)), st = w / n, pts = [];
+    for (let i = 0; i < n; i++) {   // столбики растут из-за линзы, по вершинам бежит точка
+      const h = (9 + 19 * (.5 + .5 * Math.sin(tm * (.7 + hash(i) * .7) + i * 1.3)) * (.55 + .45 * i / (n - 1))) * p * 2, x = x0 + st * i + st / 2, dip = b.r - Math.sqrt(Math.max(0, b.r ** 2 - Math.max(0, b.x + b.r - x, x - (b.x + b.w - b.r)) ** 2)), y = b.y - h;
+      const g = c.createLinearGradient(0, y, 0, b.y + dip); g.addColorStop(0, rgb(col, .95)); g.addColorStop(1, rgb(col, .3));
+      c.fillStyle = g; c.beginPath(); c.roundRect(x - st * .31, y, st * .62, h + dip + 1, [2, 2, 0, 0]); c.fill(); pts.push([x, y - 4]);
     }
+    c.strokeStyle = rgb(mix(col, document.body.classList.contains('light') ? [90, 60, 0] : [255, 255, 255], .45), .8); c.lineWidth = 1.3; c.lineJoin = 'round'; c.beginPath(); pts.forEach(q => c.lineTo(...q)); c.stroke();
+    const k = (.5 - .5 * Math.cos(tm * .9)) * (n - 1), i = Math.min(n - 2, Math.floor(k)), a = pts[i], e = pts[i + 1], f = k - i;
+    c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(a[0] + (e[0] - a[0]) * f, a[1] + (e[1] - a[1]) * f, 2.6, 0, 7); c.fill();
   },
   settings(c, b, tm, col, p) {
-    const d = 7 * p, P = 2 * (b.w - b.h) + Math.PI * (b.h + d * 2);
-    c.lineWidth = 1; c.strokeStyle = px2.rgb(col, .45); this.ring(c, b, d);
-    c.lineWidth = 3.4; c.lineCap = 'round'; c.strokeStyle = px2.rgb(px2.mix(col, [255, 255, 255], document.body.classList.contains('light') ? 0 : .35)); c.setLineDash([.1, P / 7 - .1]); c.lineDashOffset = -tm * 14; this.ring(c, b, d); c.setLineDash([]);
+    const { mix, rgb } = px2, light = document.body.classList.contains('light');
+    // шестерёнки выглядывают из-за линзы и крутят друг друга: скорость обратна числу зубьев
+    const gear = (x, y, R, z, turn, al) => {
+      c.save(); c.translate(x, y); c.rotate(turn); c.beginPath();
+      for (let i = 0; i < z; i++) { const a = i / z * 6.2832, u = 6.2832 / z; for (const [k, r] of [[-.3, R - 2.6], [-.17, R], [.17, R], [.3, R - 2.6]]) c.lineTo(Math.cos(a + k * u) * r, Math.sin(a + k * u) * r); }
+      c.closePath(); c.moveTo(R * .36, 0); c.arc(0, 0, R * .36, 0, 6.2832, true);
+      c.fillStyle = rgb(mix(col, light ? [60, 80, 115] : [255, 255, 255], .18), al); c.fill('evenodd'); c.restore();
+    };
+    const up = 1 - p * 2, w = tm * .5, A = [b.x + b.w * .3, b.y - 1 + up * 16], R1 = 15, R2 = 10, an = -.42, d = R1 + R2 - 2.4;
+    gear(A[0], A[1], R1, 12, w, .85);
+    // вторая в зацеплении: её зуб попадает во впадину первой
+    gear(A[0] + Math.cos(an) * d, A[1] + Math.sin(an) * d, R2, 8, an + Math.PI + Math.PI / 8 - (w - an) * 1.5, .7);
+    gear(b.x + b.w - 5 - up * 10, b.y + b.h * .8, 11, 9, -w * 1.2, .6);
   },
 };
 {
