@@ -1314,7 +1314,6 @@ function renderSettings() {
       <label class="field">${t('setNorm')}<input type="number" min="0" id="setNorm" value="${esc(st.norm_days ?? 10)}">
         <small>${t('setNormHint')}</small></label>
       <label class="check" style="margin-bottom:14px"><input type="checkbox" id="setWorkdays" ${st.workdays === '1' ? 'checked' : ''}><span class="switch"></span>${t('setWorkdays')}</label>
-      <button class="btn primary" id="btnSaveSettings">${t('save')}</button>
     </div>
     <div class="glass panel" style="--i:1">
       <h2>${t('setEmblem')}</h2>
@@ -1511,10 +1510,6 @@ function bind() {
   $('#settingsBody').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.lang) return setLang(b.dataset.lang);
-    if (b.id === 'btnSaveSettings') {
-      setState(await call('save_settings', { norm_days: Math.max(0, +$('#setNorm').value || 0), unit_name: $('#setUnit').value.trim() }));
-      return toast(t('settingsSaved'), 'good');
-    }
     if (b.id === 'btnArchiveDir') return setState(await call('pick_archive_dir'));
     if (b.id === 'btnEmblem') { S = await call('pick_emblem'); await loadEmblem(); return setState(); }
     if (b.id === 'btnEmblemClear') { S = await call('clear_emblem'); await loadEmblem(); return setState(); }

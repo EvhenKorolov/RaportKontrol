@@ -308,7 +308,7 @@ new MutationObserver(() => {
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 iconizeAll(document.body);
 
-/* ================= Сворачивание разделов: колонки доски и разделы настроек =================
+/* ================= Сворачивание колонок доски =================
    Щелчок по заголовку сворачивает раздел; что свёрнуто — запоминается на этом компьютере. */
 Object.assign(I18N.ru, { foldSec: 'Свернуть или развернуть', themes_scene: 'Пейзажи' });
 Object.assign(I18N.uk, { foldSec: 'Згорнути або розгорнути', themes_scene: 'Пейзажі' });
@@ -332,25 +332,9 @@ const foldBtn = () => `<span class="fold-chev" title="${esc(t('foldSec'))}">${sv
       .replace(/<div class="bd-head">([\s\S]*?<\/span>)<\/div>/g, `<div class="bd-head" data-bd-fold title="${esc(t('foldSec'))}">$1${foldBtn()}</div>`);
   };
 }
-// настройки: шеврон у заголовка каждого раздела
-{
-  const _set5 = settingsExtra;
-  settingsExtra = function (box) {
-    _set5(box);
-    const f = foldSet();
-    box.querySelectorAll(':scope > .panel').forEach((p, i) => {
-      const h = p.querySelector(':scope > h2'); if (!h || h.querySelector('.fold-chev')) return;
-      p.dataset.fold = 'set:' + (p.id || i);
-      h.setAttribute('data-set-fold', ''); h.insertAdjacentHTML('beforeend', foldBtn());
-      p.classList.toggle('folded', f.has(p.dataset.fold));
-    });
-  };
-}
 document.addEventListener('click', e => {
   const bh = e.target.closest('[data-bd-fold]');
   if (bh) { const col = bh.closest('.bd-col'); col.classList.toggle('folded', foldFlip('bd:' + col.dataset.bd)); return; }
-  const sh = e.target.closest('[data-set-fold]');
-  if (sh && !e.target.closest('button, a, input, label, select')) { const p = sh.closest('.panel'); p.classList.toggle('folded', foldFlip(p.dataset.fold)); }
 });
 
 /* ================= Новые темы «Пейзажи»: векторный рисунок на всё окно ================= */

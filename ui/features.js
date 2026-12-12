@@ -579,7 +579,7 @@ function themePicker() {
   return `<div class="theme-pick" id="themePick">${row(t('themesDark'), THEMES.filter(x => x.dark && !x.group))}${row(t('themesLight'), THEMES.filter(x => !x.dark && !x.group))}
     ${THEME_GROUPS.map(g => row(t('themes_' + g), THEMES.filter(x => x.group === g))).join('')}
     <label class="check" style="margin-top:10px"><input type="checkbox" id="setThemeAuto" ${auto ? 'checked' : ''}><span class="switch"></span>${t('themeAuto')}</label>
-    <small class="muted" style="display:block;margin:-4px 0 12px">${t('themeAutoHint')}</small></div>`;
+    </div>`;
 }
 /* ---------- Переключатель светлая/тёмная (линза едет на другую сторону) ---------- */
 function syncModeSw() {
@@ -1247,13 +1247,13 @@ function cloudSettings(st) {
     ${st.cloud_dir ? `<button class="btn" data-cloud-all>☁ ${t('cloudAll')}</button>` : ''}</div>`;
 }
 async function cloudOne(id) {
-  if (!S.settings.cloud_dir) { toast(t('cloudNeedDir'), 'bad'); return go('settings'); }
+  if (!S.settings.cloud_dir) { toast(t('cloudNeedDir'), 'bad'); return openSettings('archive'); }
   const res = await call('backup_package', id);
   setState(res.state);
   toast('☁ ' + t('cloudDone', res.files) + `<br><span class="small">${esc(res.path)}</span>`, 'good');
 }
 async function cloudAll() {
-  if (!S.settings.cloud_dir) { toast(t('cloudNeedDir'), 'bad'); return go('settings'); }
+  if (!S.settings.cloud_dir) { toast(t('cloudNeedDir'), 'bad'); return openSettings('archive'); }
   const res = await call('backup_all_packages', false);
   setState(res.state);
   toast('☁ ' + t('cloudAllDone', res.done, res.failed.length) + res.failed.map(f => `<br><span class="small">${esc(f.label)}: ${esc(f.error)}</span>`).join(''), res.failed.length ? 'bad' : 'good');
@@ -1566,7 +1566,7 @@ function settingsExtra(box) {
     <div class="glass panel wide-panel" style="--i:6">
       <h2>🗑 ${t('setTrash')} <span class="muted small">${(S.trash || []).length || ''}</span>${(S.trash || []).length ? `<span class="grow"></span><button class="btn sm danger" id="btnTrashClear">${t('trashClear')}</button>` : ''}</h2>
       <p class="muted small" style="margin-top:0">${t('setTrashHint')}</p>
-      ${trashHtml()}
+      <div id="trashBody">${trashHtml()}</div>
     </div>
     <div class="glass panel wide-panel" style="--i:7">
       <h2>🕓 ${t('setHistory')}</h2>
