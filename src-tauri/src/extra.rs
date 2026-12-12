@@ -103,8 +103,12 @@ pub fn join_tags(tags: &[String]) -> String {
 
 // ---------- журнал изменений ----------
 
+/// Процесс запущен ИИ-помощником (--mcp) — в журнале его правки помечаются.
+pub static AGENT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 pub fn user() -> String {
-    std::env::var("USERNAME").unwrap_or_default()
+    let name = std::env::var("USERNAME").unwrap_or_default();
+    if AGENT.load(std::sync::atomic::Ordering::Relaxed) { format!("{name} · AI") } else { name }
 }
 
 /// Название рапорта для журнала и корзины: номер или «от дд.мм.гггг».

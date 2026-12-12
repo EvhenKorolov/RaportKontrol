@@ -351,6 +351,12 @@ function autoPanelHtml() {
         <div class="muted small" id="auRepStat"></div></div>
       <div class="tool-box"><h3>📄 ${t('auDoc')}</h3><p class="muted small">${t('auDocHint')}</p>
         <div class="tool-row"><button class="btn sm primary" data-au-act="new-doc">＋ ${t('pfPick')}</button></div></div>
+      <div class="tool-box"><h3>🤖 ${t('mcpTitle')}</h3><p class="muted small">${t('mcpHint')}</p>
+        <div class="tool-row au-row"><label class="au-field"><span>${t('mcpAccess')}</span><select data-au-mcp>
+          ${['', 'read', 'write'].map(v => `<option value="${v}" ${(st.mcp_access || '') === v ? 'selected' : ''}>${t('mcpAcc_' + (v || 'off'))}</option>`).join('')}</select></label></div>
+        ${ck('mcp_docs', st.mcp_docs === '1', t('mcpDocs'))}
+        <div class="tool-row"><button class="btn sm" data-au-act="mcp-copy">📋 ${t('mcpCopy')}</button></div>
+        <p class="muted small mcp-how">${t('mcpHow')}</p></div>
     </div></div>`;
 }
 function fillAutoPanel() {
@@ -407,11 +413,13 @@ document.addEventListener('change', async e => {
   if (el.dataset.au) { await auSave({ [el.dataset.au]: el.checked ? '1' : '0' }); toast(t('settingsSaved'), 'good'); if (el.checked && el.dataset.au.startsWith('rep_')) autoReports(); return; }
   if ('auTime' in el.dataset && el.value) { await auSave({ morning_time: el.value }); toast(t('settingsSaved'), 'good'); return; }
   if ('auFmt' in el.dataset) { await auSave({ rep_fmt: el.value }); toast(t('settingsSaved'), 'good'); return; }
+  if ('auMcp' in el.dataset) { await auSave({ mcp_access: el.value }); toast(t('settingsSaved'), 'good'); return; }
   if ('auNames' in el.dataset) { await auSave({ weapon_names: el.value.trim() }); toast(t('settingsSaved'), 'good'); weaponsRun(false); }
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-au-act]'); if (!b) return;
   const a = b.dataset.auAct;
+  if (a === 'mcp-copy') { try { await copyText(await auInv('mcp_config')); } catch (e) { toast(t('error') + ': ' + esc(e?.message || e), 'bad'); } return; }
   if (a === 'morning') return morningRun(true);
   if (a === 'rep-week') return autoReports('week');
   if (a === 'rep-month') return autoReports('month');
@@ -446,3 +454,33 @@ Object.assign(I18N.en, { wpTitle: 'Weapon numbers', wpNoDir: 'No scan folder cho
   wpNames: 'Weapon names', wpNamesPh: '', wpNamesHint: 'Comma-separated. Empty — the standard list. The number is looked for after the name: "АК-74 № 1234567", "ПМ ЕВ 4521".',
   wpStat: (r, n, c) => `Files recognised: ${r} of ${n} · copied to reports: ${c}`, wpReading: (d, n) => `reading ${d} of ${n}…`,
   wpRecent: 'Recent copies', wpStarted: 'Folder check started in the background', wpCopied: n => `Weapon scans copied to report folders: ${n}` });
+
+/* ---------- ИИ-помощник (MCP): данные изменил другой процесс — обновляем окно ---------- */
+{
+  let seen = null, busy = false;
+  setInterval(async () => {
+    if (busy || !S?.settings?.mcp_access) { if (!busy) seen = null; return; }
+    busy = true;
+    try {
+      const v = await auInv('data_version');
+      if (seen === null) seen = v;
+      else if (v !== seen && !document.activeElement?.matches?.('input, textarea, select')) {   // не мешаем вводу
+        setState(await call('get_state'));
+        seen = v;
+        toast(t('mcpChanged'), 'good');
+      }
+    } catch (e) { console.warn('mcp', e); } finally { busy = false; }
+  }, 4000);
+}
+Object.assign(I18N.ru, { mcpTitle: 'ИИ-помощник (MCP)', mcpAccess: 'Доступ', mcpAcc_off: 'Выключен', mcpAcc_read: 'Только чтение', mcpAcc_write: 'Чтение и заполнение',
+  mcpHint: 'Помощник на этом компьютере сможет узнавать сроки и искать рапорты, а с заполнением — создавать рапорты, ставить даты и прикреплять файлы. Удалять он не может, его правки помечены в журнале «AI». Прочитанные данные помощник передаёт своему ИИ-сервису в интернете.',
+  mcpDocs: 'Разрешить поиск по тексту документов', mcpCopy: 'Скопировать настройку', mcpHow: 'Вставьте её в помощник: в Claude Desktop — Settings → Developer → Edit Config, затем перезапустите его.',
+  mcpChanged: 'ИИ-помощник обновил данные' });
+Object.assign(I18N.uk, { mcpTitle: 'ШІ-помічник (MCP)', mcpAccess: 'Доступ', mcpAcc_off: 'Вимкнено', mcpAcc_read: 'Лише читання', mcpAcc_write: 'Читання і заповнення',
+  mcpHint: 'Помічник на цьому комп’ютері зможе дізнаватися строки й шукати рапорти, а із заповненням — створювати рапорти, ставити дати і прикріплювати файли. Видаляти він не може, його правки позначено в журналі «AI». Прочитані дані помічник передає своєму ШІ-сервісу в інтернеті.',
+  mcpDocs: 'Дозволити пошук у тексті документів', mcpCopy: 'Скопіювати налаштування', mcpHow: 'Вставте його в помічник: у Claude Desktop — Settings → Developer → Edit Config, потім перезапустіть його.',
+  mcpChanged: 'ШІ-помічник оновив дані' });
+Object.assign(I18N.en, { mcpTitle: 'AI assistant (MCP)', mcpAccess: 'Access', mcpAcc_off: 'Off', mcpAcc_read: 'Read only', mcpAcc_write: 'Read and fill in',
+  mcpHint: 'An assistant on this computer can check deadlines and find reports and, with filling in allowed, create reports, set dates and attach files. It cannot delete anything, and its edits are marked "AI" in the log. The assistant sends the data it reads to its AI service on the internet.',
+  mcpDocs: 'Allow searching document text', mcpCopy: 'Copy configuration', mcpHow: 'Paste it into the assistant: in Claude Desktop, Settings → Developer → Edit Config, then restart it.',
+  mcpChanged: 'The AI assistant updated the data' });

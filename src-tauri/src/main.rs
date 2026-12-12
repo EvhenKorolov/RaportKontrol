@@ -20,6 +20,7 @@ mod textindex;
 mod tools;
 mod auto;
 mod weapons;
+mod mcp;
 
 use chrono::{Local, NaiveDate};
 use rusqlite::{params, Connection};
@@ -574,6 +575,11 @@ fn get_state(db: State<Db>) -> Res<Value> {
 #[tauri::command]
 fn save_report(db: State<Db>, data: ReportIn) -> Res<Value> {
     let mut c = db.0.lock().map_err(err)?;
+    let id = save_report_core(&mut c, data)?;
+    Ok(json!({ "id": id, "state": build_state(&c)? }))
+}
+/// Создание и правка рапорта с записью в журнал; возвращает id.
+fn save_report_core(c: &mut Connection, data: ReportIn) -> Res<i64> {
     let number = data.number.unwrap_or_default().trim().to_string();
     let title = data.title.unwrap_or_default().trim().to_string();
     let note = data.note.unwrap_or_default().trim().to_string();
@@ -684,8 +690,7 @@ fn save_report(db: State<Db>, data: ReportIn) -> Res<Value> {
         }
     }
     tx.commit().map_err(err)?;
-
-    Ok(json!({ "id": report_id, "state": build_state(&c)? }))
+    Ok(report_id)
 }
 
 #[tauri::command]
@@ -698,35 +703,47 @@ fn delete_report(db: State<Db>, report_id: i64) -> Res<Value> {
 #[tauri::command]
 fn set_received(db: State<Db>, service_id: i64, value: Option<String>) -> Res<Value> {
     let c = db.0.lock().map_err(err)?;
+    received_core(&c, service_id, value)?;
+    build_state(&c)
+}
+fn received_core(c: &Connection, service_id: i64, value: Option<String>) -> Res<()> {
     let value = value.filter(|v| !v.is_empty());
     c.execute("UPDATE services SET received_date=?1 WHERE id=?2", params![value, service_id])
         .map_err(err)?;
-    if let Some((rid, name)) = extra::service_owner(&c, service_id) {
-        extra::log(&c, Some(rid), "received", &format!("{name}: {}", extra::date_or_dash(value.as_deref())));
+    if let Some((rid, name)) = extra::service_owner(c, service_id) {
+        extra::log(c, Some(rid), "received", &format!("{name}: {}", extra::date_or_dash(value.as_deref())));
     }
-    build_state(&c)
+    Ok(())
 }
 
 #[tauri::command]
 fn set_order_date(db: State<Db>, report_id: i64, value: Option<String>) -> Res<Value> {
     let c = db.0.lock().map_err(err)?;
+    order_date_core(&c, report_id, value)?;
+    build_state(&c)
+}
+fn order_date_core(c: &Connection, report_id: i64, value: Option<String>) -> Res<()> {
     let value = value.filter(|v| !v.is_empty());
     c.execute("UPDATE reports SET order_date=?1 WHERE id=?2", params![value, report_id])
         .map_err(err)?;
-    extra::log(&c, Some(report_id), "order_date", &extra::date_or_dash(value.as_deref()));
-    build_state(&c)
+    extra::log(c, Some(report_id), "order_date", &extra::date_or_dash(value.as_deref()));
+    Ok(())
 }
 
 #[tauri::command]
 fn set_service_note(db: State<Db>, service_id: i64, note: String) -> Res<Value> {
     let c = db.0.lock().map_err(err)?;
+    service_note_core(&c, service_id, &note)?;
+    build_state(&c)
+}
+fn service_note_core(c: &Connection, service_id: i64, note: &str) -> Res<()> {
     c.execute("UPDATE services SET note=?1 WHERE id=?2", params![note.trim(), service_id])
         .map_err(err)?;
-    if let Some((rid, name)) = extra::service_owner(&c, service_id) {
+    if let Some((rid, name)) = extra::service_owner(c, service_id) {
         let txt = if note.trim().is_empty() { "—".to_string() } else { note.trim().to_string() };
-        extra::log(&c, Some(rid), "note", &format!("{name}: {txt}"));
+        extra::log(c, Some(rid), "note", &format!("{name}: {txt}"));
     }
-    build_state(&c)
+    Ok(())
 }
 
 #[tauri::command]
@@ -1392,7 +1409,7 @@ fn export_bundle(window: WebviewWindow, db: State<Db>, include_files: bool) -> R
         let c = db.0.lock().map_err(err)?;
         c.execute("VACUUM INTO ?1", [tmp_db.to_string_lossy()]).map_err(err)?;
         if let Ok(t) = Connection::open(&tmp_db) {
-            let _ = t.execute_batch("DELETE FROM settings WHERE key IN ('ical_user','ical_pass','ical_cal','ical_status'); DELETE FROM ical_events;");
+            let _ = t.execute_batch("DELETE FROM settings WHERE key IN ('ical_user','ical_pass','ical_cal','ical_status','mcp_access','mcp_docs'); DELETE FROM ical_events;");
         }
         let emblem = setting(&c, "emblem");
         if !emblem.is_empty() && Path::new(&emblem).is_file() {
@@ -2056,6 +2073,10 @@ fn daily_backup(c: &Connection) {
 }
 
 fn main() {
+    // запуск ИИ-помощником: без окна, обмен через stdin/stdout
+    if std::env::args().nth(1).as_deref() == Some("--mcp") {
+        std::process::exit(mcp::run());
+    }
     let conn = match open_db() {
         Ok(c) => c,
         Err(e) => {
@@ -2177,6 +2198,8 @@ fn main() {
             auto::save_auto_report,
             weapons::weapons_run,
             weapons::weapons_status,
+            mcp::data_version,
+            mcp::mcp_config,
             tools::widget_detect,
             tools::widget_write,
             extra::backup_all_packages,

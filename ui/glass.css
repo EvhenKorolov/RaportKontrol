@@ -1777,3 +1777,6 @@ body.light .pin-btn.on { color: #d08a0a; }
 /* Уведомления — в правом верхнем углу, под заголовком окна и над нижним меню */
 .toast { top: 50px; right: 20px; bottom: auto; left: auto; z-index: 3000; max-width: min(440px, calc(100vw - 40px)); transform: translateX(24px); }
 .toast.show { transform: translateX(0); }
+/* «ИИ-помощник» в «Автоматизации» */
+.au-grid .au-field select[data-au-mcp] { width: 190px; }
+.mcp-how { margin-top: 8px; }
