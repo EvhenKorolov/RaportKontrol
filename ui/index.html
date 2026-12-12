@@ -202,11 +202,13 @@
       <button class="btn ghost" id="confirmNo" data-i18n="cancel"></button>
       <button class="btn primary" id="confirmYes">OK</button>
     </div>
+    <div class="slide hidden" id="confirmSlide"><i class="sl-fill"></i><span class="sl-text"></span>
+      <button type="button" class="sl-knob" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M12 6l6 6-6 6"/></svg></button></div>
   </div>
 </div>
 
 <div class="celebrate hidden" id="celebrate"></div>
-<div class="toast" id="toast"></div>
+<div class="toasts" id="toast" role="status" aria-live="polite"></div>
 
 <script src="i18n.js"></script>
 <script src="charts.js"></script>
@@ -223,5 +225,6 @@
 <script src="settings.js"></script>
 <script src="analytics.js"></script>
 <script src="home.js"></script>
+<script src="controls.js"></script>
 </body>
 </html>

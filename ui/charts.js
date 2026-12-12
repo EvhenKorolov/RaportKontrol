@@ -18,23 +18,28 @@ function svcStatus(s) {
   return s.overdue ? 'late' : 'waiting';
 }
 
-/** Кольцевая диаграмма. segs: [{value, color, label}] */
+/** Кольцевая диаграмма. segs: [{value, color, label}]; вместо value можно дать list — рапорты или пары {r, s}:
+    тогда щелчок по доле открывает их список (controls.js). */
 function donutChart(segs, center, sub) {
+  segs = segs.map((x, i) => ({ ...x, i, value: x.list ? x.list.length : x.value, ids: (x.list || []).map(y => y.r ? `${y.r.id}:${y.s.id}` : y.id).join(',') }));
   const r = 62, c = 2 * Math.PI * r, total = segs.reduce((a, s) => a + s.value, 0) || 1;
   let off = 0, i = 0;
   const arcs = segs.filter(s => s.value > 0).map(s => {
     const len = Math.max(0, (s.value / total) * c - (segs.filter(x => x.value).length > 1 ? 3 : 0));
-    const el = `<circle class="donut-seg" cx="80" cy="80" r="${r}" stroke="${s.color}"
+    const el = `<circle class="donut-seg${s.ids ? ' go' : ''}" data-i="${s.i}" cx="80" cy="80" r="${r}" stroke="${s.color}"
       style="--len:${len.toFixed(1)};--c:${c.toFixed(1)};animation-delay:${i++ * 120}ms"
       stroke-dasharray="${len.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"></circle>`;
     off += (s.value / total) * c;
     return el;
   }).join('');
-  return `<div class="donut">
+  return `<div class="donut-box"><div class="donut">
     <svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="${r}" class="donut-track"></circle><g transform="rotate(-90 80 80)">${arcs}</g></svg>
     <div class="donut-center"><b data-count="${center}" data-suffix="%">0%</b><span>${sub}</span></div>
   </div>
-  <div class="donut-legend">${segs.map(s => `<div><i style="background:${s.color}"></i>${s.label}<b>${s.value}</b></div>`).join('')}</div>`;
+  <div class="donut-legend">${segs.map(s => {
+    const tag = s.ids ? 'button type="button"' : 'div';
+    return `<${tag} data-i="${s.i}" data-name="${esc(s.label)}"${s.ids ? ` data-list="${s.ids}" data-color="${s.color}" title="${esc(t('dnOpen'))}"` : ''}><i style="background:${s.color}"></i>${s.label}<b>${s.value}</b></${tag.split(' ')[0]}>`;
+  }).join('')}</div></div>`;
 }
 
 /** Диаграмма хода выполнения: полоса от отправки до получения по каждой службе. */

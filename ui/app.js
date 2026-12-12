@@ -74,26 +74,99 @@ const DEFAULT_EMBLEM = `<svg viewBox="0 0 40 46" aria-hidden="true">
   <path d="M8 16c4-1 7-3 12-7 5 4 8 6 12 7" fill="none" stroke="#c9a54a" stroke-width="1.3" opacity=".8"/>
   <text x="20" y="32" text-anchor="middle" font-size="14" font-weight="800" fill="#f1e2b4" font-family="Segoe UI, sans-serif">77</text></svg>`;
 
-/** Подтверждение в стиле программы вместо системного confirm(). */
-function ask(text, okLabel = 'OK', danger = false) {
+/** Подтверждение в стиле программы вместо системного confirm(). slide — для необратимого: ползунок вместо кнопки. */
+function ask(text, okLabel = 'OK', danger = false, slide = false) {
   return new Promise(resolve => {
-    const o = $('#confirmOverlay'), yes = $('#confirmYes'), no = $('#confirmNo');
+    const o = $('#confirmOverlay'), yes = $('#confirmYes'), no = $('#confirmNo'), sl = $('#confirmSlide');
     $('#confirmText').textContent = text;
     yes.textContent = okLabel;
-    yes.className = 'btn ' + (danger ? 'danger' : 'primary');
+    yes.className = 'btn ' + (danger ? 'danger' : 'primary') + (slide ? ' hidden' : '');
+    sl.classList.toggle('hidden', !slide);
     o.classList.remove('hidden');
-    setTimeout(() => yes.focus(), 30);
     const done = v => { o.classList.add('hidden'); o.onclick = yes.onclick = no.onclick = o.onkeydown = null; resolve(v); };
+    const focus = slide ? slideArm(sl, okLabel, () => done(true)) : yes;
+    setTimeout(() => focus.focus(), 30);
     yes.onclick = () => done(true);
     no.onclick = () => done(false);
     o.onclick = e => { if (e.target === o) done(false); };
     o.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
   });
 }
+/** Ползунок подтверждения: отпустили раньше края — возвращается назад. */
+function slideArm(sl, label, done) {
+  const knob = $('.sl-knob', sl), text = $('.sl-text', sl);
+  let k = 0, x0 = null, over = false;
+  const set = v => { k = Math.max(0, Math.min(1, v)); sl.style.setProperty('--k', k); knob.setAttribute('aria-valuenow', Math.round(k * 100)); };
+  const finish = () => { if (over) return; over = true; set(1); sl.classList.add('ok'); setTimeout(done, 260); };
+  sl.className = 'slide'; set(0);
+  text.textContent = `${label} — ${t('slGo').toLowerCase()}`;
+  knob.setAttribute('aria-label', `${label}. ${t('slKeys')}`); knob.title = t('slKeys');
+  const way = () => sl.clientWidth - knob.offsetWidth - 8;
+  knob.onpointerdown = e => { if (over || e.button) return; x0 = e.clientX - k * way(); knob.setPointerCapture(e.pointerId); sl.classList.add('drag'); };
+  knob.onpointermove = e => { if (x0 != null && !over) set((e.clientX - x0) / way()); };
+  knob.onpointerup = knob.onpointercancel = e => { if (x0 == null) return; x0 = null; sl.classList.remove('drag'); if (e.type === 'pointerup' && k > .94) finish(); else if (!over) set(0); };
+  knob.onkeydown = e => {
+    const d = { ArrowRight: .25, ArrowUp: .25, ArrowLeft: -.25, ArrowDown: -.25 }[e.key]; if (!d || over) return;
+    e.preventDefault(); e.stopPropagation(); set(k + d); if (k === 1) finish();
+  };
+  return knob;
+}
 
+/* ---------- Уведомления: стопка справа вверху ----------
+   Новое ложится сверху, прежние выглядывают из-под него. Наведение раскрывает стопку в список и
+   останавливает отсчёт; уведомление можно смахнуть вправо или закрыть крестиком. */
+const TOAST_MAX = 6;
 function toast(msg, kind = '') {
-  const el = $('#toast'); el.innerHTML = msg; el.className = 'toast show ' + kind;
-  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 3600);
+  const box = $('#toast'), same = toastList().find(x => x._msg === msg && !x._btn);
+  if (same) { same._left = same._life; box.prepend(same); same.classList.remove('again'); void same.offsetWidth; same.classList.add('again'); return toastLay(); }
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind; el._msg = msg;
+  el.innerHTML = `<div class="tt-body">${msg}</div><button type="button" class="tt-x" title="${esc(t('ttClose'))}" aria-label="${esc(t('ttClose'))}">${svgIc('close')}</button>`;
+  el._btn = !!$('.toast-btn', el);
+  el._left = el._life = el._btn ? 9000 : kind === 'bad' ? 7000 : 3800;   // с «Отменить» и ошибки висят дольше
+  box.prepend(el);
+  toastList().slice(TOAST_MAX).forEach(toastClose);
+  toastLay(); void el.offsetWidth; el.classList.add('show'); toastLay();
+  if (!toast._t) toast._t = setInterval(toastTick, 200);
+}
+const toastList = () => $$('#toast > .toast').filter(x => !x.classList.contains('out'));
+const toastOpen = () => { const b = $('#toast'); return b.matches(':hover') || b.contains(document.activeElement) || !!$('.drag', b); };
+function toastTick() {
+  const list = toastList(); if (!list.length) { clearInterval(toast._t); toast._t = null; return; }
+  if (!toastOpen()) list.forEach(x => { if ((x._left -= 200) <= 0) toastClose(x); });
+}
+function toastLay() {
+  const box = $('#toast'), list = toastList(), open = toastOpen() && list.length > 1; let y = 0;
+  list.forEach((el, i) => {
+    el.style.height = ''; const h = el._h = el.offsetHeight;
+    if (!open && i) el.style.height = list[0]._h + 'px';
+    el.style.zIndex = 50 - i;
+    el.style.setProperty('--y', (open ? y : i * 9) + 'px'); el.style.setProperty('--s', open ? 1 : 1 - i * .045); el.style.setProperty('--o', open || i < 3 ? 1 : 0);
+    el.classList.toggle('under', !open && i > 0);
+    y += h + 8;
+  });
+  box.classList.toggle('open', open);
+  box.style.height = !list.length ? '0' : (open ? y : list[0]._h + Math.min(list.length - 1, 2) * 9) + 'px';
+}
+function toastClose(el) {
+  if (!el || el.classList.contains('out')) return;
+  if (el.contains(document.activeElement)) document.activeElement.blur();
+  el.classList.add('out'); toastLay(); setTimeout(() => { el.remove(); toastLay(); }, 260);
+}
+function bindToasts() {
+  const box = $('#toast'); let drag = null;
+  ['mouseenter', 'mouseleave', 'focusin', 'focusout'].forEach(ev => box.addEventListener(ev, () => setTimeout(toastLay)));
+  box.addEventListener('click', e => { if (e.target.closest('.tt-x')) { e.stopPropagation(); toastClose(e.target.closest('.toast')); } });
+  box.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.toast'); if (!el || e.button || e.target.closest('button, a')) return;
+    drag = { el, x: e.clientX }; el.setPointerCapture(e.pointerId); el.classList.add('drag');
+  });
+  box.addEventListener('pointermove', e => { if (drag) { const d = e.clientX - drag.x; drag.el.style.setProperty('--dx', (d > 0 ? d : d * .2) + 'px'); } });
+  const end = e => {
+    if (!drag) return; const { el, x } = drag; drag = null; el.classList.remove('drag');
+    if (e.type === 'pointerup' && e.clientX - x > 90) toastClose(el); else { el.style.setProperty('--dx', '0px'); toastLay(); }
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
 }
 
 async function call(name, ...args) {
@@ -810,7 +883,9 @@ async function packReport(id, silent = false) {
   if (miss.length) msg += '<br>' + t('packIncomplete') + ': ' + miss.join(', ');
   if (res.cloud?.path) msg += '<br>☁ ' + t('cloudDone', res.cloud.files);
   if (res.cloud?.error) msg += '<br>☁ ' + esc(res.cloud.error);
-  toast(msg, res.missing.length || res.failed.length || res.cloud?.error ? 'bad' : silent || miss.length ? '' : 'good');
+  const bad = !!(res.missing.length || res.failed.length || res.cloud?.error);
+  toast(msg, bad ? 'bad' : silent || miss.length ? '' : 'good');
+  return !bad;
 }
 
 async function unpackReport(id) {
@@ -825,7 +900,7 @@ async function pickFiles(key) {
   const [k, id] = key.split(':');
   const res = await call('pick_files', k, +id);
   setState(res.state);
-  if (res.added) { toast(t('attached', res.added), 'good'); await refreshPack(k, +id); }
+  if (res.added) { toast(t('attached', res.added), 'good'); dzDone(k, id, true); await refreshPack(k, +id); }
 }
 async function refreshPack(kind, id) {
   const r = kind === 'service' ? findService(id)?.r : findReport(id);
@@ -1018,6 +1093,7 @@ function renderDetail() {
       <div class="kpi"><span>${t('kAvg')}</span><b>${avg}${avg !== '—' ? ' ' + t('dShort') : ''}</b></div>
       <div class="kpi"><span>${t('kLongest')}</span><b>${maxOpen ? t('days', maxOpen) : '—'}</b></div>
     </div>
+    ${routeHtml(r)}
     ${r.note ? `<div class="muted" style="margin-bottom:8px">📝 ${hl(r.note)}</div>` : ''}
     ${dupBox(r)}
     <div class="section-title">${t('secReportFiles')}</div>
@@ -1138,19 +1214,19 @@ function ordersData() {
 function analyticsCharts(rows, summary) {
   if (!rows.length) return '';
   const n = norm();
-  const cnt = { ok: 0, lateRecv: 0, wait: 0, over: 0 };
-  for (const { s } of rows) {
-    if (s.days != null) (svcNorm(s) && s.days > svcNorm(s) ? cnt.lateRecv++ : cnt.ok++);
-    else (s.overdue ? cnt.over++ : cnt.wait++);
+  const cnt = { ok: [], lateRecv: [], wait: [], over: [] };
+  for (const x of rows) {
+    const { s } = x;
+    cnt[s.days != null ? (svcNorm(s) && s.days > svcNorm(s) ? 'lateRecv' : 'ok') : s.overdue ? 'over' : 'wait'].push(x);
   }
-  const pct = Math.round(cnt.ok / rows.length * 100);
+  const pct = Math.round(cnt.ok.length / rows.length * 100);
   return `<div class="an-charts" style="--i:1">
     <div class="glass dash-card"><div class="dash-card-t">${t('chStatus')}</div>
       ${donutChart([
-        { value: cnt.ok, color: 'var(--done)', label: t('chInTerm') },
-        { value: cnt.lateRecv, color: 'var(--p75)', label: t('chLateRecv') },
-        { value: cnt.wait, color: 'rgba(var(--ink-rgb),.28)', label: t('chWaiting') },
-        { value: cnt.over, color: 'var(--late)', label: t('chOverdue') },
+        { list: cnt.ok, color: 'var(--done)', label: t('chInTerm') },
+        { list: cnt.lateRecv, color: 'var(--p75)', label: t('chLateRecv') },
+        { list: cnt.wait, color: 'rgba(var(--ink-rgb),.28)', label: t('chWaiting') },
+        { list: cnt.over, color: 'var(--late)', label: t('chOverdue') },
       ], pct, t('chInTermPct'))}</div>
     <div class="glass dash-card"><div class="dash-card-t">${t('chByService')}${n ? ' · ' + t('normInfo', t('days', n)) : ''}</div>${serviceTermsChart(summary, n)}</div>
     <div class="glass dash-card wide"><div class="dash-card-t">${t('chMonthly')}</div>${monthlyChart(rows, n, Math.max(560, ($('#anBody').clientWidth || 860) - 112))}</div>
@@ -1454,25 +1530,27 @@ function bind() {
       if (!(await ask(t('icalOffAsk'), t('gcalOff'), true))) return;
       return setState(await api.ical_disconnect());
     }
-    if (b.id === 'btnCalSync') { icalStatus('…'); return api.cal_sync(); }
+    if (b.id === 'btnCalSync') { icalStatus('…'); return calBusy('#btnCalSync', () => api.cal_sync()); }
     if (b.id === 'btnCalHistory') {
       if (!(await ask(t('gcalHistoryAsk'), t('gcalHistory')))) return;
-      icalStatus('…'); return api.cal_all_history();
+      icalStatus('…'); return calBusy('#btnCalHistory', () => api.cal_all_history());
     }
     if (b.id === 'btnExportBundle') {
-      toast(t('exporting'));
-      const path = await call('export_bundle', $('#trFiles').checked);
-      if (path) toast(t('savedTo', esc(path)), 'good');
-      return;
+      const files = $('#trFiles').checked;
+      return busyRun('#btnExportBundle', async () => {
+        const path = await call('export_bundle', files); if (!path) return false;
+        toast(t('savedTo', esc(path)), 'good');
+      });
     }
     if (b.id === 'btnImportBundle') {
-      if (!(await ask(t('confirmImport'), t('importBtn'), true))) return;
-      const res = await call('import_bundle');
-      if (!res) return;
-      S = res.state; prevComplete = null;
-      await loadEmblem();
-      setState();
-      return toast(t('imported', res.files, esc(res.dest)), 'good');
+      if (!(await ask(t('confirmImport'), t('importBtn'), true, true))) return;
+      return busyRun('#btnImportBundle', async () => {
+        const res = await call('import_bundle'); if (!res) return false;
+        S = res.state; prevComplete = null;
+        await loadEmblem();
+        setState();
+        toast(t('imported', res.files, esc(res.dest)), 'good');
+      });
     }
   });
   $('#settingsBody').addEventListener('change', async e => {
@@ -1646,19 +1724,23 @@ function bind() {
   const clearDrag = () => $$('.dropzone.drag, [data-drop-sheets].drag').forEach(z => z.classList.remove('drag'));
   window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(async ev => {
     const p = ev.payload;
-    if (p.type === 'over' || p.type === 'enter') { clearDrag(); if (p.position) zoneAt(p.position)?.classList.add('drag'); return; }
-    if (p.type === 'leave') return clearDrag();
+    if (p.type === 'over' || p.type === 'enter') { clearDrag(); if (p.position) { zoneAt(p.position)?.classList.add('drag'); const k = window.devicePixelRatio || 1; dzOver(p.position.x / k, p.position.y / k); } return; }
+    if (p.type === 'leave') { clearDrag(); return dzLeave(); }
     if (p.type !== 'drop') return;
     clearDrag();
-    const z = zoneAt(p.position);
-    if (!z) return toast(t('dropWhere'));
-    if (z.dataset.kind === 'prefill') return prefillFromPaths(p.paths);
-    const res = await call('attach_paths', z.dataset.kind, +z.dataset.id, p.paths);
+    const dpr = window.devicePixelRatio || 1;
+    const z = zoneAt(p.position) || dzNear(p.position.x / dpr, p.position.y / dpr);   // поле уже тянулось к файлу — значит, примет
+    if (!z) { dzLeave(); return toast(t('dropWhere')); }
+    const { kind, id } = z.dataset;
+    dzEat(z, p.position.x / dpr, p.position.y / dpr, p.paths);
+    if (kind === 'prefill') { setTimeout(() => dzDone(), 700); return prefillFromPaths(p.paths); }
+    let res; try { res = await call('attach_paths', kind, +id, p.paths); } catch { return dzDone(); }
     // на рапорт в календаре или на доске: файлы разложены по службам, нераспознанные — списком
     if (res.left?.length) toast(t('bdLeft', esc(res.left.join(', '))), 'bad');
     else toast(res.added ? (res.done ? t('bdDone', esc(res.done.join(', '))) : t('attached', res.added)) : t('alreadyAttached'), res.added ? 'good' : '');
     setState(res.state);
-    if (res.added) await refreshPack(z.dataset.kind === 'sheets' ? 'report' : z.dataset.kind, +z.dataset.id);
+    dzDone(kind, id, !!res.added);
+    if (res.added) await refreshPack(kind === 'sheets' ? 'report' : kind, +id);
   });
 
   // Редактор
@@ -1773,7 +1855,7 @@ function makeApi() {
 /* ================= Старт ================= */
 async function start() {
   api = makeApi();
-  bind();
+  bind(); bindToasts();
   bindFeatures();
   S = await call('get_state');
   await loadEmblem();
@@ -1781,7 +1863,7 @@ async function start() {
   document.body.classList.add('ready');
   setTimeout(() => { checkDeadlines(); checkWeekly(); }, 3000);
   window.__TAURI__.event.listen('tray-check', () => trayCheck());
-  window.__TAURI__.event.listen('ical', e => { S.settings.ical_status = e.payload; icalStatus(); });
+  window.__TAURI__.event.listen('ical', e => { S.settings.ical_status = e.payload; icalStatus(); calDone(e.payload); });
   window.__TAURI__.event.listen('index-progress', e => { ui.content.progress = e.payload; ui.content.running = true; if (!renderSearchDrop._t) renderSearchDrop._t = setTimeout(() => { renderSearchDrop._t = null; renderSearchDrop(); }, 400); });
   window.__TAURI__.event.listen('index-done', () => { ui.content.progress = null; ui.content.running = false; ui.content.q = ''; if (q().length >= 2) runContentSearch(); });
   // раз в 15 минут обновляем счётчики дней и проверяем сроки

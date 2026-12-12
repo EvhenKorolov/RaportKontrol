@@ -93,6 +93,11 @@ Analytics and Settings use the same layout. Home and Analytics sections can also
 - Import an existing log from Excel with automatic column detection.
 - 48 themes (dark, light, Air Assault and Ukraine themes), frosted-glass interface, compact mode, tray and autostart,
   taskbar icon badges, keyboard shortcuts (F1) and a command palette (**Ctrl+K**).
+- **Report path** at the top of a card: sent → sheets → order → package, with dates and the days between the steps.
+- **Themed date picker** with weekends and holidays marked; in Analytics a period takes two clicks or one preset. Typing dates still works.
+- **Ring charts** highlight a segment on hover and open the list of its reports on click.
+- **Stacked notifications** (hover to expand, swipe to dismiss), buttons that show progress, a slide-to-confirm control
+  for irreversible actions, and drop zones that reach for a dragged file.
 
 ## Keyboard shortcuts
 | Key | Action |

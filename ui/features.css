@@ -90,7 +90,6 @@ body.dragging-report, body.dragging-report * { cursor: grabbing !important; user
 .bulk-bar input[type=date] { height: 28px; padding: 2px 8px; border-radius: 7px; border: 1px solid var(--edge); background: rgba(0,0,0,.2); }
 
 /* ---------- Тост с кнопкой «Отменить» ---------- */
-.toast.show { pointer-events: auto; }
 .toast-btn { margin-left: 10px; border: 1px solid var(--edge); background: rgba(255,255,255,.1); border-radius: 6px; padding: 2px 10px; cursor: pointer; font-weight: 600; }
 .toast-btn:hover { background: rgba(255,255,255,.18); }
 

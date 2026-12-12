@@ -144,14 +144,14 @@ async function backupRun(force) {
     if (res?.state) { S.settings = res.state.settings; }
     if (force && res?.path) toast(t('bkDone') + (res.removed ? t('bkRemoved', res.removed) : ''), 'good');
     if ($('#toolsPanel')) fillTools();
-  } catch (e) { if (force) toast(t('error') + ': ' + esc(e?.message || e), 'bad'); }
+  } catch (e) { if (force) toast(t('error') + ': ' + esc(e?.message || e), 'bad'); return false; }
 }
 async function watchRun(retry, manual) {
   if (!S.settings.watch_dir) { if (manual) toast(t('wNoDir'), 'bad'); return; }
   let res;
   try { res = await window.__TAURI__.core.invoke('watch_dir_scan', { retry }); }
-  catch (e) { if (manual) toast(t('error') + ': ' + esc(e?.message || e), 'bad'); return; }
-  if (!res) return;
+  catch (e) { if (manual) toast(t('error') + ': ' + esc(e?.message || e), 'bad'); return false; }
+  if (!res) return false;
   ui.watchLeft = [...new Map([...(ui.watchLeft || []), ...res.unmatched].map(x => [x.path, x])).values()]
     .filter(x => !(res.matched || []).some(m => m.file === x.file));
   if (res.matched?.length) {

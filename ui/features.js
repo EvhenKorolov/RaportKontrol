@@ -1080,16 +1080,13 @@ function homeTodo({ late, soon, groups, toPack, noOrder, reports }) {
 /** Графики главной: ведомости, рапорты/приказы, загрузка служб. */
 function homeCharts(reports, rows) {
   if (!rows.length) return '';
-  const c = { ok: 0, lateRecv: 0, wait: 0, over: 0 };
-  for (const { s } of rows) {
-    if (s.done || s.received_date) (s.days != null && svcNorm(s) && s.days > svcNorm(s) ? c.lateRecv++ : c.ok++);
-    else (s.overdue ? c.over++ : c.wait++);
+  const c = { ok: [], lateRecv: [], wait: [], over: [] };
+  for (const x of rows) {
+    const { s } = x;
+    c[s.done || s.received_date ? (s.days != null && svcNorm(s) && s.days > svcNorm(s) ? 'lateRecv' : 'ok') : s.overdue ? 'over' : 'wait'].push(x);
   }
-  const r = { doneOrd: 0, doneNo: 0, open: 0, late: 0 };
-  for (const x of reports) {
-    if (x.complete) (x.has_order ? r.doneOrd++ : r.doneNo++);
-    else (x.overdue ? r.late++ : r.open++);
-  }
+  const r = { doneOrd: [], doneNo: [], open: [], late: [] };
+  for (const x of reports) r[x.complete ? (x.has_order ? 'doneOrd' : 'doneNo') : x.overdue ? 'late' : 'open'].push(x);
   const svc = serviceSummary(reports).slice(0, 8);
   const max = Math.max(1, ...svc.map(g => g.total));
   const bars = svc.map(g => `<button class="hs-row" data-svc-search="${esc(g.name)}" title="${esc(t('hBySvcHint'))}">
@@ -1098,17 +1095,17 @@ function homeCharts(reports, rows) {
       <span class="hs-num">${g.got}/${g.total}${g.late ? ` <b class="late-t">${g.late}</b>` : ''}</span></button>`).join('');
   return `<div class="h-charts">
     <div class="dash-card h-tile"><div class="dash-card-t">${t('hSheets')}</div>${donutChart([
-      { value: c.ok, color: 'var(--done)', label: t('chInTerm') },
-      { value: c.lateRecv, color: 'var(--p75)', label: t('chLateRecv') },
-      { value: c.wait, color: 'rgba(var(--ink-rgb),.28)', label: t('chWaiting') },
-      { value: c.over, color: 'var(--late)', label: t('chOverdue') },
-    ], Math.round((c.ok + c.lateRecv) / rows.length * 100), t('hSheetsGot'))}</div>
+      { list: c.ok, color: 'var(--done)', label: t('chInTerm') },
+      { list: c.lateRecv, color: 'var(--p75)', label: t('chLateRecv') },
+      { list: c.wait, color: 'rgba(var(--ink-rgb),.28)', label: t('chWaiting') },
+      { list: c.over, color: 'var(--late)', label: t('chOverdue') },
+    ], Math.round((c.ok.length + c.lateRecv.length) / rows.length * 100), t('hSheetsGot'))}</div>
     <div class="dash-card h-tile"><div class="dash-card-t">${t('hReports')}</div>${donutChart([
-      { value: r.doneOrd, color: 'var(--done)', label: t('rDoneOrd') },
-      { value: r.doneNo, color: 'var(--order)', label: t('rDoneNoOrd') },
-      { value: r.open, color: 'var(--sent)', label: t('rOpen') },
-      { value: r.late, color: 'var(--late)', label: t('rLate') },
-    ], Math.round(r.doneOrd / Math.max(1, reports.length) * 100), t('hReportsClosed'))}</div>
+      { list: r.doneOrd, color: 'var(--done)', label: t('rDoneOrd') },
+      { list: r.doneNo, color: 'var(--order)', label: t('rDoneNoOrd') },
+      { list: r.open, color: 'var(--sent)', label: t('rOpen') },
+      { list: r.late, color: 'var(--late)', label: t('rLate') },
+    ], Math.round(r.doneOrd.length / Math.max(1, reports.length) * 100), t('hReportsClosed'))}</div>
     <div class="dash-card h-tile"><div class="dash-card-t">${t('hBySvc')}<span class="muted small"> · ${t('hBySvcHint')}</span></div><div class="hs-list">${bars}</div>
       <div class="hs-legend muted small"><span><i class="ok"></i>${t('chInTerm').split(' ')[0]}</span><span><i class="wait"></i>${t('chWaiting')}</span><span><i class="late"></i>${t('chOverdue')}</span></div></div>
   </div>`;
@@ -1699,21 +1696,25 @@ function bindFeatures() {
     if (el.id === 'btnCloudDir') return setState(await call('pick_cloud_dir'));
     if (d.packAll !== undefined) {
       e.stopPropagation();
-      for (const r of S.reports.filter(x => x.needs_pack)) await packReport(r.id, true);
-      return;
+      const list = S.reports.filter(x => x.needs_pack);
+      return busyRun('[data-pack-all]', async step => {
+        let ok = true;
+        for (const [i, r] of list.entries()) { step(i / list.length); try { if (await packReport(r.id, true) === false) ok = false; } catch { ok = false; } }
+        step(1); return ok;
+      });
     }
-    if (d.unremind) { e.stopPropagation(); $('#toast').classList.remove('show'); return setState(await call('delete_reminder', d.unremind.split(',').map(Number))); }
+    if (d.unremind) { e.stopPropagation(); toastClose(el.closest('.toast')); return setState(await call('delete_reminder', d.unremind.split(',').map(Number))); }
     if (d.dueEdit || d.dueReset || d.dueSave || d.remOpen || d.remAdd || d.remDel) { e.stopPropagation(); return svcCtlClick(el, d); }
-    if (d.undo) { e.stopPropagation(); $('#toast').classList.remove('show'); return undoDelete(d.undo); }
+    if (d.undo) { e.stopPropagation(); toastClose(el.closest('.toast')); return undoDelete(d.undo); }
     if (d.docAct) { e.stopPropagation(); hidePopover(); const doc = pendingDoc?.(); if (!doc) return; return d.docAct === 'print' ? printDoc(doc.title, doc.body) : saveWord(doc.title, doc.body); }
     if (d.trashRestore) { e.stopPropagation(); setState(await call('restore_trash', +d.trashRestore)); return toast(t('restored'), 'good'); }
     if (d.trashPurge) {
       e.stopPropagation();
       const x = (S.trash || []).find(y => y.id === +d.trashPurge);
-      if (x && await ask(t('trashPurgeAsk', x.label), t('trashPurge'), true)) setState(await call('purge_trash', x.id));
+      if (x && await ask(t('trashPurgeAsk', x.label), t('trashPurge'), true, true)) setState(await call('purge_trash', x.id));
       return;
     }
-    if (el.id === 'btnTrashClear') { if (await ask(t('trashClearAsk', (S.trash || []).length), t('trashPurge'), true)) setState(await call('purge_trash', null)); return; }
+    if (el.id === 'btnTrashClear') { if (await ask(t('trashClearAsk', (S.trash || []).length), t('trashPurge'), true, true)) setState(await call('purge_trash', null)); return; }
     if (el.id === 'btnImportExcel') return startImport();
     if (el.id === 'btnKeys' || el.id === 'btnKeysSide') return showKeys();
     if (d.pickTheme) return pickTheme(d.pickTheme);
