@@ -34,13 +34,16 @@ You need Rust (`rustup`) and Visual Studio Build Tools (C++). Run **Собрат
 ## Features
 
 ### Home
-- Today at a glance: overdue sheets by service (with the contact person and a ready-made reminder), deadlines in the next 5 days,
-  sheets received this week, reports ready for the archive and completed reports without an order.
-- **What to do next**: short to-dos with an action button (remind a service, build packages, attach orders, create a monthly report).
-- **Service discipline**: the share of sheets each service delivered on time over the last 90 days, worst first,
-  with a ▲/▼ trend against the previous 90 days. Click a service to see its reports.
-- Charts, a reminder log and a **Monthly report** (Excel, Word or print/PDF).
-- Rearrange or hide cards with **Customize**.
+A menu of sections with counts on the left, the selected section on the right.
+- **Today**: the morning summary, key figures (click one to open its list), **What to do next** with an action button in every row,
+  and priority reports. The header has the **Monthly report** (Excel, Word or print/PDF) and the weekly summary.
+- **Deadlines**: overdue sheets by service (with the contact person and a ready-made reminder), deadlines in the next 5 days,
+  who to remind today, and sheets received this week.
+- **To finish**: packages to build (if an archive folder is set) and completed reports awaiting an order.
+- **Statistics**: charts, the reminder log and **service discipline** — the share of sheets each service delivered on time over
+  the last 90 days, worst first, with a ▲/▼ trend against the previous 90 days.
+
+Analytics and Settings use the same layout. Home and Analytics sections can also be opened from the command palette (**Ctrl+K**).
 
 ### Calendar
 - Month and week views. Each day shows the reports sent on it, coloured by readiness (green — all sheets, orange — 75%+,
@@ -111,7 +114,7 @@ To restore a backup, close the app and replace `tracker.db` with the copy you ne
 
 ## Project layout
 - `ui/` — the interface: `app.js` (core logic), `features.js` (home, week view, tags, trash, log, directory, import, printing),
-  `more.js` … `more5.js` (newer features: `more4.js` is the iPhone widget, `more5.js` the glass dropdowns), `charts.js` (SVG charts), `i18n.js` and `i18n-en.js` (translations),
+  `more.js` … `more5.js` (newer features: `more4.js` is the iPhone widget, `more5.js` the glass dropdowns), `home.js`, `analytics.js` and `settings.js` (the tabs with a section menu), `charts.js` (SVG charts), `i18n.js` and `i18n-en.js` (translations),
   `style.css`, `glass.css`, `features.css`, `theme-light.css`.
 - `src-tauri/src/main.rs` — SQLite storage, files, dialogs, Excel export; `extra.rs` — trash, log, directory, Excel import, Word, OCR;
   `tools.rs` — backups and the scan folder; `textindex.rs` — text extraction; `calsync.rs` / `caldav.rs` — calendar sync.
