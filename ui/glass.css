@@ -1779,8 +1779,8 @@ body.light .pin-btn.on { color: #d08a0a; }
 /* =====================================================================
    Настройки: меню разделов слева, строки «подпись — элемент» справа
    ===================================================================== */
-.st-wrap { display: grid; grid-template-columns: 236px minmax(0, 780px); gap: 22px; align-items: start; }
-.st-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 1px; padding: 10px; max-height: calc(100vh - 190px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; }
+.st-wrap { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 14px; align-items: start; --st-h: calc(100vh - 194px); }
+.st-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 1px; padding: 10px; height: var(--st-h); overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--ink-rgb), .22) transparent; box-sizing: border-box; }
 .st-search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; margin-bottom: 8px; border-radius: 10px; background: rgba(var(--ink-rgb), .07); flex: none; }
 .st-search .lic { width: 15px; height: 15px; color: var(--muted); flex: none; margin: 0; }
 .st-nav .st-search input#stSearch { flex: 1; min-width: 0; height: auto; border: 0; background: none; outline: none; box-shadow: none; backdrop-filter: none; padding: 0; color: var(--text); font: inherit; font-size: 13px; }
@@ -1800,13 +1800,14 @@ body.light .pin-btn.on { color: #d08a0a; }
 .st-none { padding: 10px; }
 .st-item.hidden, .st-group.hidden, .st-none.hidden, .st-sec.hidden { display: none; }
 
+.st-main { height: var(--st-h); overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--ink-rgb), .22) transparent; scrollbar-gutter: stable; padding: 16px 8px 18px 18px; box-sizing: border-box; }
 .st-sec { animation: st-in .18s ease-out; }
 @keyframes st-in { from { opacity: 0; } }
-.st-sec > header { margin: 4px 4px 14px; }
+.st-sec > header { margin: 0 0 14px; }
 .st-sec > header h2 { margin: 0; font-size: 19px; font-weight: 650; }
 .st-sec > header p { margin: 3px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-.st-h3 { margin: 20px 4px 8px; font-size: 14px; font-weight: 650; }
-.st-card { padding: 0 16px; }
+.st-h3 { margin: 20px 0 8px; font-size: 14px; font-weight: 650; }
+.st-card { padding: 0 16px; border: 1px solid var(--edge-soft); border-radius: 14px; background: rgba(var(--ink-rgb), .025); }
 .st-card + .st-card { margin-top: 14px; }
 .st-sec > .st-ctl { margin-bottom: 10px; }
 .st-card > .st-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-height: 52px; margin: 0; padding: 9px 0; box-sizing: border-box; border-top: 1px solid var(--edge-soft); }
@@ -1836,7 +1837,7 @@ body.light .pin-btn.on { color: #d08a0a; }
 .st-full .trash-list, .st-full .hist-list, .st-full .dir-wrap { max-height: none; }
 .st-full .hist-filter { height: 34px; box-sizing: border-box; }
 .st-note { margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: var(--muted); }
-.st-sec > .st-note { margin: 10px 4px 0; }
+.st-sec > .st-note { margin: 10px 0 0; }
 .st-hit { background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), .13) 12% 88%, transparent); }
-@media (max-width: 1250px) { .st-wrap { grid-template-columns: 206px minmax(0, 1fr); gap: 16px; } }
+@media (max-width: 1250px) { .st-wrap { grid-template-columns: 206px minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .st-sec { animation: none; } }

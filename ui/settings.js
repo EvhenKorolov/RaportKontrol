@@ -10,7 +10,7 @@ Object.assign(I18N.ru, {
   stWidget: 'Виджет на iPhone', stAi: 'ИИ-помощник', stAiSub: 'Доступ к данным программы для помощника на этом компьютере.',
   stBackup: 'Резервные копии', stMove: 'Перенос и импорт', stMoveSub: 'Другой компьютер и данные из Excel.', stTrash: 'Корзина', stHist: 'Журнал изменений', stHistSub: 'Кто, когда и что изменил.',
   stGeneralSub: 'Язык, подразделение и работа программы в Windows.', stWin: 'Windows', stOn: 'Подключено', stFolder: 'Папка', stSteps: 'Как подключить', stWhat: 'Что показывать',
-  stWeapons: 'Папка со сканами оружия', stSaveWeek: 'Сформировать сейчас', stTest: 'Проверка', stAllPk: 'Все готовые пакеты', stOld: 'Прошлые рапорты' });
+  stWeapons: 'Папка со сканами оружия', stSaveWeek: 'Сформировать сейчас', stTest: 'Проверка', stSuggest: 'Найден OneDrive на этом компьютере', stTake: 'Взять эту папку', stAllPk: 'Все готовые пакеты', stOld: 'Прошлые рапорты' });
 Object.assign(I18N.uk, {
   stSearch: 'Пошук налаштування', stNothing: 'Нічого не знайдено',
   stgReports: 'Рапорти', stgConn: 'Підключення', stgData: 'Дані',
@@ -20,7 +20,7 @@ Object.assign(I18N.uk, {
   stWidget: 'Віджет на iPhone', stAi: 'ШІ-помічник', stAiSub: 'Доступ до даних програми для помічника на цьому комп’ютері.',
   stBackup: 'Резервні копії', stMove: 'Перенесення та імпорт', stMoveSub: 'Інший комп’ютер і дані з Excel.', stTrash: 'Кошик', stHist: 'Журнал змін', stHistSub: 'Хто, коли і що змінив.',
   stGeneralSub: 'Мова, підрозділ і робота програми у Windows.', stWin: 'Windows', stOn: 'Підключено', stFolder: 'Папка', stSteps: 'Як підключити', stWhat: 'Що показувати',
-  stWeapons: 'Папка зі сканами зброї', stSaveWeek: 'Сформувати зараз', stTest: 'Перевірка', stAllPk: 'Усі готові пакети', stOld: 'Минулі рапорти' });
+  stWeapons: 'Папка зі сканами зброї', stSaveWeek: 'Сформувати зараз', stTest: 'Перевірка', stSuggest: 'Знайдено OneDrive на цьому комп’ютері', stTake: 'Узяти цю папку', stAllPk: 'Усі готові пакети', stOld: 'Минулі рапорти' });
 Object.assign(I18N.en, {
   stSearch: 'Search settings', stNothing: 'Nothing found',
   stgReports: 'Reports', stgConn: 'Connections', stgData: 'Data',
@@ -30,7 +30,7 @@ Object.assign(I18N.en, {
   stWidget: 'iPhone widget', stAi: 'AI assistant', stAiSub: 'Access to the app data for an assistant on this computer.',
   stBackup: 'Backups', stMove: 'Transfer and import', stMoveSub: 'Another computer, and data from Excel.', stTrash: 'Trash', stHist: 'Change log', stHistSub: 'Who changed what, and when.',
   stGeneralSub: 'Language, unit, and how the app works in Windows.', stWin: 'Windows', stOn: 'Connected', stFolder: 'Folder', stSteps: 'How to connect', stWhat: 'What to show',
-  stWeapons: 'Weapon scans folder', stSaveWeek: 'Generate now', stTest: 'Test', stAllPk: 'All finished packages', stOld: 'Past reports' });
+  stWeapons: 'Weapon scans folder', stSaveWeek: 'Generate now', stTest: 'Test', stSuggest: 'OneDrive found on this computer', stTake: 'Use this folder', stAllPk: 'All finished packages', stOld: 'Past reports' });
 Object.assign(ICONS, {
   robot: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4.5M9.5 4.5h5M9 12.5v1.5M15 12.5v1.5M2.5 12v3M21.5 12v3"/>',
   swap: '<path d="M4 8.5h15M15.5 5 19 8.5 15.5 12M20 15.5H5M8.5 12 5 15.5 8.5 19"/>',
@@ -63,7 +63,7 @@ function stPath(title, hint, path, ...btns) {
 }
 const stFull = (...nodes) => { const d = stEl('<div class="st-row st-full"></div>'); d.append(...nodes.filter(Boolean)); return d; };
 const stCard = (title, ...rows) => {
-  const f = document.createDocumentFragment(), c = stEl('<div class="glass st-card"></div>');
+  const f = document.createDocumentFragment(), c = stEl('<div class="st-card"></div>');
   if (title) f.append(stEl(`<h3 class="st-h3">${esc(title)}</h3>`));
   c.append(...rows.filter(Boolean)); f.append(c);
   return f;
@@ -98,7 +98,7 @@ const ST_SECTIONS = [
       (() => { const r = stRow(t('setMode'), ''); r.classList.add('st-full'); r.append(...all('[name="amode"]').map(x => x.closest('label'))); return r; })(),
       stCheck(q('#setAuto'))),
     stCard(t('cloudTitle'), stPath(t('cloudDir'), [t('cloudHint'), S.onedrive ? '' : t('cloudNoOd')].filter(Boolean).join(' '), q('.cloud-set code'), q('#btnCloudDir'), q('#btnCloudDir + [data-open-folder]')),
-      stFull(q('[data-cloud-use]')), stCheck(q('#setCloudAuto')), q('[data-cloud-all]') && stRow(t('stAllPk'), '', q('[data-cloud-all]'))),
+      q('[data-cloud-use]') && stRow(t('stSuggest'), S.onedrive, q('[data-cloud-use]')), stCheck(q('#setCloudAuto')), q('[data-cloud-all]') && stRow(t('stAllPk'), '', q('[data-cloud-all]'))),
     stEl(`<p class="st-note">${esc(t('setData'))}</p>`)] },
   { id: 'reports', ic: 'chart', name: 'stRep', subText: () => t('auRepHint'), group: 'stgReports', build: ({ q }) => [
     stCard('', stPath(t('stFolder'), '', q('#auRepPath'), q('[data-au-act="rep-pick"]'), q('[data-au-act="rep-open"]')), stRow(t('auRepFmt'), '', q('[data-au-fmt]')),
@@ -128,14 +128,14 @@ const ST_SECTIONS = [
 const ST_IDS = { docs: 'autoPanel', backup: 'toolsPanel' };
 
 function stLayout(box) {
-  const view = $('#view-settings'), old = { top: view.scrollTop, nav: $('#stNav')?.scrollTop || 0, find: ui.setFocus };
-  ui.setFocus = null;
+  const old = ui.setOld || {};
+  ui.setOld = null;
   holidaysField();
   // подпись «Как закрепить» — без собственного id, помечаем до разбора
   box.querySelector('#btnPin')?.parentElement.querySelector('ol')?.classList.add('pin-list');
   // исходные панели остаются в коробке, пока из них не разобраны все элементы: $() ищет внутри документа
   const ctx = { q: s => box.querySelector(s), all: s => [...box.querySelectorAll(s)] };
-  const main = stEl('<div class="st-main"></div>');
+  const main = stEl('<div class="glass st-main"></div>');
   for (const s of ST_SECTIONS) {
     const sec = stEl(`<section class="st-sec" data-st="${s.id}"><header><h2>${esc(t(s.name))}</h2><p>${esc(s.subText ? s.subText() : t(s.sub))}</p></header></section>`);
     sec.append(...s.build(ctx).filter(Boolean));
@@ -143,12 +143,15 @@ function stLayout(box) {
     main.append(sec);
   }
   main.querySelectorAll('.btn.sm').forEach(b => b.classList.remove('sm'));
+  // одинаковые кнопки папок — с одинаковыми подписями, тогда они стоят друг под другом
+  const use = main.querySelector('[data-cloud-use]'); if (use) use.textContent = t('stTake');
+  main.querySelector('#btnCloudDir').textContent = t('pickFolder');
   main.querySelectorAll('.gcal-big').forEach(b => b.classList.remove('gcal-big'));
   box.className = 'st-wrap';
   box.replaceChildren(stNavEl(), main);
   stFilter();
   stShow(ui.setSec || 'general');
-  view.scrollTop = old.top; $('#stNav').scrollTop = old.nav;
+  main.scrollTop = old.top || 0; $('#stNav').scrollTop = old.nav || 0;
   // окно обновилось во время ввода в поиск — возвращаем курсор на место
   if (old.find != null) { const i = $('#stSearch'); i.focus(); i.setSelectionRange(old.find, old.find); }
 }
@@ -186,23 +189,28 @@ function stFilter() {
   return found;
 }
 /** Открыть настройки сразу на нужном разделе. */
-function openSettings(id) { ui.setQ = ''; ui.setSec = id; go('settings'); $('#view-settings').scrollTop = 0; }
+function openSettings(id) { ui.setQ = ''; ui.setSec = id; go('settings'); $('.st-main').scrollTop = 0; }
 
 {
   const _render = renderSettings;
-  renderSettings = function () { const a = document.activeElement; ui.setFocus = a?.id === 'stSearch' ? a.selectionStart : null; return _render(); };
+  renderSettings = function () {
+    const a = document.activeElement;
+    // запоминаем до перерисовки: она стирает прежнюю разметку
+    ui.setOld = { top: $('.st-main')?.scrollTop, nav: $('#stNav')?.scrollTop, find: a?.id === 'stSearch' ? a.selectionStart : null };
+    return _render();
+  };
   const _set = settingsExtra;
   settingsExtra = function (box) { _set(box); stLayout(box); };
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-st-go]'); if (!b) return;
-  stShow(b.dataset.stGo); $('#view-settings').scrollTop = 0;
+  stShow(b.dataset.stGo); $('.st-main').scrollTop = 0;
 });
 document.addEventListener('input', e => {
   if (e.target.id !== 'stSearch') return;
   ui.setQ = e.target.value;
   const found = stFilter();
-  if (found.length && !found.includes(ui.setSec)) { stShow(found[0]); $('#view-settings').scrollTop = 0; }
+  if (found.length && !found.includes(ui.setSec)) { stShow(found[0]); $('.st-main').scrollTop = 0; }
 });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'stSearch' && e.key === 'Escape' && ui.setQ) { e.stopPropagation(); e.target.value = ui.setQ = ''; stFilter(); }
