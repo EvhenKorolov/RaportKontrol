@@ -1873,6 +1873,12 @@ fn autostart(on: Option<bool>) -> Res<bool> {
     Ok(key.get_value::<String, _>(RUN_NAME).is_ok_and(|v| v.eq_ignore_ascii_case(&cmd)))
 }
 
+/// Страница выпусков программы на GitHub (адрес зашит здесь, из интерфейса приходит только вызов).
+#[tauri::command]
+fn open_project_page() -> bool {
+    Command::new("explorer").arg("https://github.com/EvhenKorolov/RaportKontrol/releases").creation_flags(CREATE_NO_WINDOW).spawn().is_ok()
+}
+
 #[tauri::command]
 fn open_folder(path: String) -> bool {
     Path::new(&path).is_dir() && Command::new("explorer").arg(&path).spawn().is_ok()
@@ -2161,6 +2167,7 @@ fn main() {
             export_report,
             pack_report,
             open_folder,
+            open_project_page,
             pick_archive_dir,
             pick_emblem,
             clear_emblem,
