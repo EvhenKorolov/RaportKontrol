@@ -1151,7 +1151,7 @@ function renderChips() {
   editServices.forEach((s, i) => {
     const el = document.createElement('span');
     el.className = 'tag';
-    el.innerHTML = `${esc(s.name)}<button type="button" data-rm="${i}">×</button>`;
+    el.innerHTML = `${esc(s.name)}<button type="button" data-rm="${i}" tabindex="-1">×</button>`;
     box.insertBefore(el, input);
   });
 }
@@ -1754,7 +1754,15 @@ function bind() {
   });
   si.addEventListener('paste', e => { const x = e.clipboardData.getData('text'); if (/[\n,;]/.test(x)) { e.preventDefault(); addServiceNames(x); } });
   si.addEventListener('change', () => { if (S.service_names.includes(si.value)) { addServiceNames(si.value); si.value = ''; } });
-  $('#svcChips').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { editServices.splice(+b.dataset.rm, 1); renderChips(); } else si.focus(); };
+  // «×» у службы — только мышью: фокус на себя не берёт, а Enter/пробел его не нажимают
+  // (раньше Enter после выбора службы иногда попадал на «×» и служба пропадала)
+  $('#svcChips').addEventListener('mousedown', e => { if (e.target.closest('[data-rm]')) e.preventDefault(); });
+  $('#svcChips').onclick = e => {
+    const b = e.target.closest('[data-rm]');
+    if (b && e.detail > 0) { editServices.splice(+b.dataset.rm, 1); renderChips(); }
+    si.focus();
+  };
+  $('#svcChips').addEventListener('keydown', e => { if (e.target !== si && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); si.focus(); } });
   $('#editForm').onsubmit = async e => {
     e.preventDefault();
     if (si.value.trim()) { addServiceNames(si.value); si.value = ''; }
