@@ -72,6 +72,7 @@ Analytics and Settings use the same layout. Home and Analytics sections can also
 
 ### Files and archive
 - Attach files with a button or by dragging from Explorer. Only paths are stored; moved files are flagged so you can relink them.
+- **New report from a folder**: "From folder" in the new report window (or drop the folder) fills in number, date, subject and services and sorts the report, order and sheets by service, learning from file names in earlier reports. You review the list before saving.
 - **Scan folder**: put a scan named like `145-2 ZBB.pdf` into a watched folder and the app attaches it to the right report and service.
 - Packages are built automatically when all sheets arrive (copy or move mode), can be undone, and can be copied to OneDrive.
 - Package inventory, weekly summary and report lists can be printed or saved for Word.
