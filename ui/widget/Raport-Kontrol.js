@@ -15,8 +15,20 @@ async function file(name, kind) {
   } catch (e) { return null; }
 }
 
+// iCloud для Windows иногда кладёт свежую сводку под именем «RaportKontrol 12.json» или
+// «RaportKontrol(1).json» — берём самую новую из всех, а не только RaportKontrol.json
+const DATA_RE = /^RaportKontrol(?: \d+|\(\d+\))?\.json$/;
 let d = null;
-try { d = JSON.parse(await file('RaportKontrol.json')); } catch (e) { d = null; }
+try {
+  const names = fm.listContents(dir).filter(n => DATA_RE.test(n))
+    .map(n => ({ n, t: +(fm.modificationDate(fm.joinPath(dir, n)) || 0) }))
+    .sort((a, b) => b.t - a.t).slice(0, 3);
+  for (const { n } of names) {
+    let x = null;
+    try { x = JSON.parse(await file(n)); } catch (e) { x = null; }
+    if (x && (!d || String(x.at || '') > String(d.at || ''))) d = x;
+  }
+} catch (e) { d = null; }
 const fam = config.widgetFamily || 'large';
 const lock = fam.startsWith('accessory');
 

@@ -454,6 +454,30 @@ pub fn widget_detect() -> Value {
     json!({ "scriptable": show(&scr), "icloud": show(&icloud) })
 }
 
+/// Копии сводки, которые делает iCloud: «RaportKontrol 12.json», «RaportKontrol(1).json»,
+/// и временный файл прежних версий.
+fn widget_copy_name(n: &str) -> bool {
+    if n == "RaportKontrol.json.tmp" {
+        return true;
+    }
+    let Some(mid) = n.strip_prefix("RaportKontrol").and_then(|x| x.strip_suffix(".json")) else { return false };
+    let num = mid.strip_prefix(' ').or_else(|| mid.strip_prefix('(').and_then(|x| x.strip_suffix(')')));
+    num.is_some_and(|x| !x.is_empty() && x.bytes().all(|b| b.is_ascii_digit()))
+}
+
+#[cfg(test)]
+mod widget_tests {
+    #[test]
+    fn copy_names() {
+        for n in ["RaportKontrol 2.json", "RaportKontrol 107.json", "RaportKontrol(1).json", "RaportKontrol.json.tmp"] {
+            assert!(super::widget_copy_name(n), "{n}");
+        }
+        for n in ["RaportKontrol.json", "Raport-Kontrol.js", "RaportKontrol .json", "RaportKontrol x.json", "RaportKontrol 1.json.bak", "rk-emblem.png", "RaportKontrol().json"] {
+            assert!(!super::widget_copy_name(n), "{n}");
+        }
+    }
+}
+
 /// Записать сводку и скрипт виджета в выбранную папку. Сводка пишется через временный файл,
 /// чтобы iCloud не выгрузил половину; скрипт перезаписывается, только если изменился.
 #[tauri::command]
@@ -467,9 +491,18 @@ pub fn widget_write(db: State<Db>, data: String, script: String, images: Option<
     if !d.is_dir() {
         return Err(tr(&c, "Папка виджета недоступна", "Папка віджета недоступна"));
     }
-    let tmp = d.join("RaportKontrol.json.tmp");
-    std::fs::write(&tmp, data.as_bytes()).map_err(err)?;
-    std::fs::rename(&tmp, d.join("RaportKontrol.json")).map_err(err)?;
+    // Пишем прямо в RaportKontrol.json. Раньше писали во временный файл и переименовывали
+    // поверх: iCloud для Windows принимал это за конфликт и складывал записи в
+    // «RaportKontrol 12.json», а сам RaportKontrol.json на iPhone переставал обновляться.
+    std::fs::write(d.join("RaportKontrol.json"), data.as_bytes()).map_err(err)?;
+    // убираем такие копии и старый временный файл — это только наши сводки для виджета
+    if let Ok(rd) = std::fs::read_dir(d) {
+        for e in rd.flatten() {
+            if widget_copy_name(&e.file_name().to_string_lossy()) {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
     // эмблема и фон в цветах темы (base64 из интерфейса); пишем только известные имена и только изменённые
     for (name, b64) in images.unwrap_or_default() {
         if !["rk-emblem.png", "rk-bg-small.jpg", "rk-bg-medium.jpg", "rk-bg-large.jpg"].contains(&name.as_str()) {
