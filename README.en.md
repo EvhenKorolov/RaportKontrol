@@ -79,6 +79,7 @@ Analytics and Settings use the same layout. Home and Analytics sections can also
 ### Data safety
 - Daily database backup into a folder of your choice (the last N copies are kept; the calendar password is never included).
 - Trash keeps deleted reports and unlinked files for 30 days. A change log records who changed what and when.
+- **About** (Settings): the installed version, what the app does, a guide with diagrams and the change history.
 - **Move to another computer**: export everything into one .zip and import it on the new machine.
 
 ### Integrations and look
