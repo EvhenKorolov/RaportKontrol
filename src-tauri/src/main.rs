@@ -2202,6 +2202,7 @@ fn main() {
             tools::attach_sheets,
             auto::pick_doc_file,
             auto::doc_text,
+            auto::scan_report_folder,
             auto::save_auto_report,
             weapons::weapons_run,
             weapons::weapons_status,

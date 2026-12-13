@@ -1777,7 +1777,8 @@ function bind() {
     ui.selected = f.sent_date.value; ui.month = firstOfMonth(parse(f.sent_date.value));
     setState(res.state);
     openDetail(res.id);
-    toast(editId ? t('saved') : t('created'), 'good');
+    // новый рапорт уже с файлом (из документа или папки) — просить прикрепить файл незачем
+    toast(editId || findReport(res.id)?.files?.length ? t('saved') : t('created'), 'good');
   };
 
   // Волна от нажатия на кнопку

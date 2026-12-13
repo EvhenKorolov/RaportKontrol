@@ -46,6 +46,80 @@ pub async fn doc_text(path: String, ocr: bool) -> Res<Value> {
     .map_err(err)?
 }
 
+/// Папка с документами рапорта: файлы (и во вложенных папках, до 2 уровней) с началом текста —
+/// для заполнения нового рапорта. Без `path` — выбор папки. Не папка — `{ "notdir": true }`.
+#[tauri::command]
+pub async fn scan_report_folder(window: WebviewWindow, db: State<'_, Db>, path: Option<String>, ocr: bool) -> Res<Value> {
+    let dir = match path {
+        Some(p) => PathBuf::from(p),
+        None => {
+            let title = tr(&*db.0.lock().map_err(err)?, "Папка с документами рапорта", "Папка з документами рапорту");
+            match rfd::FileDialog::new().set_title(&title).set_parent(&window).pick_folder() {
+                Some(p) => p,
+                None => return Ok(Value::Null),
+            }
+        }
+    };
+    if !dir.is_dir() {
+        return Ok(json!({ "notdir": true }));
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut files = Vec::new();
+        folder_files(&dir, 0, &mut files);
+        files.sort();
+        files.truncate(80);
+        let list: Vec<Value> = files
+            .iter()
+            .map(|p| {
+                let meta = std::fs::metadata(p).ok();
+                let size = meta.as_ref().map_or(0, |m| m.len());
+                let mtime = meta
+                    .and_then(|m| m.modified().ok())
+                    .map(|t| chrono::DateTime::<Local>::from(t).format("%Y-%m-%d").to_string())
+                    .unwrap_or_default();
+                let (text, how) = if size > textindex::MAX_FILE {
+                    (String::new(), "big")
+                } else {
+                    match textindex::extract(p) {
+                        textindex::Extracted::Text(t) => (t, "text"),
+                        textindex::Extracted::Empty if ocr => match extra::ocr(p) {
+                            Some(t) => (t, "ocr"),
+                            None => (String::new(), "none"),
+                        },
+                        _ => (String::new(), "none"),
+                    }
+                };
+                let text: String = text.chars().take(6000).collect();
+                let name = p.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+                json!({ "path": p.to_string_lossy(), "name": name, "mtime": mtime, "text": text, "how": how })
+            })
+            .collect();
+        let name = dir.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        Ok(json!({ "dir": dir.to_string_lossy(), "name": name, "files": list }))
+    })
+    .await
+    .map_err(err)?
+}
+
+fn folder_files(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        let name = e.file_name().to_string_lossy().to_string();
+        // временные файлы Office и скрытые служебные
+        if name.starts_with("~$") || name.starts_with('.') || name.eq_ignore_ascii_case("desktop.ini") || name.eq_ignore_ascii_case("thumbs.db") {
+            continue;
+        }
+        if p.is_dir() {
+            if depth < 2 {
+                folder_files(&p, depth + 1, out);
+            }
+        } else {
+            out.push(p);
+        }
+    }
+}
+
 /// Microsoft Edge есть в каждой Windows 10/11 — им и печатаем в PDF без окна.
 fn edge_exe() -> Option<PathBuf> {
     ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"]

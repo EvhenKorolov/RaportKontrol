@@ -1965,7 +1965,7 @@ html.theme-wave body, html.theme-wave body *, html.theme-wave body *::before, ht
 .st-card > .st-row.ab-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 0 !important; }
 .ab-logo { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; flex: none;
   background: linear-gradient(145deg, rgba(var(--accent-rgb), .35), rgba(var(--accent-rgb), .12)); border: 1px solid rgba(var(--accent-rgb), .45); }
-.ab-logo svg { width: 30px; height: 30px; stroke: rgb(var(--accent-rgb)); }
+.ab-logo svg { width: 30px; height: 30px; margin: 0; stroke: rgb(var(--accent-rgb)); }
 .ab-hero .st-txt { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 2px; }
 .ab-name { font-size: 18px; font-weight: 700; }
 .ab-ver { margin-top: 4px; font-size: 12.5px; font-weight: 650; color: rgb(var(--accent-rgb)); }
@@ -2020,3 +2020,16 @@ html.theme-wave body, html.theme-wave body *, html.theme-wave body *::before, ht
 .ab-cur { display: none; font-style: normal; font-size: 11px; padding: 1px 8px; border-radius: 999px; color: rgb(var(--done-rgb)); background: rgba(var(--done-rgb), .14); }
 .ab-rel.cur { border-color: rgba(var(--done-rgb), .45); }
 .ab-rel.cur .ab-cur { display: inline-block; }
+
+/* ---------- новый рапорт из папки: список файлов с ролями ---------- */
+.ff-box { margin: -4px 0 12px; padding: 8px 12px; border: 1px solid var(--edge-soft); border-radius: 12px; background: rgba(var(--ink-rgb), .03); max-height: 300px; overflow: auto; }
+.ff-note { margin: 0 0 6px; }
+.ff-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; align-items: center; padding: 6px 0; border-top: 1px solid var(--edge-soft); }
+.ff-row .ff-name { grid-column: 1 / -1; }
+.ff-note + .ff-row { border-top: 0; }
+.ff-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.ff-row select, .ff-row input { height: 28px; padding: 2px 8px; font-size: 12px; min-width: 0; width: 100%; box-sizing: border-box; margin: 0; }
+.ff-row.ff-skip .ff-name { opacity: .5; text-decoration: line-through; }
+.ff-row.ff-ask [data-ff-svc] { border-color: rgba(var(--warn-rgb), .8); }
+.ff-warn { margin: 6px 0 0; color: rgb(var(--warn-rgb)); }
+
