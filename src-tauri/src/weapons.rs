@@ -90,16 +90,28 @@ fn name_re(name: &str) -> Option<Regex> {
 
 /// Оружие с номерами из текста рапорта: «АК-74 № 1234567», «ПМ ЕВ 1234», «АК-74 калібр 5,45 мм № 1234567»,
 /// строка таблицы «АКМ  1234567». Номер — не короче 4 цифр.
+#[cfg(test)]
 pub fn extract_entries(text: &str, names: &[String]) -> Vec<Entry> {
+    extract_with(text, &compile_names(names))
+}
+
+/// Названия с готовыми регулярными выражениями. Собирать их дорого (≈1,5 мс на название),
+/// поэтому — один раз на проход, а не для каждого файла.
+pub fn compile_names(names: &[String]) -> Vec<(String, Regex)> {
+    names.iter().filter_map(|n| name_re(n).map(|re| (n.clone(), re))).collect()
+}
+
+fn extract_with(text: &str, names: &[(String, Regex)]) -> Vec<Entry> {
+    static WITH_NO: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    static BARE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
     let t = norm_text(text);
     // после названия: явный «№» в пределах строки…
-    let with_no = Regex::new(r"^[^\n]{0,45}?(?:№|N[ОO°º]?\.|НОМЕР)\s*((?:[\p{L}]{1,3}[\s\-]?)?\d[\d\s\-/]{2,14}\d)").unwrap();
+    let with_no = WITH_NO.get_or_init(|| Regex::new(r"^[^\n]{0,45}?(?:№|N[ОO°º]?\.|НОМЕР)\s*((?:[\p{L}]{1,3}[\s\-]?)?\d[\d\s\-/]{2,14}\d)").unwrap());
     // …или номер почти сразу после названия
-    let bare = Regex::new(r"^[^\d\n№]{0,15}?((?:[\p{L}]{1,3}[\s\-]?)?\d[\d\s\-/]{2,14}\d)").unwrap();
+    let bare = BARE.get_or_init(|| Regex::new(r"^[^\d\n№]{0,15}?((?:[\p{L}]{1,3}[\s\-]?)?\d[\d\s\-/]{2,14}\d)").unwrap());
     // все упоминания оружия; номер ищем только до следующего упоминания
     let mut spans: Vec<(usize, usize, &String)> = Vec::new();
-    for name in names {
-        let Some(re) = name_re(name) else { continue };
+    for (name, re) in names {
         for m in re.captures_iter(&t) {
             let g = m.get(1).unwrap();
             // «АК-74» внутри уже найденного «АК-74М» не считаем
@@ -236,11 +248,30 @@ fn scan_pass(db: &Mutex<Connection>, mut progress: impl FnMut(usize, usize)) {
     }
 }
 
-/// Сопоставить номера из прикреплённых рапортов со сканами: скопировать и прикрепить совпавшие.
-/// Возвращает число новых копий.
-pub fn match_pass(c: &Connection) -> Res<usize> {
+/// Всё, что нужно для сопоставления, — читается из базы быстро, под замком.
+pub struct Plan {
+    names: Vec<String>,
+    texts: HashMap<String, String>,
+    report_files: Vec<(i64, String)>,
+    copies: HashSet<String>,
+    scans: Vec<(String, String, String)>,
+    done: HashSet<(i64, String, String)>,
+}
+
+/// Найденное совпадение: номер из рапорта есть в скане.
+pub struct Hit {
+    rid: i64,
+    dir: PathBuf,
+    name: String,
+    number: String,
+    key: String,
+    src_key: String,
+    orig: String,
+}
+
+pub fn gather(c: &Connection) -> Res<Option<Plan>> {
     if setting(c, "weapons_dir").trim().is_empty() {
-        return Ok(0);
+        return Ok(None);
     }
     let names = names_list(&setting(c, "weapon_names"));
     let copies: HashSet<String> = c
@@ -256,14 +287,28 @@ pub fn match_pass(c: &Connection) -> Res<usize> {
         .prepare("SELECT report_id, path FROM files WHERE report_id IS NOT NULL AND kind = '' ORDER BY id")
         .and_then(|mut st| st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).map(|rows| rows.flatten().collect()))
         .map_err(err)?;
+    let scans: Vec<(String, String, String)> = c
+        .prepare("SELECT path, orig, text FROM weapon_scan WHERE status IN ('ok', 'ocr')")
+        .and_then(|mut st| st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, String>(2)?))).map(|rows| rows.flatten().collect()))
+        .map_err(err)?;
+    let done: HashSet<(i64, String, String)> = c
+        .prepare("SELECT report_id, number, src FROM weapon_copy")
+        .and_then(|mut st| st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map(|rows| rows.flatten().collect()))
+        .map_err(err)?;
+    Ok(Some(Plan { names, texts, report_files, copies, scans, done }))
+}
+
+/// Разбор текстов и поиск номеров в сканах — без базы, его можно делать не держа замок.
+pub fn compute(p: Plan) -> Vec<Hit> {
+    let names = compile_names(&p.names);
     let mut per_report: Vec<(i64, PathBuf, Vec<Entry>)> = Vec::new();
-    for (rid, path) in &report_files {
+    for (rid, path) in &p.report_files {
         let low = path.to_lowercase();
-        if copies.contains(&low) {
+        if p.copies.contains(&low) {
             continue;
         }
-        let Some(text) = texts.get(&low) else { continue };
-        let entries = extract_entries(text, &names);
+        let Some(text) = p.texts.get(&low) else { continue };
+        let entries = extract_with(text, &names);
         if entries.is_empty() {
             continue;
         }
@@ -277,64 +322,81 @@ pub fn match_pass(c: &Connection) -> Res<usize> {
         }
     }
     if per_report.is_empty() {
-        return Ok(0);
+        return Vec::new();
     }
-    let scans: Vec<(String, String, String)> = c
-        .prepare("SELECT path, orig, text FROM weapon_scan WHERE status IN ('ok', 'ocr')")
-        .and_then(|mut st| st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, String>(2)?))).map(|rows| rows.flatten().collect()))
-        .map_err(err)?;
-    let scans: Vec<(String, String, String)> = scans.into_iter().map(|(k, o, t)| (k, o, fix_zero(&norm_text(&t)))).collect();
-    let mut made = 0;
+    let scans: Vec<(String, String, String)> = p.scans.into_iter().map(|(k, o, t)| (k, o, fix_zero(&norm_text(&t)))).collect();
+    let mut hits = Vec::new();
     for (rid, dir, entries) in &per_report {
         for e in entries {
             let Some(re) = number_re(&e.key) else { continue };
             for (key, orig, norm) in &scans {
-                if !re.is_match(norm) {
+                if !re.is_match(norm) || p.done.contains(&(*rid, e.key.clone(), key.clone())) {
                     continue;
                 }
-                let done: bool = c
-                    .query_row("SELECT 1 FROM weapon_copy WHERE report_id = ?1 AND number = ?2 AND src = ?3", params![rid, e.key, key], |_| Ok(()))
-                    .is_ok();
-                if done {
-                    continue;
-                }
-                let src = Path::new(orig);
-                if !src.is_file() {
-                    continue;
-                }
-                let ext = src.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
-                let base = safe_name(&format!("{} №{}", e.name, e.number));
-                let mut dst = dir.join(format!("{base}.{ext}"));
-                let src_len = std::fs::metadata(src).map(|m| m.len()).unwrap_or(0);
-                let mut n = 2;
-                // такое имя уже занято другим файлом — «(2)», «(3)»…; тот же файл — не копируем повторно
-                while dst.exists() && std::fs::metadata(&dst).map(|m| m.len()).unwrap_or(0) != src_len {
-                    dst = dir.join(format!("{base} ({n}).{ext}"));
-                    n += 1;
-                }
-                if !dst.exists() && std::fs::copy(src, &dst).is_err() {
-                    continue;
-                }
-                let dst_s = dst.to_string_lossy().to_string();
-                c.execute(
-                    "INSERT OR REPLACE INTO weapon_copy(report_id, number, src, dst, name, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                    params![rid, e.key, key, dst_s, e.name, now()],
-                )
-                .map_err(err)?;
-                let attached: bool = c
-                    .query_row("SELECT 1 FROM files WHERE report_id = ?1 AND lower(path) = lower(?2)", params![rid, dst_s], |_| Ok(()))
-                    .is_ok();
-                if !attached {
-                    c.execute("INSERT INTO files(report_id, path, added_at, kind) VALUES (?1, ?2, ?3, '')", params![rid, dst_s, now()])
-                        .map_err(err)?;
-                }
-                let fname = dst.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-                extra::log(c, Some(*rid), "attach", &format!("{}: {fname}", tr(c, "скан оружия", "скан зброї")));
-                made += 1;
+                hits.push(Hit { rid: *rid, dir: dir.clone(), name: e.name.clone(), number: e.number.clone(), key: e.key.clone(), src_key: key.clone(), orig: orig.clone() });
             }
         }
     }
+    hits
+}
+
+/// Скопировать и прикрепить найденные сканы. Возвращает число новых копий.
+pub fn apply(c: &Connection, hits: Vec<Hit>) -> Res<usize> {
+    let mut made = 0;
+    for h in hits {
+        let (rid, key) = (h.rid, &h.src_key);
+        // пока считали без замка, могли уже скопировать
+        let done: bool = c
+            .query_row("SELECT 1 FROM weapon_copy WHERE report_id = ?1 AND number = ?2 AND src = ?3", params![rid, h.key, key], |_| Ok(()))
+            .is_ok();
+        if done {
+            continue;
+        }
+        let src = Path::new(&h.orig);
+        if !src.is_file() {
+            continue;
+        }
+        let ext = src.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let base = safe_name(&format!("{} №{}", h.name, h.number));
+        let mut dst = h.dir.join(format!("{base}.{ext}"));
+        let src_len = std::fs::metadata(src).map(|m| m.len()).unwrap_or(0);
+        let mut n = 2;
+        // такое имя уже занято другим файлом — «(2)», «(3)»…; тот же файл — не копируем повторно
+        while dst.exists() && std::fs::metadata(&dst).map(|m| m.len()).unwrap_or(0) != src_len {
+            dst = h.dir.join(format!("{base} ({n}).{ext}"));
+            n += 1;
+        }
+        if !dst.exists() && std::fs::copy(src, &dst).is_err() {
+            continue;
+        }
+        let dst_s = dst.to_string_lossy().to_string();
+        c.execute(
+            "INSERT OR REPLACE INTO weapon_copy(report_id, number, src, dst, name, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![rid, h.key, key, dst_s, h.name, now()],
+        )
+        .map_err(err)?;
+        let attached: bool = c
+            .query_row("SELECT 1 FROM files WHERE report_id = ?1 AND lower(path) = lower(?2)", params![rid, dst_s], |_| Ok(()))
+            .is_ok();
+        if !attached {
+            c.execute("INSERT INTO files(report_id, path, added_at, kind) VALUES (?1, ?2, ?3, '')", params![rid, dst_s, now()])
+                .map_err(err)?;
+        }
+        let fname = dst.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        extra::log(c, Some(rid), "attach", &format!("{}: {fname}", tr(c, "скан оружия", "скан зброї")));
+        made += 1;
+    }
     Ok(made)
+}
+
+/// Сопоставить номера из прикреплённых рапортов со сканами: скопировать и прикрепить совпавшие.
+/// Возвращает число новых копий. (В фоне то же самое делается по частям, см. start.)
+#[cfg(test)]
+pub fn match_pass(c: &Connection) -> Res<usize> {
+    match gather(c)? {
+        Some(p) => apply(c, compute(p)),
+        None => Ok(0),
+    }
 }
 
 /// Запустить фоновый проход (если уже идёт — повторить по окончании).
@@ -351,7 +413,11 @@ pub fn start(app: tauri::AppHandle) {
             scan_pass(&db.0, |done, total| {
                 let _ = app.emit("weapons-progress", json!({ "done": done, "total": total }));
             });
-            let made = db.0.lock().ok().and_then(|c| match_pass(&c).ok()).unwrap_or(0);
+            // база занята только на чтение и запись; разбор текстов (секунды) — без замка,
+            // чтобы программа не подвисала после сохранения рапорта
+            let plan = db.0.lock().ok().and_then(|c| gather(&c).ok().flatten());
+            let hits = plan.map(compute).unwrap_or_default();
+            let made = if hits.is_empty() { 0 } else { db.0.lock().ok().and_then(|c| apply(&c, hits).ok()).unwrap_or(0) };
             let _ = app.emit("weapons-done", json!({ "made": made }));
             if !AGAIN.load(Ordering::SeqCst) {
                 break;
@@ -492,6 +558,34 @@ mod tests {
         // второй проход ничего не копирует
         assert_eq!(match_pass(&c).unwrap(), 0);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Замер на копии базы: BENCH_DB=путь к копии (не к рабочей базе), cargo test --release bench_weapons -- --ignored --nocapture.
+    /// Только читает: файлы не копирует. «extract» — прежний способ (выражения на каждый файл).
+    #[test]
+    #[ignore]
+    fn bench_weapons() {
+        let Ok(p) = std::env::var("BENCH_DB") else { return };
+        let c = Connection::open_with_flags(&p, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        let names = names_list(&setting(&c, "weapon_names"));
+        let texts: Vec<String> = c.prepare("SELECT text FROM file_text WHERE status IN ('ok','ocr')").unwrap().query_map([], |r| r.get(0)).unwrap().flatten().collect();
+        let t0 = std::time::Instant::now();
+        let mut keys = Vec::new();
+        for t in &texts { keys.extend(extract_entries(t, &names).into_iter().map(|e| e.key)); }
+        let t1 = t0.elapsed();
+        let scans: Vec<String> = c.prepare("SELECT text FROM weapon_scan WHERE status IN ('ok','ocr')").unwrap().query_map([], |r| r.get(0)).unwrap().flatten().collect();
+        let t2 = std::time::Instant::now();
+        let scans: Vec<String> = scans.iter().map(|t| fix_zero(&norm_text(t))).collect();
+        let t3 = t2.elapsed();
+        let t4 = std::time::Instant::now();
+        let mut hits = 0;
+        for k in &keys { let re = number_re(k).unwrap(); hits += scans.iter().filter(|s| re.is_match(s)).count(); }
+        let t5 = std::time::Instant::now();
+        let plan = gather(&c).unwrap();
+        let t6 = t5.elapsed();
+        let n = plan.map(|p| compute(p).len()).unwrap_or(0);
+        eprintln!("BENCH new: gather (под замком) {:?}, compute (без замка) {:?}, новых совпадений {}", t6, t5.elapsed(), n);
+        eprintln!("BENCH texts={} entries={} scans={} | extract {:?} | norm scans {:?} | match {:?} hits={}", texts.len(), keys.len(), scans.len(), t1, t3, t4.elapsed(), hits);
     }
 
     #[test]
