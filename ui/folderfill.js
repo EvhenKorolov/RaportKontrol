@@ -119,13 +119,17 @@ function ffPlan(res) {
   rows.forEach(r => { if (r.role === 'order') { if (orderSeen) r.role = 'extra'; orderSeen = true; } });
 
   const x = main ? prefillParse(main.text, main.name) : { services: [], tags: [] };
-  const sent = x.date || folderDate || (main && ffDate(main.stem)) || null;
+  // дата в имени рапорта и в названии папки надёжнее, чем первая дата в тексте (там бывают даты печати, бланков)
+  const sent = (main && ffDate(main.stem)) || folderDate || x.date || null;
   const today = auToday();
+  // дата получения: из имени файла, из текста, по дате изменения файла (если она близко к отправке), иначе — дата отправки
+  const near = v => v && (!sent || (v >= sent && v <= addDays(sent, 90))) && v <= today;
   const dateFor = r => {
     const inName = ffDate(r.stem);
-    if (inName && (!sent || inName >= sent)) return inName;
-    if (r.mtime && (!sent || r.mtime >= sent) && r.mtime <= today) return r.mtime;
-    return today;
+    if (inName && (!sent || inName >= sent) && inName <= today) return inName;
+    for (const m of r.text.slice(0, 3000).matchAll(/(?<!\d)\d{1,2}[.\-/]\d{1,2}[.\-/](?:\d{4}|\d{2})(?!\d)/g)) { const v = ffDate(m[0]); if (near(v)) return v; }
+    if (near(r.mtime)) return r.mtime;
+    return sent || today;
   };
   // службы рапорта: из названия папки и текста рапорта; ведомости ищем сначала среди них
   const svcs = [...new Set([...listed, ...(x.services || [])])];
@@ -253,4 +257,36 @@ async function ffApply(rid, plan, state) {
     }
     return res;
   };
+}
+
+/* ---------- размер окна рапорта: тянется за правый нижний угол и запоминается ---------- */
+{
+  const KEY = 'rk-editor-size', form = () => $('#editForm');
+  const _open = openEditor;
+  openEditor = function (r, date) {
+    _open(r, date);
+    const f = form(); if (!f) return;
+    let v = null; try { v = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { }
+    f.style.width = v?.w ? Math.min(v.w, innerWidth - 56) + 'px' : '';
+    f.style.height = v?.h ? Math.min(v.h, innerHeight - 56) + 'px' : '';
+  };
+  let ro = null;
+  const watch = () => {
+    const f = form(); if (!f || ro) return;
+    let first = true;
+    ro = new ResizeObserver(() => {
+      if (first) { first = false; return; }
+      // сохраняем только размер, выставленный рукой (тогда в style есть width/height)
+      if (!f.style.width && !f.style.height) return;
+      const b = f.getBoundingClientRect();
+      if (b.width && b.height && !$('#editOverlay').classList.contains('hidden')) localStorage.setItem(KEY, JSON.stringify({ w: Math.round(b.width), h: Math.round(b.height) }));
+    });
+    ro.observe(f);
+  };
+  document.addEventListener('DOMContentLoaded', watch); if (document.readyState !== 'loading') watch();
+  // двойной щелчок по заголовку — вернуть обычный размер
+  document.addEventListener('dblclick', e => {
+    if (!e.target.closest('#editTitle')) return;
+    const f = form(); f.style.width = f.style.height = ''; localStorage.removeItem(KEY);
+  });
 }

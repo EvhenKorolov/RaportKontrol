@@ -2033,3 +2033,10 @@ html.theme-wave body, html.theme-wave body *, html.theme-wave body *::before, ht
 .ff-row.ff-ask [data-ff-svc] { border-color: rgba(var(--warn-rgb), .8); }
 .ff-warn { margin: 6px 0 0; color: rgb(var(--warn-rgb)); }
 
+/* ---------- окно рапорта (editor-size): меню не закрывает кнопки, размер меняется за угол ---------- */
+body:has(#editOverlay:not(.hidden)) .dock { opacity: 0; pointer-events: none; transform: translate(-50%, 24px); }
+#editForm { resize: both; min-width: min(480px, 100%); min-height: 320px; max-width: calc(100vw - 56px); box-sizing: border-box; }
+#editForm > .actions { position: sticky; bottom: -24px; z-index: 3; margin: 14px -26px -24px; padding: 12px 40px 14px 26px;
+  background: var(--glass-strong); backdrop-filter: blur(24px) saturate(120%); border-top: 1px solid var(--edge-soft); }
+#editForm::-webkit-resizer { background: linear-gradient(135deg, transparent 0 55%, rgba(var(--ink-rgb), .45) 55% 62%, transparent 62% 72%, rgba(var(--ink-rgb), .45) 72% 79%, transparent 79%); border-radius: 0 0 14px 0; }
+#editForm::-webkit-scrollbar-corner { background: transparent; }
