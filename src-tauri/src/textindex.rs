@@ -170,7 +170,8 @@ fn decode_entities(s: &str) -> String {
     while let Some(p) = rest.find('&') {
         out += &rest[..p];
         let tail = &rest[p..];
-        let Some(semi) = tail[..tail.len().min(12)].find(';') else {
+        // ищем «;» в первых 12 байтах; срез tail[..12] мог бы разрезать букву (кириллица — 2 байта) и уронить программу
+        let Some(semi) = tail.bytes().take(12).position(|b| b == b';') else {
             out.push('&');
             rest = &tail[1..];
             continue;
@@ -423,6 +424,13 @@ mod tests {
     fn xml_and_entities() {
         let x = "<w:p><w:r><w:t>Рапорт</w:t></w:r><w:r><w:t xml:space=\"preserve\"> № 28.04</w:t></w:r></w:p><w:p><w:t>ЗББ &amp; РХБЗ</w:t></w:p>";
         assert_eq!(normalize_ws(&strip_xml(x)), "Рапорт № 28.04 ЗББ & РХБЗ");
+    }
+
+    #[test]
+    fn bare_ampersand_before_cyrillic() {
+        // раньше срез по 12 байтам попадал внутрь буквы и ронял разбор
+        assert_eq!(decode_entities("Р&Д ааааааааааа &lt;"), "Р&Д ааааааааааа <");
+        assert_eq!(decode_entities("&ааааааааааааа"), "&ааааааааааааа");
     }
 
     #[test]

@@ -83,7 +83,20 @@ INSERT OR IGNORE INTO settings(key, value) VALUES ('remind_days', '7');
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-struct Db(Mutex<Connection>);
+struct Db(DbLock);
+
+/// Соединение с базой под замком. Если где-то случится паника, пока замок взят, обычный Mutex
+/// «отравляется», и после этого все команды и фоновые проходы отказывали бы до перезапуска.
+/// Здесь замок после паники просто снимается: SQLite сам откатывает незавершённую транзакцию.
+pub struct DbLock(Mutex<Connection>);
+impl DbLock {
+    pub fn new(c: Connection) -> Self {
+        DbLock(Mutex::new(c))
+    }
+    pub fn lock(&self) -> Result<std::sync::MutexGuard<'_, Connection>, std::convert::Infallible> {
+        Ok(self.0.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
 type Res<T> = Result<T, String>;
 
 fn err<E: std::fmt::Display>(e: E) -> String {
@@ -1570,7 +1583,7 @@ fn import_bundle(window: WebviewWindow, db: State<Db>) -> Res<Option<Value>> {
         c.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('archive_dir', ?1)", [dest.join("archive").to_string_lossy()])
             .map_err(err)?;
     }
-    let emblem = manifest.emblem.as_ref().map(|e| data.join(Path::new(e).file_name().unwrap()));
+    let emblem = manifest.emblem.as_ref().and_then(|e| Path::new(e).file_name().map(|n| data.join(n))); // повреждённый manifest не роняет восстановление
     c.execute(
         "INSERT OR REPLACE INTO settings(key, value) VALUES ('emblem', ?1)",
         [emblem.filter(|e| e.is_file()).map(|e| e.to_string_lossy().to_string()).unwrap_or_default()],
@@ -1673,9 +1686,9 @@ fn run_indexer(app: tauri::AppHandle) {
 }
 
 /// Один проход индексации: текст новых и изменённых файлов, удаление текста откреплённых.
-fn index_pass(db: &Mutex<Connection>, mut progress: impl FnMut(usize, usize)) {
+fn index_pass(db: &DbLock, mut progress: impl FnMut(usize, usize)) {
     let (paths, known, use_ocr): (Vec<String>, HashMap<String, (i64, i64)>, bool) = {
-        let Ok(c) = db.lock() else { return };
+        let Ok(c) = db.lock();
         let use_ocr = setting(&c, "ocr") != "0";
         let paths = c
             .prepare("SELECT DISTINCT path FROM files")
@@ -1718,7 +1731,7 @@ fn index_pass(db: &Mutex<Connection>, mut progress: impl FnMut(usize, usize)) {
             }
         }
         let low = text.to_lowercase();
-        if let Ok(c) = db.lock() {
+        { let Ok(c) = db.lock();
             let _ = c.execute(
                 "INSERT OR REPLACE INTO file_text(path, mtime, size, status, text, low) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params![key, mtime, size, status, text, low],
@@ -1727,7 +1740,7 @@ fn index_pass(db: &Mutex<Connection>, mut progress: impl FnMut(usize, usize)) {
         progress(done, total);
     }
     // текст файлов, которые больше не прикреплены, не храним (lower() в SQLite не знает кириллицы — сравниваем в Rust)
-    if let Ok(c) = db.lock() {
+    { let Ok(c) = db.lock();
         let keep: HashSet<String> = c
             .prepare("SELECT path FROM files")
             .and_then(|mut st| st.query_map([], |r| r.get::<_, String>(0)).map(|rows| rows.flatten().map(|p| p.to_lowercase()).collect()))
@@ -2131,7 +2144,7 @@ fn main() {
                     return;
                 }
                 let db = window.state::<Db>();
-                let Ok(c) = db.0.lock() else { return };
+                let Ok(c) = db.0.lock();
                 if setting(&c, "tray") == "0" {
                     return;
                 }
@@ -2148,7 +2161,7 @@ fn main() {
                 }
             }
         })
-        .manage(Db(Mutex::new(conn)))
+        .manage(Db(DbLock::new(conn)))
         .invoke_handler(tauri::generate_handler![
             get_state,
             save_report,
@@ -2296,7 +2309,7 @@ mod tests {
         for e in std::fs::read_dir(&dir).unwrap().flatten() {
             c.execute("INSERT INTO files(report_id, path, added_at) VALUES (1, ?1, '')", [e.path().to_string_lossy()]).unwrap();
         }
-        let m = Mutex::new(c);
+        let m = DbLock::new(c);
         let mut calls = 0;
         index_pass(&m, |_, _| calls += 1);
         assert!(calls > 0);

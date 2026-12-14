@@ -187,9 +187,9 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// Распознать новые и изменённые сканы папки (без блокировки базы на время распознавания).
-fn scan_pass(db: &Mutex<Connection>, mut progress: impl FnMut(usize, usize)) {
+fn scan_pass(db: &DbLock, mut progress: impl FnMut(usize, usize)) {
     let (dir, known, copies): (String, HashMap<String, (i64, i64)>, HashSet<String>) = {
-        let Ok(c) = db.lock() else { return };
+        let Ok(c) = db.lock();
         let known = c
             .prepare("SELECT path, mtime, size FROM weapon_scan")
             .and_then(|mut st| st.query_map([], |r| Ok((r.get::<_, String>(0)?, (r.get(1)?, r.get(2)?)))).map(|rows| rows.flatten().collect()))
@@ -228,7 +228,7 @@ fn scan_pass(db: &Mutex<Connection>, mut progress: impl FnMut(usize, usize)) {
                 },
             }
         };
-        if let Ok(c) = db.lock() {
+        { let Ok(c) = db.lock();
             let _ = c.execute(
                 "INSERT OR REPLACE INTO weapon_scan(path, orig, mtime, size, status, text) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params![key, p.to_string_lossy(), mtime, size, status, text],
@@ -237,7 +237,7 @@ fn scan_pass(db: &Mutex<Connection>, mut progress: impl FnMut(usize, usize)) {
         progress(i + 1, total);
     }
     // файлов, которых больше нет в папке, не помним
-    if let Ok(c) = db.lock() {
+    { let Ok(c) = db.lock();
         let stale: Vec<String> = c
             .prepare("SELECT path FROM weapon_scan")
             .and_then(|mut st| st.query_map([], |r| r.get::<_, String>(0)).map(|rows| rows.flatten().filter(|p| !alive.contains(p)).collect()))

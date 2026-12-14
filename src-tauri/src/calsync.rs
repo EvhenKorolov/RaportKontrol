@@ -53,7 +53,7 @@ pub fn request_sync(app: tauri::AppHandle) {
         if apple {
             let res = super::caldav::sync_once(&app);
             let msg = status_text(&app, &res);
-            if let Ok(c) = app.state::<Db>().0.lock() {
+            { let st = app.state::<Db>(); let Ok(c) = st.0.lock();
                 let _ = set(&c, "ical_status", &msg);
             }
             let _ = app.emit("ical", msg);

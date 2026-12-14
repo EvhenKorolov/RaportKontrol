@@ -1,10 +1,15 @@
 'use strict';
 
 /* ================= Состояние ================= */
+/** Значение из localStorage; испорченная запись (обрыв записи, ручная правка) не должна оставлять окно пустым. */
+function lsJSON(key, def) {
+  try { const v = JSON.parse(localStorage.getItem(key) ?? 'null'); return v ?? def; }
+  catch { localStorage.removeItem(key); return def; }
+}
 let S = { reports: [], settings: {}, service_names: [], today: iso(new Date()) };
 const ui = {
   view: 'home',
-  mlFold: new Set(JSON.parse(localStorage.getItem('mlFold') || '[]')),   // свёрнутые дни в списке месяца
+  mlFold: new Set([lsJSON('mlFold', [])].flat()),   // свёрнутые дни в списке месяца
   tag: null,             // фильтр по метке
   month: firstOfMonth(new Date()),
   selected: null,          // выбранный день; null — справа список рапортов за месяц
@@ -928,7 +933,7 @@ async function pushNotify(title, body) {
 function checkDeadlines() {
   if (S.settings.notify !== '1') return;
   const today = S.today, rd = Number(S.settings.remind_days || 0);
-  const log = JSON.parse(localStorage.getItem('notified') || '{}');
+  const log = lsJSON('notified', {});
   const late = [], due = [], remind = [];
   for (const r of S.reports) for (const s of r.services) {
     if (s.done || s.received_date) continue;
