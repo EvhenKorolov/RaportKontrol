@@ -241,8 +241,11 @@ body.light .cal.glass, body.light .day-panel.glass {
 /* ================= Без «хвостов» при перерисовке =================
    Размытие подложки (backdrop-filter) у панелей внутри прокручиваемых разделов WebView2 перерисовывает
    с задержкой: при прокрутке и анимациях остаются тёмные полосы-артефакты. Фон за панелями — плавный
-   градиент, поэтому размытие здесь визуально ничего не даёт; оставляем его только окнам поверх содержимого. */
-.glass:not(.sheet):not(.drawer), .glass-pill, .cal-grid .day, .day-panel .panel-tabs, .tc-glass {
+   градиент, поэтому размытие здесь визуально ничего не даёт; оставляем его только окнам поверх содержимого.
+   Капсулы служб, дат и файлов в длинных списках («За службами») — сотни слоёв: WebView2 не успевал их
+   растрировать, и при прокрутке пропадали строки и боковая панель. */
+.glass:not(.sheet):not(.drawer), .glass-pill, .cal-grid .day, .day-panel .panel-tabs, .tc-glass,
+html body .svc-chip, html body button.ddate-t, html body .file, body:not(.light) .cal-grid .day.has-ev, body:not(.light) .bd-col {
   backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
 
