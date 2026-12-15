@@ -250,7 +250,7 @@ I18N.en = {
   bkRemoved: a => `, old ones removed: ${a}`, wTitle: 'Scan folder',
   wHint: 'Put a scanned sheet into this folder — the app finds the report by number and the service by name (in the file name or text), attaches the file and marks the sheet received. Example name: “145-2 ZBB.pdf”.',
   wPick: 'Choose folder', wNow: 'Check now', wRetry: 'Recheck unrecognized files', wNoDir: 'No folder chosen',
-  wGot: a => `From the scan folder: ${a}`, wNothing: 'No new sheets in the folder',
+  wGot: a => `From the scan folder: ${a}`, wNothing: 'No new sheets in the folder', wBusy: 'Scans are still being recognized — the result will appear by itself',
   wLeft: a => `Not recognized (${a}) — name the file “report number service” or attach it manually:`,
   mrBtn: 'Monthly report', mrTitle: 'Monthly report', mrMonth: 'Month', mrExcel: 'Excel', mrPrint: 'Print / PDF', mrWord: 'Word',
   mrPdfHint: 'For PDF choose the “Microsoft Print to PDF” printer.', mrSum: 'Totals', mrSent: 'Reports sent', mrClosed: 'Completed this month',

@@ -133,8 +133,7 @@ code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; backg
 .field.inline { flex-direction: row; align-items: center; gap: 8px; margin: 0; }
 input, select, textarea { background: rgba(0,0,0,.22); border: 1px solid var(--edge); border-radius: 8px; padding: 7px 11px; outline: none; transition: border-color .15s; font-size: 14px; }
 input:focus, select:focus, textarea:focus { border-color: rgba(var(--accent-rgb), .75); }
-input[type=date] { padding: 5px 9px; }
-input[type=date]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .6; cursor: pointer; }
+input.dt { padding: 5px 9px; }
 select option { background: rgb(var(--base-rgb)); }
 textarea { resize: vertical; }
 

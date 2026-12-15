@@ -35,7 +35,6 @@ const ui = {
   content: { q: '', hits: new Map(), indexed: 0, no_text: 0, running: false, progress: null },
 };
 let api = null;
-let recvTimer = null;
 let prevComplete = null;   // id выполненных рапортов — чтобы заметить новое выполнение
 let emblemUrl = null;
 
@@ -333,10 +332,10 @@ function matches(r) { return tagOk(r) && (!q() || reportHit(r) || r.services.som
 function visibleServices(r) { return !q() || reportHit(r) ? r.services : r.services.filter(serviceHit); }
 /** Текст с подсветкой найденного. */
 function hl(text) {
-  const e = esc(text), x = q();
-  if (!x) return e;
-  const re = new RegExp(esc(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-  return e.replace(re, m => `<mark>${m}</mark>`);
+  const x = q();
+  if (!x) return esc(text);
+  // делим исходный текст, а экранируем уже части: иначе «amp» или «quot» нашлись бы внутри &amp; и &quot;
+  return String(text ?? '').split(new RegExp(`(${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi')).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join('');
 }
 
 /** «07.12.2026 15:17» — когда собран пакет. */
@@ -370,7 +369,58 @@ const LEVEL_CLASS = { late: 'late', g0: '', g50: 'p50', g75: 'p75', g100: 'done'
 /* ================= Рендер ================= */
 const TITLES = { home: 'navHome', calendar: 'navCalendar', doccal: 'navDocCal', reports: 'navReports', analytics: 'navAnalytics', settings: 'navSettings' };
 
+/* Перерисовка не должна отбирать начатое: пока человек печатает примечание или дату, окно может обновиться
+   (сохранилось соседнее поле, пришли сканы, прошло 15 минут). Запоминаем курсор и недописанный текст, потом возвращаем. */
+const KEEP_IN = ['#detail', '#settingsBody', '#homeBody', '#anBody', '#dayPanel', '#dash'];
+const keepable = el => /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/^(checkbox|radio|file|range|color|button|submit)$/.test(el.type);
+const keepText = el => dtIs(el) ? dtText(el) : el.value;
+const keepDef = el => dtIs(el) ? (el.defaultValue ? ru(el.defaultValue) : '') : el.defaultValue;
+const keepKey = el => el.id || [el.tagName, el.name, el.className.replace(/\b(dt|dt-bad|dp-open|gl-open)\b/g, '').trim(), JSON.stringify(el.dataset), el.closest('[data-ctl]')?.dataset.ctl, el.closest('[data-dir]')?.dataset.dir].join('|');
+function keepTake() {
+  const list = new Map(), act = document.activeElement;
+  for (const sel of KEEP_IN) for (const el of $$(`${sel} input, ${sel} textarea`)) {
+    if (!keepable(el)) continue;
+    const focus = el === act, val = keepText(el), def = keepDef(el);
+    if (focus || val !== def) list.set(keepKey(el), { val, def, focus, a: focus && el.type !== 'number' ? el.selectionStart : null, b: focus && el.type !== 'number' ? el.selectionEnd : null });
+  }
+  return list;
+}
+function keepBack(list, sels = KEEP_IN) {
+  if (!list?.size) return;
+  for (const sel of sels) for (const el of $$(`${sel} input, ${sel} textarea`)) {
+    if (!keepable(el)) continue;
+    if (el.type === 'date') dtUpgrade(el);
+    const key = keepKey(el), k = list.get(key); if (!k) continue;
+    list.delete(key);
+    const def = keepDef(el);
+    // в базе уже другое значение — показываем его, если только человек не продолжает печатать дальше
+    if (k.val !== def && k.val !== k.def && (def === k.def || (k.focus && def && k.val.startsWith(def)))) {
+      if (dtIs(el)) dtPut(el, k.val);
+      else {
+        el.value = k.val;
+        if (k.focus) {   // браузер не считает такой текст введённым: при уходе с поля сообщаем о нём сами
+          let sent = false;
+          el.addEventListener('change', () => { sent = true; });
+          el.addEventListener('blur', () => { if (!sent && !ui.rendering && el.value !== el.defaultValue) el.dispatchEvent(new Event('change', { bubbles: true })); });
+        }
+      }
+    }
+    if (k.focus && document.activeElement !== el) {
+      el._kept = true; el.focus({ preventScroll: true });
+      if (k.a != null) try { el.setSelectionRange(k.a, k.b); } catch { }
+    }
+  }
+}
 function renderAll() {
+  const kept = keepTake(), rep = ui.openReportId;
+  ui.rendering = true;
+  try { renderAllNow(kept); } finally { ui.rendering = false; }
+  if (rep === ui.openReportId) keepBack(kept);
+}
+// поле исчезает вместе со старой разметкой — это не конец ввода
+window.addEventListener('change', e => { if (ui.rendering && e.isTrusted) e.stopImmediatePropagation(); }, true);
+function renderAllNow(kept) {
+  ui.kept = kept;
   applyI18n();
   applyTheme();
   renderTagBar();
@@ -433,12 +483,12 @@ function serviceSummary(reports, all = false) {
   for (const r of reports) for (const s of (q() && !all ? visibleServices(r) : r.services)) {
     const key = s.name.trim().toUpperCase();
     let g = by.get(key);
-    if (!g) by.set(key, g = { name: s.name, total: 0, got: 0, wait: 0, late: 0, sum: 0, items: [] });
+    if (!g) by.set(key, g = { name: s.name, total: 0, got: 0, wait: 0, late: 0, sum: 0, cnt: 0, items: [] });
     g.total++;
-    if (s.done || s.received_date) { g.got++; if (s.days != null) g.sum += s.days; } else { g.wait++; if (s.overdue) g.late++; }
+    if (s.done || s.received_date) { g.got++; if (s.days != null) { g.sum += s.days; g.cnt++; } } else { g.wait++; if (s.overdue) g.late++; }
     g.items.push({ r, s });
   }
-  return [...by.values()].map(g => ({ ...g, avg: g.got ? g.sum / g.got : null }))
+  return [...by.values()].map(g => ({ ...g, avg: g.cnt ? g.sum / g.cnt : null }))
     .sort((a, b) => b.late - a.late || b.wait - a.wait || a.name.localeCompare(b.name));
 }
 
@@ -1169,6 +1219,8 @@ function addServiceNames(text) {
 }
 
 /* ---------- Отчёты ---------- */
+/** Одна и та же служба: регистр и пробелы по краям не важны. */
+const sameSvc = (a, b) => a.trim().toUpperCase() === b.trim().toUpperCase();
 function analyticsRows() {
   const from = $('#anFrom').value, to = $('#anTo').value, svc = $('#anService').value;
   const rows = [];
@@ -1177,7 +1229,7 @@ function analyticsRows() {
     if (to && r.sent_date > to) continue;
     if (!matches(r)) continue;
     for (const s of visibleServices(r)) {
-      if (svc && s.name !== svc) continue;
+      if (svc && !sameSvc(s.name, svc)) continue;
       rows.push({ r, s });
     }
   }
@@ -1188,7 +1240,7 @@ function termsData() {
   const rows = analyticsRows();
   const by = {};
   for (const { s } of rows) {
-    const g = (by[s.name] ||= { name: s.name, total: 0, got: 0, sum: 0, min: Infinity, max: 0, late: 0, wait: 0 });
+    const g = (by[s.name.trim().toUpperCase()] ||= { name: s.name.trim(), total: 0, got: 0, sum: 0, min: Infinity, max: 0, late: 0, wait: 0 });
     g.total++;
     if (s.days != null) { g.got++; g.sum += s.days; g.min = Math.min(g.min, s.days); g.max = Math.max(g.max, s.days); }
     else { g.wait++; g.waitMax = Math.max(g.waitMax || 0, s.open_days || 0); }
@@ -1461,7 +1513,8 @@ function bind() {
       }
       ui.selected = target; ui.month = firstOfMonth(parse(target)); ui.animate = true;
     }
-    renderAll();
+    // список перерисовывается, когда печатать перестали: на большой базе это заметно быстрее
+    clearTimeout(sInput._r); sInput._r = setTimeout(renderAll, ui.query ? 140 : 0);
   };
   // поиск в заголовке: Ctrl+F — фокус, Esc — очистить, ✕ — сбросить
   const sInput = $('#search');
@@ -1514,7 +1567,7 @@ function bind() {
     ui.reportGroup = b.dataset.g; localStorage.setItem('reportGroup', ui.reportGroup); ui.animate = true; renderReports(); ui.animate = false; };
   $('#reportFilter').onclick = e => { const b = e.target.closest('button'); if (!b) return;
     ui.filter = b.dataset.f; ui.animate = true; $$('#reportFilter button').forEach(x => x.classList.toggle('active', x === b)); renderReports(); ui.animate = false; };
-  ['#anFrom', '#anTo', '#anService'].forEach(s => $(s).onchange = () => renderAnalytics());
+  ['#anFrom', '#anTo', '#anService'].forEach(s => $(s).onchange = e => { prFix(e.target); FL.sel = null; renderAnalytics(); });
   $('#btnExport').onclick = exportAnalytics;
 
   // Настройки (содержимое перерисовывается, поэтому делегирование)
@@ -1533,7 +1586,7 @@ function bind() {
     if (b.id === 'btnIcalApple') return api.ical_open_apple();
     if (b.id === 'btnIcalOff') {
       if (!(await ask(t('icalOffAsk'), t('gcalOff'), true))) return;
-      return setState(await api.ical_disconnect());
+      return setState(await call('ical_disconnect'));
     }
     if (b.id === 'btnCalSync') { icalStatus('…'); return calBusy('#btnCalSync', () => api.cal_sync()); }
     if (b.id === 'btnCalHistory') {
@@ -1648,8 +1701,9 @@ function bind() {
     }
     const sgr = e.target.closest('[data-svc-grp]');
     if (sgr) {
-      const k = sgr.dataset.svcGrp; ui.svcToggled.has(k) ? ui.svcToggled.delete(k) : ui.svcToggled.add(k);
-      sgr.closest('.sgroup').classList.toggle('open', ui.svcToggled.has(k));
+      // смотрим, как группа выглядит сейчас: при поиске она открыта и без записи в svcToggled
+      const k = sgr.dataset.svcGrp, on = sgr.closest('.sgroup').classList.toggle('open');
+      on ? ui.svcToggled.add(k) : ui.svcToggled.delete(k);
       return;
     }
     const ga = e.target.closest('[data-grp-all]');
@@ -1705,19 +1759,9 @@ function bind() {
   });
   $('#detail').addEventListener('change', async e => {
     const d = e.target.dataset;
-    if (d.recv !== undefined) {
-      // при вводе с клавиатуры change срабатывает уже на первой цифре года — ждём полный год
-      const v = e.target.value;
-      if (v && +v.slice(0, 4) < 1990) return;
-      clearTimeout(recvTimer);
-      recvTimer = setTimeout(async () => setState(await call('set_received', +d.recv, v || null)), 700);
-    }
-    if (d.orderDate !== undefined) {
-      const v = e.target.value;
-      if (v && +v.slice(0, 4) < 1990) return;
-      clearTimeout(recvTimer);
-      recvTimer = setTimeout(async () => setState(await call('set_order_date', +d.orderDate, v || null)), 700);
-    }
+    // поле даты присылает change только с готовой датой (dates.js) — сохраняем сразу: две даты подряд не теряются
+    if (d.recv !== undefined) setState(await call('set_received', +d.recv, e.target.value || null));
+    if (d.orderDate !== undefined) setState(await call('set_order_date', +d.orderDate, e.target.value || null));
     if (d.note !== undefined) setState(await call('set_service_note', +d.note, e.target.value));
   });
 
@@ -1768,10 +1812,16 @@ function bind() {
     si.focus();
   };
   $('#svcChips').addEventListener('keydown', e => { if (e.target !== si && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); si.focus(); } });
+  let saving = false;   // второй Enter или двойной щелчок по «Сохранить» не создаёт второй такой же рапорт
   $('#editForm').onsubmit = async e => {
     e.preventDefault();
+    if (saving) return;
+    saving = true;
+    const btn = $('#editForm button[type=submit]'); btn.disabled = true;
+    try { await saveEditor(e.target); } catch (err) { console.error(err); } finally { saving = false; btn.disabled = false; }
+  };
+  const saveEditor = async f => {
     if (si.value.trim()) { addServiceNames(si.value); si.value = ''; }
-    const f = e.target;
     if (!editServices.length && !(await ask(t('confirmNoSvc'), t('save')))) return;
     // рапорт с таким номером уже есть — это бывает (одинаковые названия, разное содержимое), но переспросим
     const key = dupKey({ number: f.number.value });

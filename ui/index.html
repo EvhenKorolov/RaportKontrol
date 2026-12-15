@@ -129,6 +129,10 @@
           <header class="an-head"><div><h2 id="anTitle"></h2><p id="anSub"></p></div>
             <button class="btn" id="btnExport">⇩ <span data-i18n="export"></span></button></header>
           <div class="toolbar an-bar">
+            <div class="field inline an-per"><span data-i18n="prLbl"></span>
+              <button type="button" class="icon-btn" id="anPrev"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <select id="anPeriod"></select>
+              <button type="button" class="icon-btn" id="anNext"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
             <label class="field inline"><span data-i18n="from"></span> <input type="date" id="anFrom"></label>
             <label class="field inline"><span data-i18n="to"></span> <input type="date" id="anTo"></label>
             <label class="field inline" id="anSvcBox"><span data-i18n="service"></span> <select id="anService"></select></label>
@@ -226,6 +230,7 @@
 <script src="analytics.js"></script>
 <script src="home.js"></script>
 <script src="controls.js"></script>
+<script src="dates.js"></script>
 <script src="dock.js"></script>
 </body>
 </html>

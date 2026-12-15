@@ -463,9 +463,8 @@ function quickParse(text) {
   let rest = ' ' + text + ' ', date = null;
   const m = /(^|\s)(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?(?=\s)/.exec(rest);
   if (m) {
-    const y = m[4] ? (m[4].length === 2 ? '20' + m[4] : m[4]) : S.today.slice(0, 4);
-    const d = `${y}-${m[3].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
-    if (!isNaN(parse(d))) { date = d; rest = rest.replace(m[0], ' '); }
+    const d = dtParse(m[0]);   // «45.13» — не дата, остаётся в теме
+    if (d) { date = d; rest = rest.replace(m[0], ' '); }
   }
   const services = [];
   for (const name of [...(S.service_names || [])].sort((a, b) => b.length - a.length)) {
@@ -707,11 +706,12 @@ function svcCtlHtml(r, s) {
     <button class="link-btn rem-open" data-rem-open="${s.id}" title="${esc(t('remTip'))}">🔔 ${s.reminders ? `${t('remindN', s.reminders)} · ${t('remindLast', shortDate(s.last_reminder))}` : t('remHist')}</button>
     <div class="svc-pop hidden"></div></div>`;
 }
-async function openSvcPop(id, kind) {
+async function openSvcPop(id, kind, again) {
   const box = $(`.svc-ctl[data-ctl="${id}"] .svc-pop`, $('#detail'));
   const x = findService(id);
   if (!box || !x) { ui.svcPop = null; return; }
   ui.svcPop = { id, kind };
+  const kept = again && ui.kept;   // окно перерисовалось — начатый текст вернётся в поля
   if (kind === 'due') {
     const due = x.s.due_date || dueDate(x.r, x.s) || S.today;
     box.innerHTML = `<div class="pop-row"><input type="date" class="due-in" value="${due}" min="${x.r.sent_date}">
@@ -725,7 +725,8 @@ async function openSvcPop(id, kind) {
       <div class="pop-row"><input class="rem-note-in grow" placeholder="${esc(t('remNotePh'))}"><button class="btn sm" data-rem-add="${id}">🔔 ${t('remAdd')}</button></div>`;
   }
   box.classList.remove('hidden');
-  box.querySelector('input')?.focus();
+  if (again) keepBack(kept, [`#detail .svc-ctl[data-ctl="${id}"]`]);
+  else box.querySelector('input')?.focus();
 }
 async function svcCtlClick(el, d) {
   const ctl = el.closest('.svc-ctl'), id = +(ctl?.dataset.ctl || 0);
@@ -738,19 +739,20 @@ async function svcCtlClick(el, d) {
   if (d.dueReset) { ui.svcPop = null; setState(await call('set_service_due', +d.dueReset, null, '')); return toast(t('dueSaved'), 'good'); }
   if (d.dueSave) {
     const date = $('.due-in', ctl).value;
-    if (!date) return;
+    if (!date || !dtOk($('.due-in', ctl))) return;
     ui.svcPop = null;
     setState(await call('set_service_due', id, date, $('.due-reason', ctl).value));
     return toast(t('dueSaved'), 'good');
   }
-  if (d.remAdd) { setState((await call('log_reminders', [id], $('.rem-note-in', ctl).value)).state); return; }
+  if (d.remAdd) { const inp = $('.rem-note-in', ctl), st = (await call('log_reminders', [id], inp.value)).state; inp.value = ''; setState(st); return; }
   if (d.remDel) { setState(await call('delete_reminder', [+d.remDel])); return; }
 }
 
 /* ================= Быстрые команды (Ctrl+K) ================= */
 const cmd = { items: [], sel: 0 };
 function cmdItems(q) {
-  q = q.trim().toLowerCase();
+  const raw = q.trim();   // в тему нового рапорта — как напечатано, с большими буквами
+  q = raw.toLowerCase();
   // команды ищем по началу слова («іс» найдёт службу ІС, но не «місяць»)
   const re = q && new RegExp('(^|[\\s:·(«/№_.-])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const has = txt => !q || re.test(txt);
@@ -771,9 +773,9 @@ function cmdItems(q) {
   for (const x of THEMES) add('cmdTheme', '◐', `${t('cmdTheme')}: ${x[LANG] || x.ru}`, () => pickTheme(x.id), t(x.dark ? 'themesDark' : 'themesLight'));
   // раньше список обрезался на 40 строках, и светлые темы в него не попадали
   if (q) {
-    const x = quickParse(q);
+    const x = quickParse(raw);
     out.unshift({ kind: 'cmdNew', icon: '＋', label: `${t('cmdQuick')}: ${[x.date && ru(x.date), x.title, x.services.join(', ')].filter(Boolean).join(' · ')}`,
-      hint: t('cmdQuickHint'), run: () => quickCreate(q) });
+      hint: t('cmdQuickHint'), run: () => quickCreate(raw) });
     const reps = S.reports.filter(r => [r.number, r.title, reportName(r), ...(r.tags || [])].some(v => String(v || '').toLowerCase().includes(q))).slice(0, 8);
     for (const r of reps) out.push({ kind: 'cmdRep', icon: '📄', label: reportName(r), hint: ru(r.sent_date), run: () => openDetail(r.id) });
   }
@@ -942,22 +944,25 @@ async function checkWeekly() {
 /* ---------- Переключатели: стеклянная пилюля переезжает к выбранной кнопке ---------- */
 const segPos = {};
 function segPills() {
-  $$('.seg').forEach(seg => {
-    const key = seg.id || seg.className;
-    const act = seg.querySelector(':scope > button.active');
+  // сначала все размеры, потом все изменения: вперемешку браузер пересчитывал бы раскладку на каждой полосе
+  const todo = $$('.seg').map(seg => {
+    const act = seg.querySelector(':scope > button.active'), on = !!act?.offsetWidth;
+    return { seg, pos: on && { x: act.offsetLeft, y: act.offsetTop, w: act.offsetWidth, h: act.offsetHeight } };
+  });
+  for (const { seg, pos } of todo) {
+    const key = seg.id || seg.className.replace(/ ?has-pill/, '');
     let pill = seg.querySelector(':scope > .seg-pill');
-    if (!act || !act.offsetWidth) { if (pill) pill.style.opacity = 0; return; }
-    const pos = { x: act.offsetLeft, y: act.offsetTop, w: act.offsetWidth, h: act.offsetHeight };
+    if (!pos) { if (pill) pill.style.opacity = 0; continue; }
+    const prev = segPos[key];
+    if (pill && prev && ['x', 'y', 'w', 'h'].every(k => prev[k] === pos[k]) && pill.style.opacity === '1') continue;
     if (!pill) {
       pill = document.createElement('i'); pill.className = 'seg-pill'; seg.prepend(pill); seg.classList.add('has-pill');
-      const prev = segPos[key];
       if (prev) { pill.style.transition = 'none'; placePill(pill, prev); void pill.offsetWidth; pill.style.transition = ''; }
     }
-    const prev = segPos[key];
     if (prev && prev.x !== pos.x) { pill.classList.remove('moving'); void pill.offsetWidth; pill.classList.add('moving'); }
     placePill(pill, pos);
     segPos[key] = pos;
-  });
+  }
 }
 function placePill(pill, p) {
   pill.style.opacity = 1;
@@ -1320,6 +1325,7 @@ async function bulkAction(act, btn) {
   if (act === 'all') { visibleReportIds().forEach(id => ui.sel.add(id)); return renderReports(); }
   if (act === 'none') { ui.sel.clear(); return renderReports(); }
   if (act === 'recv') {
+    if (!dtOk($('#bulkDate'))) return;
     const d = $('#bulkDate').value || S.today;
     if (!list.some(r => r.services.some(s => !s.received_date))) return toast(t('bulkNoPending'));
     if (!(await ask(t('bulkRecvAsk', ids.length, ru(d)), t('bulkRecv')))) return;
@@ -1421,7 +1427,7 @@ function enhanceDetail(r) {
   if (arch) arch.insertAdjacentHTML('beforeend', `<div class="doc-row"><button class="btn sm" data-doc-inv="${r.id}">🖨 ${t('docInventory')} — ${t('docPrint').toLowerCase()} / Word</button></div>`);
   // история изменений (подгружается при раскрытии)
   det.insertAdjacentHTML('beforeend', `<details class="hist-box" ${ui.histOpen ? 'open' : ''}><summary class="section-title">🕓 ${t('histCard')}</summary><div class="hist-list" id="histList"></div></details>`);
-  if (ui.svcPop && r.services.some(s => s.id === ui.svcPop.id)) openSvcPop(ui.svcPop.id, ui.svcPop.kind);
+  if (ui.svcPop && r.services.some(s => s.id === ui.svcPop.id)) openSvcPop(ui.svcPop.id, ui.svcPop.kind, true);
   const hb = $('.hist-box', det);
   if (ui.histOpen) fillHistory($('#histList'), r.id);
   hb.addEventListener('toggle', () => { ui.histOpen = hb.open; if (hb.open) fillHistory($('#histList'), r.id); });

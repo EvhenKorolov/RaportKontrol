@@ -225,7 +225,7 @@ renderBulkBar = function () {
     ${n < total ? b('all', 'checkAll', t('selAll'), 'ghost') : ''}
     <span class="sb-grow"></span>
     <div class="sb-recv" title="${esc(t('bulkRecvTip'))}">
-      <label class="sb-date"><input type="date" id="bulkDate" value="${S.today}"></label>
+      <label class="sb-date"><input type="date" id="bulkDate" value="${$('#bulkDate')?.value || S.today}"></label>
       <button class="sb-btn primary" data-bulk="recv">${svgIc('tick')}<span class="lbl">${esc(t('bulkRecv'))}</span></button>
     </div>
     ${b('remind', 'remind', t('bulkRemind'))}
@@ -300,11 +300,19 @@ function iconizeAll(root) {
     n.replaceWith(frag);
   }
 }
-let icoAllQ = false;
-new MutationObserver(() => {
-  if (icoAllQ) return;
-  icoAllQ = true;
-  requestAnimationFrame(() => { icoAllQ = false; iconizeAll(document.body); });
+// только новое и изменившееся: обходить всё окно после каждой мелочи на большой базе долго
+const icoNew = new Set();
+new MutationObserver(list => {
+  for (const m of list) {
+    if (m.type === 'characterData') icoNew.add(m.target.parentNode);
+    else for (const n of m.addedNodes) icoNew.add(n.nodeType === 1 ? n : n.parentNode);
+  }
+  if (icoNew.q || !icoNew.size) return;
+  icoNew.q = true;
+  requestAnimationFrame(() => {
+    icoNew.q = false; const els = [...icoNew]; icoNew.clear();
+    for (const el of els) if (el?.isConnected && !el.closest('svg')) iconizeAll(el);
+  });
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 iconizeAll(document.body);
 
@@ -448,7 +456,13 @@ Object.assign(I18N.en, { pinOn: 'Add to priority', pinOff: 'Remove from priority
   pinAdded: 'Report marked as priority', pinRemoved: 'Removed from priority', pinLate: n => `overdue: ${n}`, pinReady: 'all sheets in', pinNoOrd: 'awaiting order', pinClosed: 'closed', pinWait: (a, b) => `sheets ${a} of ${b}` });
 ICONS.bookmark = '<path d="M7 3.5h10a1 1 0 0 1 1 1V20.5l-6-4.2-6 4.2V4.5a1 1 0 0 1 1-1z"/>';
 const pinList = () => { try { return JSON.parse(S.settings?.pinned || '[]').filter(id => findReport(id)); } catch { return []; } };
-const isPinned = id => pinList().includes(+id);
+const isPinned = id => pinSet().has(+id);
+/** Набор закладок: разбираем список один раз, а не для каждой карточки. */
+function pinSet() {
+  const k = S.settings?.pinned || '[]';
+  if (pinSet.k !== k) { pinSet.k = k; try { pinSet.v = new Set(JSON.parse(k)); } catch { pinSet.v = new Set(); } }
+  return pinSet.v;
+}
 const pinBtn = (id, cls = '') => { const on = isPinned(id);
   return `<button class="pin-btn ${cls}${on ? ' on' : ''}" data-pin="${id}" title="${esc(t(on ? 'pinOff' : 'pinOn'))}" aria-pressed="${on}">${svgIc('bookmark')}</button>`; };
 async function togglePin(id) {
@@ -523,7 +537,7 @@ ICONS.flow = '<path d="M3.5 6h4c4 0 5 12 9 12h4M3.5 18h4c4 0 5-12 9-12h4"/>';
 const FL = { sel: null, graphs: [] };
 function flowReports() {
   const from = $('#anFrom').value, to = $('#anTo').value, svc = $('#anService').value;
-  return S.reports.filter(r => (!from || r.sent_date >= from) && (!to || r.sent_date <= to) && matches(r) && (!svc || r.services.some(s => s.name === svc)));
+  return S.reports.filter(r => (!from || r.sent_date >= from) && (!to || r.sent_date <= to) && matches(r) && (!svc || r.services.some(s => sameSvc(s.name, svc))));
 }
 /** Узлы и потоки: путь рапорта. Единица — рапорт. */
 function flowJourney(list) {
@@ -542,7 +556,7 @@ function flowJourney(list) {
 function flowServices(list) {
   const N = [], L = [], by = new Map(), svcF = $('#anService').value;
   for (const r of list) for (const s of visibleServices(r)) {
-    if (svcF && s.name !== svcF) continue;
+    if (svcF && !sameSvc(s.name, svcF)) continue;
     const k = s.name.trim().toUpperCase();
     const st = s.received_date ? (s.overdue ? 'lateGot' : 'onTime') : (s.overdue ? 'overdue' : 'waiting');
     const g = by.get(k) || by.set(k, { name: s.name.trim(), n: 0, st: {} }).get(k);

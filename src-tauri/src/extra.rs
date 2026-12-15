@@ -479,6 +479,27 @@ fn norm_path(p: &Path) -> String {
 
 /// Скопировать собранный пакет рапорта в облачную папку. Копия заменяется целиком,
 /// чтобы в облаке не оставались файлы, убранные из пакета. Возвращает (путь копии, число файлов).
+/// Папка для копии пакета. Занятую папку заменяем, только если это прежняя копия этого же рапорта:
+/// у двух рапортов с одинаковыми датой и службами имена пакетов совпадают.
+fn cloud_target(c: &Connection, report_id: i64, root: &Path, name: &str) -> Res<PathBuf> {
+    let mut st = c.prepare("SELECT id, cloud_path FROM reports WHERE cloud_path IS NOT NULL AND cloud_path <> ''").map_err(err)?;
+    let used: Vec<(i64, String)> = st
+        .query_map([], |r| Ok((r.get(0)?, r.get::<_, String>(1)?)))
+        .map_err(err)?
+        .flatten()
+        .map(|(id, p)| (id, norm_path(Path::new(&p))))
+        .collect();
+    for i in 1.. {
+        let dst = root.join(if i == 1 { name.to_string() } else { format!("{name} ({i})") });
+        let key = norm_path(&dst);
+        let mine = used.iter().any(|(id, p)| *id == report_id && *p == key) && !used.iter().any(|(id, p)| *id != report_id && *p == key);
+        if mine || !dst.exists() {
+            return Ok(dst);
+        }
+    }
+    unreachable!()
+}
+
 pub fn backup_one(c: &Connection, report_id: i64) -> Res<(String, usize)> {
     let root = setting(c, "cloud_dir");
     if root.trim().is_empty() {
@@ -498,7 +519,7 @@ pub fn backup_one(c: &Connection, report_id: i64) -> Res<(String, usize)> {
         return Err(tr(c, "Папка OneDrive совпадает с папкой архива — выберите другую", "Папка OneDrive збігається з папкою архіву — оберіть іншу"));
     }
     let name = src.file_name().ok_or("bad archive path")?;
-    let dst = root_p.join(name);
+    let dst = cloud_target(c, report_id, &root_p, &name.to_string_lossy())?;
     let tmp = root_p.join(format!("{}.copying", name.to_string_lossy()));
     let _ = std::fs::remove_dir_all(&tmp);
     let n = copy_dir(&src, &tmp).map_err(|e| {
@@ -889,6 +910,22 @@ mod tests {
         c.execute("INSERT INTO services(report_id, name, position) VALUES (1, 'ЗББ', 0), (1, 'РХБЗ', 1)", []).unwrap();
         c.execute("INSERT INTO files(report_id, path, added_at) VALUES (1, 'C:/x/r.docx', '')", []).unwrap();
         c.execute("INSERT INTO files(service_id, path, added_at) VALUES (2, 'C:/x/v.pdf', '')", []).unwrap();
+    }
+
+    #[test]
+    fn cloud_copy_never_replaces_other_report() {
+        let d = std::env::temp_dir().join(format!("raporty-test-cloud-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("X")).unwrap();
+        let c = db();
+        for id in [1, 2] {
+            c.execute("INSERT INTO reports(id, number, title, sent_date, note, created_at) VALUES (?1, '1', '', '2026-12-01', '', '2026-12-01')", [id]).unwrap();
+        }
+        c.execute("UPDATE reports SET cloud_path=?1 WHERE id=1", [d.join("X").to_string_lossy()]).unwrap();
+        assert_eq!(cloud_target(&c, 1, &d, "X").unwrap(), d.join("X"));
+        assert_eq!(cloud_target(&c, 2, &d, "X").unwrap(), d.join("X (2)"));
+        assert_eq!(cloud_target(&c, 2, &d, "Y").unwrap(), d.join("Y"));
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

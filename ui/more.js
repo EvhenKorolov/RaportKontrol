@@ -13,7 +13,7 @@ Object.assign(I18N.ru, {
   bkLast: a => `Последняя копия: ${a}`, bkNever: 'копий ещё не было', bkStat: (a, b) => `${a} коп. · ${b}`, bkDone: 'Копия базы сохранена', bkRemoved: a => `, старых удалено: ${a}`,
   wTitle: 'Папка сканов', wHint: 'Положите скан ведомости в эту папку — программа найдёт рапорт по номеру и службу по названию (в имени файла или в тексте), прикрепит файл и отметит ведомость полученной. Пример имени: «145-2 ЗББ.pdf».',
   wPick: 'Выбрать папку', wNow: 'Проверить сейчас', wRetry: 'Проверить нераспознанные ещё раз', wNoDir: 'Папка не выбрана',
-  wGot: a => `Из папки сканов: ${a}`, wNothing: 'Новых ведомостей в папке нет', wLeft: a => `Не распознаны (${a}) — назовите файл как «номер рапорта служба» или прикрепите вручную:`,
+  wGot: a => `Из папки сканов: ${a}`, wNothing: 'Новых ведомостей в папке нет', wBusy: 'Сканы ещё распознаются — результат появится сам', wLeft: a => `Не распознаны (${a}) — назовите файл как «номер рапорта служба» или прикрепите вручную:`,
   mrBtn: 'Отчёт за месяц', mrTitle: 'Отчёт за месяц', mrMonth: 'Месяц', mrExcel: 'Excel', mrPrint: 'Печать / PDF', mrWord: 'Word',
   mrPdfHint: 'Для PDF выберите принтер «Microsoft Print to PDF».',
   mrSum: 'Итоги', mrSent: 'Отправлено рапортов', mrClosed: 'Выполнено за месяц', mrOpen: 'Из них ещё в работе', mrSheets: 'Ведомостей ожидалось',
@@ -41,7 +41,7 @@ Object.assign(I18N.uk, {
   bkLast: a => `Остання копія: ${a}`, bkNever: 'копій ще не було', bkStat: (a, b) => `${a} коп. · ${b}`, bkDone: 'Копію бази збережено', bkRemoved: a => `, старих видалено: ${a}`,
   wTitle: 'Папка сканів', wHint: 'Покладіть скан відомості в цю папку — програма знайде рапорт за номером і службу за назвою (в імені файлу або в тексті), прикріпить файл і відмітить відомість отриманою. Приклад імені: «145-2 ЗББ.pdf».',
   wPick: 'Обрати папку', wNow: 'Перевірити зараз', wRetry: 'Перевірити нерозпізнані ще раз', wNoDir: 'Папку не обрано',
-  wGot: a => `З папки сканів: ${a}`, wNothing: 'Нових відомостей у папці немає', wLeft: a => `Не розпізнано (${a}) — назвіть файл як «номер рапорту служба» або прикріпіть вручну:`,
+  wGot: a => `З папки сканів: ${a}`, wNothing: 'Нових відомостей у папці немає', wBusy: 'Скани ще розпізнаються — результат з’явиться сам', wLeft: a => `Не розпізнано (${a}) — назвіть файл як «номер рапорту служба» або прикріпіть вручну:`,
   mrBtn: 'Звіт за місяць', mrTitle: 'Звіт за місяць', mrMonth: 'Місяць', mrExcel: 'Excel', mrPrint: 'Друк / PDF', mrWord: 'Word',
   mrPdfHint: 'Для PDF оберіть принтер «Microsoft Print to PDF».',
   mrSum: 'Підсумки', mrSent: 'Відправлено рапортів', mrClosed: 'Виконано за місяць', mrOpen: 'З них ще в роботі', mrSheets: 'Відомостей очікувалось',
@@ -149,15 +149,20 @@ async function backupRun(force) {
 async function watchRun(retry, manual) {
   if (!S.settings.watch_dir) { if (manual) toast(t('wNoDir'), 'bad'); return; }
   let res;
+  // распознавание сканов идёт в фоне — второй запуск подождёт его окончания
+  if (ui.watching) { if (manual) toast(t('wBusy')); return; }
+  ui.watching = true;
   try { res = await window.__TAURI__.core.invoke('watch_dir_scan', { retry }); }
   catch (e) { if (manual) toast(t('error') + ': ' + esc(e?.message || e), 'bad'); return false; }
+  finally { ui.watching = false; }
   if (!res) return false;
+  if (res.more) setTimeout(() => watchRun(false, false), 1000);   // сканов много — продолжаем по частям
   ui.watchLeft = [...new Map([...(ui.watchLeft || []), ...res.unmatched].map(x => [x.path, x])).values()]
     .filter(x => !(res.matched || []).some(m => m.file === x.file));
   if (res.matched?.length) {
     setState(res.state);
     toast(t('wGot', res.matched.map(m => `${esc(m.service)} — ${esc(m.label)}`).join('; ')), 'good');
-  } else if (manual) toast(t('wNothing'));
+  } else if (manual) toast(t(res.busy || res.more ? 'wBusy' : 'wNothing'));
   if ($('#toolsPanel')) fillTools();
 }
 function toolsPanelHtml() {

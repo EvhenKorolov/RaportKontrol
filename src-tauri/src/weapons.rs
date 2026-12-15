@@ -405,10 +405,11 @@ pub fn start(app: tauri::AppHandle) {
         AGAIN.store(true, Ordering::SeqCst);
         return;
     }
-    std::thread::spawn(move || {
+    std::thread::spawn(move || loop {
         use tauri::Emitter;
-        loop {
-            AGAIN.store(false, Ordering::SeqCst);
+        AGAIN.store(false, Ordering::SeqCst);
+        // сбой на одном файле не должен навсегда оставить отметку «идёт проверка»
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let db = app.state::<Db>();
             scan_pass(&db.0, |done, total| {
                 let _ = app.emit("weapons-progress", json!({ "done": done, "total": total }));
@@ -419,11 +420,15 @@ pub fn start(app: tauri::AppHandle) {
             let hits = plan.map(compute).unwrap_or_default();
             let made = if hits.is_empty() { 0 } else { db.0.lock().ok().and_then(|c| apply(&c, hits).ok()).unwrap_or(0) };
             let _ = app.emit("weapons-done", json!({ "made": made }));
-            if !AGAIN.load(Ordering::SeqCst) {
-                break;
+        }));
+        if !AGAIN.load(Ordering::SeqCst) {
+            RUNNING.store(false, Ordering::SeqCst);
+            // запрос мог прийти между проверкой и сбросом флага
+            if AGAIN.swap(false, Ordering::SeqCst) && !RUNNING.swap(true, Ordering::SeqCst) {
+                continue;
             }
+            break;
         }
-        RUNNING.store(false, Ordering::SeqCst);
     });
 }
 

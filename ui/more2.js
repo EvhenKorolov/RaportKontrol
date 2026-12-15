@@ -64,7 +64,8 @@ const EMOJI_IC = { '📋': 'remind', '📎': 'clip', '⚖': 'order', '🗂': 'fo
 const EMOJI_RE = new RegExp('^\\s*(' + Object.keys(EMOJI_IC).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?\\s*');
 function iconize(root = document) {
   const sel = '.btn, .icon-btn, h2, h3, .h-title-t, .section-title, summary, .dash-card-t, .remind-btn, .link-btn, .tool-box h3';
-  for (const el of root.querySelectorAll(sel)) {
+  const all = root.matches?.(sel) ? [root, ...root.querySelectorAll(sel)] : root.querySelectorAll(sel);
+  for (const el of all) {
     const n = [...el.childNodes].find(x => x.nodeType === 3 ? x.textContent.trim() : true);
     if (!n || n.nodeType !== 3) continue;
     const m = EMOJI_RE.exec(n.textContent);
@@ -74,11 +75,16 @@ function iconize(root = document) {
     n.before(document.createRange().createContextualFragment(svgIc(EMOJI_IC[m[1]])));
   }
 }
-let icoQueued = false;
-new MutationObserver(() => {
-  if (icoQueued) return;
-  icoQueued = true;
-  requestAnimationFrame(() => { icoQueued = false; iconize(document.body); });
+// только добавленное: полный обход окна на каждое изменение заметен на большой базе
+const icoAdded = new Set();
+new MutationObserver(list => {
+  for (const m of list) for (const n of m.addedNodes) icoAdded.add(n.nodeType === 1 ? n : n.parentNode);
+  if (icoAdded.q || !icoAdded.size) return;
+  icoAdded.q = true;
+  requestAnimationFrame(() => {
+    icoAdded.q = false; const els = [...icoAdded]; icoAdded.clear();
+    for (const el of els) if (el?.isConnected && !el.closest('svg')) iconize(el);
+  });
 }).observe(document.body, { childList: true, subtree: true });
 
 /* ================= Отмена по Ctrl+Z ================= */

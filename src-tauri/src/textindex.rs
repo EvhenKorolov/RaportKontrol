@@ -18,7 +18,12 @@ pub enum Extracted {
     Unsupported,
 }
 
+/// Повреждённый файл не должен обрывать фоновую работу: сбой разбора считается файлом без текста.
 pub fn extract(path: &Path) -> Extracted {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| extract_raw(path))).unwrap_or(Extracted::Empty)
+}
+
+fn extract_raw(path: &Path) -> Extracted {
     let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let read = || std::fs::read(path).ok();
     let text = match ext.as_str() {

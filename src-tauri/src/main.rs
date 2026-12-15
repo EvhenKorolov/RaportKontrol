@@ -1313,11 +1313,16 @@ fn pack_report(db: State<Db>, report_id: i64) -> Res<Value> {
 #[tauri::command]
 fn unpack_report(db: State<Db>, report_id: i64) -> Res<Value> {
     let c = db.0.lock().map_err(err)?;
+    let (restored, kept) = unpack_core(&c, report_id)?;
+    Ok(json!({ "restored": restored, "kept": kept, "state": build_state(&c)? }))
+}
+
+fn unpack_core(c: &Connection, report_id: i64) -> Res<(i64, i64)> {
     let archive: Option<String> = c
         .query_row("SELECT archive_path FROM reports WHERE id=?1", [report_id], |r| r.get(0))
         .map_err(err)?;
     let Some(archive) = archive.filter(|a| !a.is_empty()) else {
-        return Ok(json!({ "restored": 0, "kept": 0, "state": build_state(&c)? }));
+        return Ok((0, 0));
     };
     let target = PathBuf::from(&archive);
     let files: Vec<(i64, String, Option<String>)> = {
@@ -1342,10 +1347,13 @@ fn unpack_report(db: State<Db>, report_id: i64) -> Res<Value> {
         };
         let orig_p = PathBuf::from(&orig);
         let ok = if orig_p.is_file() {
-            // копия: оригинал на месте — удаляем копию, если она не менялась
-            if same_content(&cur, &orig_p) {
-                let _ = std::fs::remove_file(&cur);
+            // копия: оригинал на месте — удаляем копию; если её правили, рапорт остаётся с правленой
+            if cur.is_file() && !same_content(&cur, &orig_p) {
+                c.execute("UPDATE files SET orig_path=NULL WHERE id=?1", [id]).map_err(err)?;
+                kept += 1;
+                continue;
             }
+            let _ = std::fs::remove_file(&cur);
             true
         } else if cur.is_file() {
             // перемещение: возвращаем файл обратно
@@ -1370,8 +1378,8 @@ fn unpack_report(db: State<Db>, report_id: i64) -> Res<Value> {
     }
     let _ = std::fs::remove_dir(&target); // удаляется, только если папка опустела
     c.execute("UPDATE reports SET archive_path=NULL, packed_at=NULL WHERE id=?1", [report_id]).map_err(err)?;
-    extra::log(&c, Some(report_id), "unpack", &archive);
-    Ok(json!({ "restored": restored, "kept": kept, "state": build_state(&c)? }))
+    extra::log(c, Some(report_id), "unpack", &archive);
+    Ok((restored, kept))
 }
 
 // ---------- перенос на другой компьютер ----------
@@ -1388,7 +1396,7 @@ fn zip_name(rel: &str) -> String {
     rel.replace('\\', "/")
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn export_bundle(window: WebviewWindow, db: State<Db>, include_files: bool) -> Res<Option<String>> {
     use std::io::Write;
     use zip::write::SimpleFileOptions;
@@ -1421,8 +1429,10 @@ fn export_bundle(window: WebviewWindow, db: State<Db>, include_files: bool) -> R
     {
         let c = db.0.lock().map_err(err)?;
         c.execute("VACUUM INTO ?1", [tmp_db.to_string_lossy()]).map_err(err)?;
-        if let Ok(t) = Connection::open(&tmp_db) {
-            let _ = t.execute_batch("DELETE FROM settings WHERE key IN ('ical_user','ical_pass','ical_cal','ical_status','mcp_access','mcp_docs'); DELETE FROM ical_events;");
+        // не удалось убрать пароль и ключи — архив не создаём
+        if let Err(e) = scrub_copy(&tmp_db, "DELETE FROM settings WHERE key IN ('ical_user','ical_pass','ical_cal','ical_status','mcp_access','mcp_docs'); DELETE FROM ical_events;") {
+            let _ = std::fs::remove_file(&tmp_db);
+            return Err(err(e));
         }
         let emblem = setting(&c, "emblem");
         if !emblem.is_empty() && Path::new(&emblem).is_file() {
@@ -1500,7 +1510,45 @@ fn export_bundle(window: WebviewWindow, db: State<Db>, include_files: bool) -> R
     Ok(Some(target.to_string_lossy().to_string()))
 }
 
-#[tauri::command]
+/// Выполнить SQL в копии базы так, чтобы удалённое (пароль) не осталось в свободных местах файла.
+pub(crate) fn scrub_copy(path: &Path, sql: &str) -> rusqlite::Result<()> {
+    Connection::open(path)?.execute_batch(&format!("PRAGMA secure_delete = ON; {sql}"))
+}
+const NO_PASS: &str = "DELETE FROM settings WHERE key = 'ical_pass';";
+
+/// Целая ли база в архиве переноса: проверяем до того, как трогать рабочую.
+fn check_bundle_db(path: &Path) -> Result<(), String> {
+    let c = Connection::open(path).map_err(err)?;
+    let ok: String = c.query_row("PRAGMA quick_check", [], |r| r.get(0)).map_err(err)?;
+    if ok != "ok" {
+        return Err(ok);
+    }
+    for t in ["reports", "services", "files", "settings"] {
+        c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get::<_, i64>(0)).map_err(err)?;
+    }
+    Ok(())
+}
+
+/// Заменить файл рабочей базы другим. Не вышло — возвращается прежняя база из `backup`.
+fn swap_db(c: &mut Connection, new: &Path, live: &Path, backup: Option<&Path>, open: impl Fn() -> rusqlite::Result<Connection>) -> Res<()> {
+    *c = Connection::open_in_memory().map_err(err)?;
+    let res = std::fs::copy(new, live).map_err(err).and_then(|_| open().map_err(err));
+    match res {
+        Ok(n) => {
+            *c = n;
+            Ok(())
+        }
+        Err(e) => {
+            if let Some(b) = backup {
+                std::fs::copy(b, live).map_err(|e2| format!("{e}; {e2}. {}", b.display()))?;
+            }
+            *c = open().map_err(|e2| format!("{e}; {e2}"))?;
+            Err(e)
+        }
+    }
+}
+
+#[tauri::command(async)]
 fn import_bundle(window: WebviewWindow, db: State<Db>) -> Res<Option<Value>> {
     let (t_zip, t_dir) = {
         let c = db.0.lock().map_err(err)?;
@@ -1562,14 +1610,22 @@ fn import_bundle(window: WebviewWindow, db: State<Db>) -> Res<Option<Value>> {
     let mut c = db.0.lock().map_err(err)?;
     // Резервная копия текущей базы и подмена файла базы.
     let live = db_path();
-    if live.is_file() {
-        let backup = data.join(format!("tracker-backup-{}.db", Local::now().format("%Y%m%d-%H%M%S")));
-        c.execute("VACUUM INTO ?1", [backup.to_string_lossy()]).map_err(err)?;
+    if let Err(e) = check_bundle_db(&tmp_db) {
+        let _ = std::fs::remove_file(&tmp_db);
+        return Err(format!("{}: {e}", tr(&c, "База в архиве повреждена, данные программы не изменены", "База в архіві пошкоджена, дані програми не змінено")));
     }
-    *c = Connection::open_in_memory().map_err(err)?;
-    std::fs::copy(&tmp_db, &live).map_err(err)?;
+    let mut backup = None;
+    if live.is_file() {
+        let b = data.join(format!("tracker-backup-{}.db", Local::now().format("%Y%m%d-%H%M%S")));
+        c.execute("VACUUM INTO ?1", [b.to_string_lossy()]).map_err(err)?;
+        backup = Some(b);
+    }
+    let swapped = swap_db(&mut c, &tmp_db, &live, backup.as_deref(), open_db);
     let _ = std::fs::remove_file(&tmp_db);
-    *c = open_db().map_err(err)?;
+    if let Some(b) = &backup {
+        let _ = scrub_copy(b, NO_PASS);
+    }
+    swapped?;
 
     for (id, rel) in &manifest.files {
         let p = dest.join(rel.replace('/', "\\"));
@@ -1668,20 +1724,25 @@ fn run_indexer(app: tauri::AppHandle) {
         INDEX_AGAIN.store(true, Ordering::SeqCst);
         return;
     }
-    std::thread::spawn(move || {
+    std::thread::spawn(move || loop {
         use tauri::Emitter;
-        loop {
-            INDEX_AGAIN.store(false, Ordering::SeqCst);
+        INDEX_AGAIN.store(false, Ordering::SeqCst);
+        // сбой на одном файле не должен навсегда оставить отметку «идёт чтение»
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let db = app.state::<Db>();
             index_pass(&db.0, |done, total| {
                 let _ = app.emit("index-progress", json!({ "done": done, "total": total }));
             });
-            if !INDEX_AGAIN.load(Ordering::SeqCst) {
-                break;
+        }));
+        if !INDEX_AGAIN.load(Ordering::SeqCst) {
+            INDEXING.store(false, Ordering::SeqCst);
+            // запрос мог прийти между проверкой и сбросом флага
+            if INDEX_AGAIN.swap(false, Ordering::SeqCst) && !INDEXING.swap(true, Ordering::SeqCst) {
+                continue;
             }
+            let _ = app.emit("index-done", ());
+            break;
         }
-        INDEXING.store(false, Ordering::SeqCst);
-        let _ = app.emit("index-done", ());
     });
 }
 
@@ -2072,14 +2133,24 @@ fn get_emblem(db: State<Db>) -> Res<Option<String>> {
 /// Раз в день при запуске — копия базы в `dataackups	racker-ГГГГ-ММ-ДД.db`; хранятся последние 30.
 fn daily_backup(c: &Connection) {
     let Some(dir) = db_path().parent().map(|d| d.join("backups")) else { return };
-    if std::fs::create_dir_all(&dir).is_err() {
+    backup_into(c, &dir);
+}
+
+fn backup_into(c: &Connection, dir: &Path) {
+    if std::fs::create_dir_all(dir).is_err() {
         return;
     }
     let file = dir.join(format!("tracker-{}.db", Local::now().format("%Y-%m-%d")));
     if !file.exists() {
-        let _ = c.execute("VACUUM INTO ?1", [file.to_string_lossy()]);
+        // сначала во временный файл: прерванная копия не сойдёт за готовую; пароль календаря в неё не попадает
+        let tmp = dir.join(format!("copying-{}.tmp", std::process::id()));
+        let _ = std::fs::remove_file(&tmp);
+        let made = c.execute("VACUUM INTO ?1", [tmp.to_string_lossy()]).is_ok() && scrub_copy(&tmp, NO_PASS).is_ok();
+        if !made || std::fs::rename(&tmp, &file).is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
     }
-    let mut old: Vec<PathBuf> = std::fs::read_dir(&dir)
+    let mut old: Vec<PathBuf> = std::fs::read_dir(dir)
         .map(|it| it.flatten().map(|e| e.path()).filter(|p| {
             p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("tracker-") && n.ends_with(".db"))
         }).collect())
@@ -2130,6 +2201,10 @@ fn main() {
                 std::thread::spawn(move || loop {
                     calsync::request_sync(h.clone());
                     std::thread::sleep(std::time::Duration::from_secs(1800));
+                    // программа может работать в трее неделями — копия дня нужна и без перезапуска
+                    let st = h.state::<Db>();
+                    let Ok(c) = st.0.lock();
+                    daily_backup(&c);
                 });
             }
             // при автозапуске (--tray) окно остаётся скрытым, программа работает в трее
@@ -2248,6 +2323,76 @@ mod tests {
         }
         extra::migrate(&c).unwrap();
         c
+    }
+
+    fn tmp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("raporty-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn daily_copy_has_no_calendar_password() {
+        let d = tmp("daily");
+        let c = db();
+        c.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('ical_pass', 'sekret-sekret')", []).unwrap();
+        c.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('unit_name', 'abc')", []).unwrap();
+        backup_into(&c, &d);
+        let files: Vec<PathBuf> = std::fs::read_dir(&d).unwrap().flatten().map(|e| e.path()).collect();
+        assert_eq!(files.len(), 1, "{files:?}");
+        let bytes = std::fs::read(&files[0]).unwrap();
+        assert!(!bytes.windows(13).any(|w| w == b"sekret-sekret"));
+        assert_eq!(setting(&Connection::open(&files[0]).unwrap(), "unit_name"), "abc");
+        assert_eq!(setting(&c, "ical_pass"), "sekret-sekret");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn unpack_keeps_edited_copy() {
+        let d = tmp("unpack");
+        let (src, pack) = (d.join("src"), d.join("pack"));
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::create_dir_all(&pack).unwrap();
+        let c = db();
+        c.execute("INSERT INTO reports(id, number, title, sent_date, note, archive_path, created_at) VALUES (1, '1', '', '2026-12-01', '', ?1, '2026-12-01')", [pack.to_string_lossy()]).unwrap();
+        for (i, (name, text)) in [("a.txt", "old"), ("b.txt", "edited")].iter().enumerate() {
+            std::fs::write(src.join(name), "old").unwrap();
+            std::fs::write(pack.join(name), text).unwrap();
+            c.execute("INSERT INTO files(id, report_id, path, orig_path, added_at) VALUES (?1, 1, ?2, ?3, '2026-12-01')", params![i as i64 + 1, pack.join(name).to_string_lossy(), src.join(name).to_string_lossy()]).unwrap();
+        }
+        assert_eq!(unpack_core(&c, 1).unwrap(), (1, 1));
+        let path = |id: i64| PathBuf::from(c.query_row("SELECT path FROM files WHERE id=?1", [id], |r| r.get::<_, String>(0)).unwrap());
+        assert_eq!(path(1), src.join("a.txt"));
+        assert!(!pack.join("a.txt").exists());
+        // правленая копия осталась, и рапорт ведёт на неё
+        assert_eq!(path(2), pack.join("b.txt"));
+        assert_eq!(std::fs::read_to_string(path(2)).unwrap(), "edited");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn broken_import_keeps_current_base() {
+        let d = tmp("import");
+        let (live, backup, bad, good) = (d.join("live.db"), d.join("b.db"), d.join("bad.db"), d.join("good.db"));
+        let c0 = db();
+        c0.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('unit_name', 'mine')", []).unwrap();
+        for p in [&live, &backup, &good] {
+            c0.execute("VACUUM INTO ?1", [p.to_string_lossy()]).unwrap();
+        }
+        std::fs::write(&bad, b"this is not a database at all, just some text").unwrap();
+        assert!(check_bundle_db(&bad).is_err());
+        assert!(check_bundle_db(&good).is_ok());
+        let open = || { let c = Connection::open(&live)?; c.query_row("SELECT COUNT(*) FROM reports", [], |r| r.get::<_, i64>(0))?; Ok(c) };
+        let mut c = open().unwrap();
+        // база не открылась или файла нет — работает прежняя
+        assert!(swap_db(&mut c, &bad, &live, Some(&backup), open).is_err());
+        assert_eq!(setting(&c, "unit_name"), "mine");
+        assert!(swap_db(&mut c, &d.join("none.db"), &live, Some(&backup), open).is_err());
+        assert_eq!(setting(&c, "unit_name"), "mine");
+        assert!(swap_db(&mut c, &good, &live, Some(&backup), open).is_ok());
+        drop(c);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

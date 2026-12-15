@@ -44,7 +44,6 @@ body.light .view::-webkit-scrollbar-thumb, body.light .sheet::-webkit-scrollbar-
 body.light .btn:hover { background: rgba(255,255,255,0.9); }
 body.light .btn.primary { color: rgba(var(--ink-rgb),1); }
 body.light input, body.light select, body.light textarea { background: rgba(20,30,60,0.055); }
-body.light input[type=date]::-webkit-calendar-picker-indicator { filter: none; }
 body.light .seg { background: rgba(20,30,60,0.05); }
 body.light .seg button.active { background: rgba(255,255,255,0.8); }
 body.light .day.today .num { color: rgba(var(--ink-rgb),1); }
@@ -146,7 +145,7 @@ body.light .wcard .rb-bar { background: rgba(255,255,255,0.7); }
 body.light .drag-ghost { box-shadow: 0 10px 30px rgba(40,52,90,0.128); color: rgba(var(--ink-rgb),1); }
 body.light .rsel i { background: rgba(20,30,60,0.0375); }
 body.light .rsel input:checked + i::after { color: rgba(var(--ink-rgb),1); }
-body.light .bulk-bar input[type=date] { background: rgba(20,30,60,0.05); }
+body.light .bulk-bar input.dt { background: rgba(20,30,60,0.05); }
 body.light .toast-btn { background: rgba(255,255,255,0.8); }
 body.light .toast-btn:hover { background: rgba(255,255,255,0.92); }
 body.light .hist-filter { background: rgba(20,30,60,0.045); }

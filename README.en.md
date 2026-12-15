@@ -98,7 +98,8 @@ Analytics and Settings use the same layout. Home and Analytics sections can also
 - **Animated bottom menu**: a glass lens slides to the active section, and each section has its own motion around it: fireflies, breeze, ticked days, flying sheets, bars and gears.
 - **Eclipse theme switch**: click or drag the glass drop; the moon is eclipsed, a golden ring turns into the sun, and the new theme spreads across the window from the switch.
 - **Report path** at the top of a card: sent → sheets → order → package, with dates and the days between the steps.
-- **Themed date picker** with weekends and holidays marked; in Analytics a period takes two clicks or one preset. Typing dates still works.
+- **Dates by keyboard or calendar**: type `15`, `15.12`, `151226` or `15.12.2026`, or click the field for a calendar with weekends and holidays marked. A date that does not exist is highlighted and not saved.
+- **Report period**: a list (week, month, quarter, half-year, year, custom) with arrows to the neighbouring periods.
 - **Ring charts** highlight a segment on hover and open the list of its reports on click.
 - **Stacked notifications** (hover to expand, swipe to dismiss), buttons that show progress, a slide-to-confirm control
   for irreversible actions, and drop zones that reach for a dragged file.

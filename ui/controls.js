@@ -24,7 +24,7 @@ Object.assign(I18N.en, {
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ================= 1. Календарь выбора дат =================
-   Поле остаётся обычным: дату по-прежнему можно напечатать. Вместо системного календаря — стеклянный.
+   Дату можно и напечатать — поле и разбор ввода в dates.js. Вместо системного календаря — стеклянный.
    Поля «с … по …» в «Отчётах» открывают выбор периода двумя щелчками. */
 const DP = { pop: null, inp: null, month: null, range: null, from: '', to: '', half: false, hover: '', focus: '' };
 const DP_RANGE = ['#anFrom', '#anTo'];
@@ -84,7 +84,7 @@ function dpDraw() {
   const preOff = a => !DP.range && ((a === 'today' && dpDis(S.today)) || (a === 'yest' && dpDis(addDays(S.today, -1))));
   DP.pop.innerHTML = `<div class="dp-head">${nav('py', 'dpPY', 'M12 6l-6 6 6 6M19 6l-6 6 6 6')}${nav('pm', 'dpPM', 'M15 6l-6 6 6 6')}
       <b class="dp-title" aria-live="polite">${t('months')[m.getMonth()]} ${m.getFullYear()}</b>${nav('nm', 'dpNM', 'M9 6l6 6-6 6')}${nav('ny', 'dpNY', 'M5 6l6 6-6 6M12 6l6 6-6 6')}</div>
-    ${DP.range ? '<div class="dp-hint muted small"></div>' : ''}
+    <div class="dp-hint muted small"></div>
     <div class="dp-grid">${t('dpWd').map((x, i) => `<span class="dp-wd${i > 4 ? ' off' : ''}">${x}</span>`).join('')}
       ${days.map(d => {
         const off = dpOff(d);
@@ -94,9 +94,9 @@ function dpDraw() {
   dpMarks();
 }
 /** Выбранный день или период: только классы, без перерисовки. */
-function dpMarks() {
-  let a = DP.inp.value, b = a;
-  if (DP.range) { a = DP.from; b = DP.half ? (DP.hover || DP.from) : DP.to; if (DP.half && b < a) [a, b] = [b, a]; }
+function dpMarks(typed) {
+  let a = typed || DP.inp.value, b = a;
+  if (DP.range && !typed) { a = DP.from; b = DP.half ? (DP.hover || DP.from) : DP.to; if (DP.half && b < a) [a, b] = [b, a]; }
   $$('.dp-d', DP.pop).forEach(el => {
     const d = el.dataset.d, sel = d === a || d === b;
     el.classList.toggle('sel', sel); el.setAttribute('aria-pressed', sel);
@@ -104,14 +104,15 @@ function dpMarks() {
     const inR = !!DP.range && !!(a || b) && a !== b && (!a || d >= a) && (!b || d <= b);
     el.classList.toggle('in', inR); el.classList.toggle('r0', inR && d === a); el.classList.toggle('r1', inR && d === b);
   });
-  const h = $('.dp-hint', DP.pop); if (h) h.textContent = t(DP.half ? 'dpEnd' : 'dpStart');
+  const h = $('.dp-hint', DP.pop); if (h) h.textContent = t(!DP.range ? 'dtKeys' : DP.half ? 'dpEnd' : 'dpStart');
 }
 function dpGo(d) { DP.focus = d; const m = d.slice(0, 8) + '01'; if (m !== DP.month) { DP.month = m; dpDraw(); dpPlace(); } }
 function dpFocus(d) { dpGo(d); $(`.dp-d[data-d="${d}"]`, DP.pop)?.focus(); }
 function dpShift(months) { const m = parse(DP.month); m.setMonth(m.getMonth() + months); DP.month = DP.focus = iso(m); dpDraw(); dpPlace(); }
 function dpSet(inp, v) {
-  if (inp.value === v) return;
-  inp.value = v;
+  const same = inp.value === v;
+  inp.value = v;   // и стирает недопечатанный текст
+  if (same) return;
   inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
 function dpRange(a, b) {
@@ -138,19 +139,12 @@ function dpClick(e) {
   dpRange(...{ month: [f(m, 1), f(m + 1, 0)], prev: [f(m - 1, 1), f(m, 0)], quarter: [f(q0, 1), f(q0 + 3, 0)], year: [f(0, 1), f(11, 31)], all: ['', ''] }[a]);
 }
 document.addEventListener('click', e => {
-  const inp = e.target.closest?.('input[type="date"]'); if (!inp) return;
-  e.preventDefault();   // системный календарь не открываем
-  if (e.detail !== 0) dpOpen(inp);
+  const inp = e.target.closest?.('input.dt'); if (inp && e.detail !== 0) dpOpen(inp);
 }, true);
 document.addEventListener('mousedown', e => { if (dpOpened() && !e.target.closest('.dp') && e.target !== DP.inp) dpClose(); }, true);
-document.addEventListener('input', e => {
-  if (!dpOpened() || !e.isTrusted || e.target !== DP.inp || !/^(19|20)\d\d-/.test(DP.inp.value)) return;
-  if (DP.range) { DP.from = DP.range[0].value; DP.to = DP.range[1].value; DP.half = false; }
-  dpGo(DP.inp.value); dpMarks();
-});
 window.addEventListener('keydown', e => {
-  const inp = e.target.matches?.('input[type="date"]') ? e.target : null;
-  if (inp && (e.key === 'F4' || e.key === ' ' || (e.key === 'ArrowDown' && e.altKey))) {
+  const inp = e.target.matches?.('input.dt') ? e.target : null;
+  if (inp && (e.key === 'F4' || (e.key === 'ArrowDown' && e.altKey))) {
     e.preventDefault(); e.stopPropagation();
     if (DP.inp === inp) dpFocus(DP.focus); else dpOpen(inp, true);
     return;

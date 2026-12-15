@@ -74,7 +74,7 @@ const AN_SECTIONS = [
 
 function renderAnalytics() {
   const sel = $('#anService'), cur = sel.value, sec = AN_SECTIONS.find(s => s.id === ui.anSec) || AN_SECTIONS[0];
-  sel.innerHTML = `<option value="">${t('all')}</option>` + S.service_names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  sel.innerHTML = `<option value="">${t('all')}</option>` + [...new Map(S.service_names.map(n => [n.trim().toUpperCase(), n])).values()].map(n => `<option ${cur && sameSvc(n, cur) ? 'selected' : ''}>${esc(n)}</option>`).join('');
   ui.anSec = sec.id; ui.anTab = sec.tab;
   let group = '';
   $('#anNav').innerHTML = AN_SECTIONS.map(s => {

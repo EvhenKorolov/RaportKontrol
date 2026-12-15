@@ -54,8 +54,9 @@ pub fn backup_now(c: &Connection, force: bool) -> Res<Value> {
     let target = dir.join(format!("{BACKUP_PREFIX}{}.db", Local::now().format("%Y-%m-%d_%H%M%S")));
     c.execute("VACUUM INTO ?1", [target.to_string_lossy()]).map_err(err)?;
     // пароль календаря в копию не попадает: папка копий может быть общей или облачной
-    if let Ok(t) = Connection::open(&target) {
-        let _ = t.execute_batch("DELETE FROM settings WHERE key = 'ical_pass';");
+    if let Err(e) = scrub_copy(&target, NO_PASS) {
+        let _ = std::fs::remove_file(&target);
+        return Err(err(e));
     }
     c.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('backup_last', ?1)", [now()]).map_err(err)?;
     let keep = setting(c, "backup_keep").parse::<usize>().unwrap_or(14).max(1);
@@ -223,17 +224,10 @@ fn file_day(p: &Path) -> String {
 
 const SCAN_EXT: &[&str] = &["pdf", "png", "jpg", "jpeg", "tif", "tiff", "bmp", "doc", "docx", "xls", "xlsx", "odt", "rtf", "txt"];
 
-/// Разобрать новые файлы в папке сканов (и во вложенных папках первого уровня).
-pub fn watch_scan(c: &Connection, retry: bool) -> Res<Value> {
-    let dir = setting(c, "watch_dir");
-    if dir.trim().is_empty() || !Path::new(&dir).is_dir() {
-        return Ok(json!({ "skipped": true, "matched": [], "unmatched": [] }));
-    }
-    if retry {
-        let _ = c.execute("DELETE FROM watch_seen WHERE status = 'unmatched'", []);
-    }
+/// Файлы в папке сканов (и во вложенных папках первого уровня).
+fn watch_files(dir: &str) -> Vec<PathBuf> {
     let mut files = Vec::new();
-    let mut dirs = vec![(PathBuf::from(&dir), 0)];
+    let mut dirs = vec![(PathBuf::from(dir), 0)];
     while let Some((d, depth)) = dirs.pop() {
         for e in std::fs::read_dir(&d).map(|rd| rd.flatten().collect::<Vec<_>>()).unwrap_or_default() {
             let p = e.path();
@@ -247,22 +241,77 @@ pub fn watch_scan(c: &Connection, retry: bool) -> Res<Value> {
         }
     }
     files.sort();
-    let use_ocr = setting(c, "ocr") != "0";
-    let mut ocr_budget = 4; // распознавание медленное — не больше нескольких сканов за проход
+    files
+}
+
+fn watch_seen(c: &Connection, key: &str) -> bool {
+    c.query_row("SELECT 1 FROM watch_seen WHERE path = ?1", [key], |_| Ok(())).is_ok()
+}
+/// Уже прикреплён где-то вручную.
+fn watch_linked(c: &Connection, key: &str) -> bool {
+    c.query_row("SELECT 1 FROM files WHERE lower(path) = lower(?1) OR lower(orig_path) = lower(?1)", [key], |_| Ok(())).is_ok()
+}
+
+/// Новые файлы, которым имени мало: нужен текст изнутри.
+fn watch_need(c: &Connection) -> Res<Vec<PathBuf>> {
+    let dir = setting(c, "watch_dir");
+    if dir.trim().is_empty() || !Path::new(&dir).is_dir() {
+        return Ok(Vec::new());
+    }
+    let list = pending_reports(c)?;
+    let ords = if setting(c, "watch_orders") != "0" { pending_orders(c)? } else { Vec::new() };
+    Ok(watch_files(&dir)
+        .into_iter()
+        .filter(|p| {
+            let key = p.to_string_lossy();
+            if watch_seen(c, &key) || watch_linked(c, &key) {
+                return false;
+            }
+            let name_t = tokens(&p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
+            if is_order(&name_t) { match_order(&ords, &name_t).is_none() } else { match_file(&list, &name_t, None).is_none() }
+        })
+        .collect())
+}
+
+/// Текст файлов для разбора. Выполняется без замка базы: распознавание скана занимает секунды, а то и минуты.
+/// Распознаётся не больше `ocr_budget` сканов за проход, остальные ждут следующего.
+fn watch_texts(files: Vec<PathBuf>, use_ocr: bool, mut ocr_budget: usize) -> HashMap<PathBuf, Option<String>> {
+    let mut out = HashMap::new();
+    for p in files {
+        let text = match textindex::extract(&p) {
+            textindex::Extracted::Text(t) => Some(t),
+            textindex::Extracted::Empty | textindex::Extracted::Unsupported if use_ocr => {
+                if ocr_budget == 0 {
+                    continue;
+                }
+                ocr_budget -= 1;
+                extra::ocr(&p)
+            }
+            _ => None,
+        };
+        out.insert(p, text);
+    }
+    out
+}
+
+/// Разложить новые файлы папки сканов по рапортам. Файл, для которого нужен текст, а его ещё нет, остаётся на следующий проход (`more`).
+fn watch_scan(c: &Connection, texts: &HashMap<PathBuf, Option<String>>) -> Res<Value> {
+    let dir = setting(c, "watch_dir");
+    if dir.trim().is_empty() || !Path::new(&dir).is_dir() {
+        return Ok(json!({ "skipped": true, "matched": [], "unmatched": [] }));
+    }
+    let files = watch_files(&dir);
+    let mut more = 0;
     let (mut matched, mut unmatched) = (Vec::new(), Vec::new());
     let mut list = pending_reports(c)?;
     let orders_on = setting(c, "watch_orders") != "0";
     let mut ord_list = if orders_on { pending_orders(c)? } else { Vec::new() };
     for p in files {
         let key = p.to_string_lossy().to_string();
-        let seen: bool = c.query_row("SELECT 1 FROM watch_seen WHERE path = ?1", [&key], |_| Ok(())).is_ok();
-        if seen {
+        if watch_seen(c, &key) {
             continue;
         }
-        // уже прикреплён где-то вручную
-        let linked: bool = c
-            .query_row("SELECT 1 FROM files WHERE lower(path) = lower(?1) OR lower(orig_path) = lower(?1)", [&key], |_| Ok(()))
-            .is_ok();
+        let linked = watch_linked(c, &key);
         let fname = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
         let mut status = "linked";
         if !linked {
@@ -271,16 +320,12 @@ pub fn watch_scan(c: &Connection, retry: bool) -> Res<Value> {
             let mut order_hit = if is_order(&name_t) { match_order(&ord_list, &name_t) } else { None };
             let mut hit = if order_hit.is_some() || is_order(&name_t) { None } else { match_file(&list, &name_t, None) };
             if hit.is_none() && order_hit.is_none() {
-                let text = match textindex::extract(&p) {
-                    textindex::Extracted::Text(t) => Some(t),
-                    textindex::Extracted::Empty if use_ocr && ocr_budget > 0 => {
-                        ocr_budget -= 1;
-                        extra::ocr(&p)
-                    }
-                    _ => None,
+                let Some(text) = texts.get(&p) else {
+                    more += 1;
+                    continue;
                 };
                 if let Some(text) = text {
-                    let tt = tokens(&text);
+                    let tt = tokens(text);
                     let head = &tt[..tt.len().min(40)];
                     if !ord_list.is_empty() && (is_order(&name_t) || is_order(head)) {
                         let mut both = name_t.clone();
@@ -325,13 +370,29 @@ pub fn watch_scan(c: &Connection, retry: bool) -> Res<Value> {
         }
         c.execute("INSERT OR REPLACE INTO watch_seen(path, status, at) VALUES (?1, ?2, ?3)", params![key, status, now()]).map_err(err)?;
     }
-    Ok(json!({ "matched": matched, "unmatched": unmatched }))
+    Ok(json!({ "matched": matched, "unmatched": unmatched, "more": more }))
 }
 
-#[tauri::command]
+/// Один проход за раз: второй запрос, пока идёт первый, ничего не делает.
+static WATCHING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[tauri::command(async)]
 pub fn watch_dir_scan(db: State<Db>, retry: bool) -> Res<Value> {
+    let _one = match WATCHING.try_lock() {
+        Ok(g) => g,
+        Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+        Err(std::sync::TryLockError::WouldBlock) => return Ok(json!({ "busy": true, "matched": [], "unmatched": [] })),
+    };
+    let (need, use_ocr) = {
+        let c = db.0.lock().map_err(err)?;
+        if retry {
+            let _ = c.execute("DELETE FROM watch_seen WHERE status = 'unmatched'", []);
+        }
+        (watch_need(&c)?, setting(&c, "ocr") != "0")
+    };
+    let texts = watch_texts(need, use_ocr, 4);
     let c = db.0.lock().map_err(err)?;
-    let mut res = watch_scan(&c, retry)?;
+    let mut res = watch_scan(&c, &texts)?;
     res["state"] = build_state(&c)?;
     Ok(res)
 }
@@ -379,6 +440,34 @@ pub fn attach_sheets(window: WebviewWindow, db: State<Db>, report_id: i64) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scan_folder_reads_text_outside_lock() {
+        let d = std::env::temp_dir().join(format!("raporty-test-watch-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(crate::SCHEMA).unwrap();
+        c.execute_batch(SCHEMA).unwrap();
+        for col in ["reports ADD COLUMN archive_path TEXT", "files ADD COLUMN orig_path TEXT", "files ADD COLUMN kind TEXT NOT NULL DEFAULT ''", "reports ADD COLUMN order_date TEXT", "reports ADD COLUMN packed_at TEXT"] {
+            c.execute_batch(&format!("ALTER TABLE {col}")).unwrap();
+        }
+        extra::migrate(&c).unwrap();
+        c.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('watch_dir', ?1)", [d.to_string_lossy()]).unwrap();
+        c.execute("INSERT INTO reports(id, number, title, sent_date, note, created_at) VALUES (1, '145/2', '', '2026-12-01', '', '2026-12-01')", []).unwrap();
+        c.execute("INSERT INTO services(id, report_id, name, position) VALUES (10, 1, 'ЗББ', 0), (11, 1, 'РАО', 1)", []).unwrap();
+        std::fs::write(d.join("145-2 ЗББ.txt"), "текст").unwrap();
+        std::fs::write(d.join("scan1.txt"), "Відомість до рапорту 145/2 служба РАО").unwrap();
+        // по имени ясен только первый; без текста второй ждёт, а не считается нераспознанным
+        assert_eq!(watch_need(&c).unwrap(), vec![d.join("scan1.txt")]);
+        let r = watch_scan(&c, &HashMap::new()).unwrap();
+        assert_eq!((r["matched"].as_array().unwrap().len(), r["unmatched"].as_array().unwrap().len(), r["more"].as_i64()), (1, 0, Some(1)));
+        let texts = watch_texts(watch_need(&c).unwrap(), false, 4);
+        let r = watch_scan(&c, &texts).unwrap();
+        assert_eq!(r["matched"][0]["service"], "РАО");
+        assert!(watch_need(&c).unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn orders_match_by_number() {

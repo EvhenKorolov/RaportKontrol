@@ -87,7 +87,7 @@ body.dragging-report, body.dragging-report * { cursor: grabbing !important; user
   background: rgba(var(--base-rgb),.86); border-color: rgba(var(--accent-rgb),.35); }
 .bulk-bar.show { display: flex; animation: rise .25s ease both; }
 .bulk-bar .bb-sep { flex: 1; }
-.bulk-bar input[type=date] { height: 28px; padding: 2px 8px; border-radius: 7px; border: 1px solid var(--edge); background: rgba(0,0,0,.2); }
+.bulk-bar input.dt { height: 28px; padding: 2px 8px; border-radius: 7px; border: 1px solid var(--edge); background: rgba(0,0,0,.2); }
 
 /* ---------- Тост с кнопкой «Отменить» ---------- */
 .toast-btn { margin-left: 10px; border: 1px solid var(--edge); background: rgba(255,255,255,.1); border-radius: 6px; padding: 2px 10px; cursor: pointer; font-weight: 600; }

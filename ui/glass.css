@@ -539,11 +539,7 @@ body:not(.light) .cal-grid .day.selected { box-shadow: inset 0 1px 0 rgba(255,25
    ===================================================================== */
 body:not(.light) { color-scheme: dark; }
 body.light { color-scheme: light; }
-input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; border-radius: 6px; padding: 3px; opacity: .85; }
-input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; background-color: rgba(var(--accent-rgb), .18); }
 /* тёмная схема уже рисует светлый значок — прежний invert(1) делал его тёмным на тёмном */
-body:not(.light) input[type="date"]::-webkit-calendar-picker-indicator { filter: none; opacity: .9; }
-body.light input[type="date"]::-webkit-calendar-picker-indicator { filter: none; opacity: .75; }
 body .cmd-list::-webkit-scrollbar { width: 8px; }
 body .cmd-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 body.light .cmd-list::-webkit-scrollbar-thumb { background-color: rgba(20,30,60,.16); }
@@ -1444,7 +1440,7 @@ body:not(.light) .sb-btn.ghost { color: color-mix(in srgb, rgb(var(--accent-rgb)
 .sb-recv { display: inline-flex; align-items: center; height: 34px; border-radius: 999px; border: 1px solid rgba(var(--done-rgb), .45);
   background: rgba(var(--done-rgb), .1); overflow: hidden; }
 .sb-date { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 4px 0 12px; color: var(--muted); cursor: pointer; }
-html body .sb-date input[type=date] { height: 100%; border: 0; background: transparent; padding: 0 4px; font-size: 13px; box-shadow: none; color: var(--text); width: 118px; }
+html body .sb-date input.dt { height: 100%; border: 0; background: transparent; padding: 0 4px; font-size: 13px; box-shadow: none; color: var(--text); width: 118px; }
 .sb-recv .sb-btn.primary { height: 100%; border: 0; border-left: 1px solid rgba(var(--done-rgb), .45); border-radius: 0; background: rgba(var(--done-rgb), .22);
   color: rgb(var(--done-rgb)); box-shadow: none; }
 body:not(.light) .sb-recv .sb-btn.primary { color: color-mix(in srgb, rgb(var(--done-rgb)) 70%, #fff); }
@@ -1775,7 +1771,7 @@ body.light .pin-btn.on { color: #d08a0a; }
 .an-head .btn { height: 34px; box-sizing: border-box; flex: none; }
 .an-head .btn.hidden, .an-bar .field.hidden { display: none; }
 .st-sec > .an-bar { margin: 0 0 14px; padding: 0; gap: 8px 14px; }
-body .an-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 14px; }
+body .an-kpis { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); margin-bottom: 14px; }
 .an-kpis .kpi { display: flex; flex-direction: column; justify-content: space-between; }
 .st-main .an-charts { margin: 0; gap: 14px; }
 .st-main .an-charts .dash-card { box-shadow: none; }
@@ -1846,10 +1842,8 @@ body .an-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom:
 .slide.ok .sl-fill { background: rgba(var(--late-rgb), .85); }
 
 /* --- календарь выбора дат --- */
-input[type="date"]::-webkit-calendar-picker-indicator { pointer-events: none; }
-input[type="date"] { cursor: pointer; }
-input[type="date"].dp-open { border-color: rgba(var(--accent-rgb), .65); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .16); }
-html body .sb-date input[type="date"].dp-open { box-shadow: none; }
+input.dt.dp-open { border-color: rgba(var(--accent-rgb), .65); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .16); }
+html body .sb-date input.dt.dp-open { box-shadow: none; }
 .dp { width: 292px; box-sizing: border-box; padding: 10px; user-select: none; }
 .dp-head { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
 .dp-title { flex: 1; text-align: center; font-size: 14px; font-weight: 650; }
@@ -2036,7 +2030,37 @@ html.theme-wave body, html.theme-wave body *, html.theme-wave body *::before, ht
 /* ---------- окно рапорта (editor-size): меню не закрывает кнопки, размер меняется за угол ---------- */
 body:has(#editOverlay:not(.hidden)) .dock { opacity: 0; pointer-events: none; transform: translate(-50%, 24px); }
 #editForm { resize: both; min-width: min(480px, 100%); min-height: 320px; max-width: calc(100vw - 56px); box-sizing: border-box; }
+/* окно растянули выше содержимого: место достаётся примечанию, кнопки остаются у нижнего края */
+#editForm { display: flex; flex-direction: column; }
+#editForm > * { flex: none; }
+#editForm > label.field:has(textarea) { flex: 1 0 auto; }
+#editForm > label.field:has(textarea) textarea { flex: 1 0 auto; }
 #editForm > .actions { position: sticky; bottom: -24px; z-index: 3; margin: 14px -26px -24px; padding: 12px 40px 14px 26px;
   background: var(--glass-strong); backdrop-filter: blur(24px) saturate(120%); border-top: 1px solid var(--edge-soft); }
 #editForm::-webkit-resizer { background: linear-gradient(135deg, transparent 0 55%, rgba(var(--ink-rgb), .45) 55% 62%, transparent 62% 72%, rgba(var(--ink-rgb), .45) 72% 79%, transparent 79%); border-radius: 0 0 14px 0; }
 #editForm::-webkit-scrollbar-corner { background: transparent; }
+
+/* ---------- поле даты: печатается с клавиатуры, значок открывает календарь ---------- */
+:root { --dt-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e6eaf2' stroke-opacity='.75' stroke-width='1.9' stroke-linecap='round'%3E%3Crect x='4' y='5.5' width='16' height='14' rx='2.5'/%3E%3Cpath d='M4 10h16M8.5 3.5v4M15.5 3.5v4'/%3E%3C/svg%3E"); }
+body.light { --dt-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23243248' stroke-opacity='.7' stroke-width='1.9' stroke-linecap='round'%3E%3Crect x='4' y='5.5' width='16' height='14' rx='2.5'/%3E%3Cpath d='M4 10h16M8.5 3.5v4M15.5 3.5v4'/%3E%3C/svg%3E"); }
+html body input.dt { background-image: var(--dt-ic); background-repeat: no-repeat; background-position: right 8px center; background-size: 15px; padding-right: 28px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
+input.dt:not(.ff-row input):not(#editForm > .row2 input) { width: 128px; box-sizing: border-box; }
+html body .sb-date input.dt { width: 112px; background-position: right 2px center; background-size: 13px; padding-right: 18px; }
+html body input.dt.dt-bad { border-color: rgba(var(--late-rgb), .85); box-shadow: 0 0 0 3px rgba(var(--late-rgb), .16); }
+
+/* ---------- период отчётов ---------- */
+.an-bar .an-per { gap: 4px; }
+.an-bar .an-per > span { margin-right: 4px; }
+.an-per .icon-btn { width: 26px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 9px; }
+.an-per .icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.an-per .icon-btn:disabled { opacity: .25; cursor: default; background: transparent; }
+.an-per select { min-width: 168px; }
+
+/* ---------- длинные списки: то, что за краем окна, не раскладывается и не рисуется ---------- */
+.report-list > .rcard { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+.report-list .bd-card { content-visibility: auto; contain-intrinsic-size: auto 96px; }
+.sgroup .sg-row { content-visibility: auto; contain-intrinsic-size: auto 38px; }
+/* узкое окно: телефон службы переносится, а не заходит под поле даты */
+.svc .svc-extra { min-width: 0; }
+.svc .svc-extra .contact { white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+#editForm > .row2 input.dt { padding-top: 7px; padding-bottom: 7px; }
