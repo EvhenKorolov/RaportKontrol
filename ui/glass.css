@@ -2073,3 +2073,9 @@ html body input.dt.dt-bad { border-color: rgba(var(--late-rgb), .85); box-shadow
 #expBox .ok { color: var(--done-ink); }
 #expBox .warn { color: rgb(var(--warn-rgb)); }
 #expBox .st-note { margin: 0; }
+
+/* папки по типам — превью цветных папок, как в Проводнике */
+.exp-flds { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 8px; }
+.exp-fitem { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; text-align: center; color: var(--text-2, inherit); }
+.exp-fld { width: 52px; height: 46px; filter: drop-shadow(0 3px 5px rgba(0,0,0,.22)); transition: transform .15s; }
+.exp-fitem:hover .exp-fld { transform: translateY(-2px) scale(1.04); }

@@ -501,6 +501,84 @@ pub fn plan_links(lang: &str, list: &[Entry]) -> Vec<(String, String, String)> {
     out
 }
 
+/// Цветные папки в духе FileOS: цвет и знак — как у меток на файлах.
+const FOLDER_ICONS: [(&str, &[u8]); 7] = [
+    ("report", include_bytes!("../../shell-ext/icons/fld-report.ico")),
+    ("sheet", include_bytes!("../../shell-ext/icons/fld-sheet.ico")),
+    ("order", include_bytes!("../../shell-ext/icons/fld-order.ico")),
+    ("package", include_bytes!("../../shell-ext/icons/fld-package.ico")),
+    ("service", include_bytes!("../../shell-ext/icons/fld-service.ico")),
+    ("month", include_bytes!("../../shell-ext/icons/fld-month.ico")),
+    ("root", include_bytes!("../../shell-ext/icons/fld-root.ico")),
+];
+
+fn attrs(p: &Path, add: u32, remove: u32) {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{GetFileAttributesW, SetFileAttributesW, INVALID_FILE_ATTRIBUTES};
+    let w: Vec<u16> = p.as_os_str().encode_wide().chain(Some(0)).collect();
+    unsafe {
+        let a = GetFileAttributesW(w.as_ptr());
+        if a != INVALID_FILE_ATTRIBUTES && (a | add) & !remove != a {
+            SetFileAttributesW(w.as_ptr(), (a | add) & !remove);
+        }
+    }
+}
+
+/// Значки папок (скрытая `.icons` в корне). Путь к значку `kind`.
+fn folder_icon(root: &Path, kind: &str) -> Option<PathBuf> {
+    let dir = root.join(".icons");
+    let (_, bytes) = FOLDER_ICONS.iter().find(|x| x.0 == kind)?;
+    let p = dir.join(format!("fld-{kind}.ico"));
+    if std::fs::read(&p).ok().as_deref() != Some(*bytes) {
+        std::fs::create_dir_all(&dir).ok()?;
+        std::fs::write(&p, bytes).ok()?;
+        attrs(&dir, windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_HIDDEN, 0);
+    }
+    Some(p)
+}
+
+/// Папке — свой значок через `desktop.ini` (так делает и сам Windows для «Документов», «Загрузок»).
+fn set_folder_icon(dir: &Path, icon: &Path) {
+    use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_READONLY, FILE_ATTRIBUTE_SYSTEM};
+    if !dir.is_dir() {
+        return;
+    }
+    let ini = dir.join("desktop.ini");
+    let text = format!("[.ShellClassInfo]\r\nIconResource={},0\r\n", icon.display());
+    // UTF-16 с меткой порядка байтов: путь может быть не латиницей
+    let bytes: Vec<u8> = [0xFFu8, 0xFE].into_iter().chain(text.encode_utf16().flat_map(|c| c.to_le_bytes())).collect();
+    if std::fs::read(&ini).ok().as_deref() != Some(bytes.as_slice()) {
+        attrs(&ini, 0, FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_READONLY);
+        if std::fs::write(&ini, &bytes).is_err() {
+            return;
+        }
+    }
+    attrs(&ini, FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM, 0);
+    // Проводник читает desktop.ini только у папок с атрибутом «только чтение» или «системный»
+    attrs(dir, FILE_ATTRIBUTE_READONLY, 0);
+}
+
+/// Значки всех папок по типам: разделы, папки служб и месяцев внутри, сам корень.
+pub fn decorate(root: &Path, lang: &str) {
+    let names = folder_names(lang);
+    let kinds = ["report", "sheet", "order", "package", "service", "month"];
+    if let Some(i) = folder_icon(root, "root") {
+        set_folder_icon(root, &i);
+    }
+    for (name, kind) in names.iter().zip(kinds) {
+        let Some(icon) = folder_icon(root, kind) else { continue };
+        let dir = root.join(name);
+        set_folder_icon(&dir, &icon);
+        if kind == "service" || kind == "month" {
+            for e in std::fs::read_dir(&dir).map(|r| r.flatten().collect::<Vec<_>>()).unwrap_or_default() {
+                if e.file_type().is_ok_and(|t| t.is_dir()) {
+                    set_folder_icon(&e.path(), &icon);
+                }
+            }
+        }
+    }
+}
+
 fn folders_root() -> Option<PathBuf> {
     rk_shell::data_dir().map(|d| d.join("Folders"))
 }
@@ -537,12 +615,20 @@ pub fn sync_folders(root: &Path, plan: &[(String, String, String)]) -> Res<usize
     fn prune(d: &Path, top: bool) {
         if let Ok(rd) = std::fs::read_dir(d) {
             for e in rd.flatten() {
-                if e.file_type().is_ok_and(|t| t.is_dir()) {
+                if e.file_type().is_ok_and(|t| t.is_dir()) && e.file_name() != ".icons" {
                     prune(&e.path(), false);
                 }
             }
         }
         if !top {
+            // в папке остался только её значок (desktop.ini) — она пустая
+            let only_ini = std::fs::read_dir(d).map(|r| r.flatten().all(|e| e.file_name().eq_ignore_ascii_case("desktop.ini"))).unwrap_or(false);
+            if only_ini {
+                let ini = d.join("desktop.ini");
+                attrs(&ini, 0, 0x7); // только чтение, скрытый, системный
+                let _ = std::fs::remove_file(&ini);
+                attrs(d, 0, 0x1);
+            }
             let _ = std::fs::remove_dir(d); // удалится, только если пустая
         }
     }
@@ -580,7 +666,8 @@ pub fn nav_set(on: bool, lang: &str) -> Res<()> {
     k.set_value("", &name).map_err(err)?;
     k.set_value("System.IsPinnedToNameSpaceTree", &1u32).map_err(err)?;
     k.set_value("SortOrderIndex", &0x42u32).map_err(err)?;
-    k.create_subkey("DefaultIcon").map_err(err)?.0.set_value("", &format!("{},0", exe.display())).map_err(err)?;
+    let icon = folder_icon(&root, "root").map(|p| format!("{},0", p.display())).unwrap_or_else(|| format!("{},0", exe.display()));
+    k.create_subkey("DefaultIcon").map_err(err)?.0.set_value("", &icon).map_err(err)?;
     let (srv, _) = k.create_subkey("InProcServer32").map_err(err)?;
     srv.set_value("", &r"%SystemRoot%\system32\shell32.dll".to_string()).map_err(err)?;
     let (inst, _) = k.create_subkey("Instance").map_err(err)?;
@@ -687,11 +774,19 @@ fn run_job(job: &Job) {
         };
         if job.folders || root.exists() {
             if sync_folders(&root, &plan).is_ok() {
+                if job.folders {
+                    decorate(&root, &job.lang);
+                }
                 notify_dir(Some(&root));
             }
         }
         if !job.folders && root.exists() {
             let _ = std::fs::remove_file(root.join("folders.txt"));
+            let _ = std::fs::remove_dir_all(root.join(".icons")); // только наши значки
+            let ini = root.join("desktop.ini");
+            attrs(&ini, 0, 0x7);
+            let _ = std::fs::remove_file(&ini);
+            attrs(&root, 0, 0x1);
             let _ = std::fs::remove_dir(&root);
         }
     }
@@ -905,6 +1000,21 @@ mod tests {
         assert!(root.join(r"R\mine.txt").is_file(), "чужой файл остался");
         assert_eq!(sync_folders(&root, &[]).unwrap(), 0);
         assert!(!root.join(r"R\a.pdf.lnk").exists() && root.join(r"R\mine.txt").is_file());
+
+        // цветные значки папок; папка, где остался только desktop.ini, убирается
+        let names = folder_names("uk");
+        let lnk = format!("{}\\{}", names[1], "a.pdf.lnk");
+        let svc = format!("{}\\ЗББ\\a.pdf.lnk", names[4]);
+        sync_folders(&root, &[p(&lnk, &a), p(&svc, &a)]).unwrap();
+        decorate(&root, "uk");
+        decorate(&root, "uk"); // второй раз — без ошибок, файлы те же
+        let ini = std::fs::read(root.join(names[4]).join("ЗББ").join("desktop.ini")).unwrap();
+        let text = String::from_utf16_lossy(&ini[2..].chunks(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>());
+        assert!(text.contains("fld-service.ico,0"), "{text}");
+        assert!(root.join(".icons").join("fld-sheet.ico").is_file() && root.join(names[1]).join("desktop.ini").is_file());
+        sync_folders(&root, &[p(&lnk, &a)]).unwrap();
+        assert!(!root.join(names[4]).exists(), "папка служб без ярлыков убрана вместе с desktop.ini");
+        assert!(root.join(".icons").is_dir(), "значки остаются");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

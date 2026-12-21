@@ -62,6 +62,26 @@ function expHtml() {
     <div class="st-row"><div class="st-txt"><span>${esc(t('expRestart'))}</span><small>${esc(t('expAfter'))}</small></div><div class="st-ctl"><button class="btn" data-exp="restart">${esc(t('expRestart'))}</button></div></div>
     <div class="st-row st-full"><p class="st-note">${esc(t('expLimit'))}</p></div>`;
 }
+/** Цветные папки, как их показывает Проводник (shell-ext/icons/fld-*.ico). */
+const EXP_FOLDERS = [['#3d7be8', 0], ['#26a674', 1], ['#ce9c1e', 2], ['#8469de', 3], ['#1696aa', 4], ['#e87630', 5]];
+const expFolderNames = () => ({ ru: ['Рапорты', 'Ведомости', 'Приказы', 'Пакеты', 'По службам', 'По месяцам'], en: ['Reports', 'Sheets', 'Orders', 'Packages', 'By service', 'By month'] })[S.settings?.lang] || ['Рапорти', 'Відомості', 'Накази', 'Пакети', 'За службами', 'За місяцями'];
+const EXP_FGLYPH = [
+  '<path d="M17 25h12M17 29h12M17 33h7"/>',
+  '<path d="M17 29l4 4 8-8"/>',
+  '<path d="M23 22.5l1.9 4 4.4.5-3.3 3 .9 4.4-3.9-2.3-3.9 2.3.9-4.4-3.3-3 4.4-.5z" fill="#fff" stroke="none"/>',
+  '<path d="M16 25h14M17 27h12v7H17zM21 30.5h4"/>',
+  '<path d="M23 22l5 2-.5 5.5L23 34l-4.5-4.5L18 24z"/>',
+  '<path d="M17 25h12v9H17zM17 28h12M20 23v3M26 23v3"/>',
+];
+function expFolder(color, i) {
+  return `<svg class="exp-fld" viewBox="0 0 46 40" aria-hidden="true"><path d="M3 9a3 3 0 0 1 3-3h11l3 3h20a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="${color}" style="filter:brightness(.78)"/>
+    <rect x="7" y="10" width="32" height="20" rx="2" fill="#e3e8f2"/><rect x="3" y="16" width="40" height="21" rx="3" fill="${color}" opacity=".93"/>
+    <rect x="3" y="16" width="40" height="21" rx="3" fill="url(#expGl)"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${EXP_FGLYPH[i]}</g></svg>`;
+}
+function expFolders() {
+  const n = expFolderNames();
+  return `<div class="exp-flds"><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="expGl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>${EXP_FOLDERS.map(([c, i]) => `<div class="exp-fitem">${expFolder(c, i)}<span>${esc(n[i])}</span></div>`).join('')}</div>`;
+}
 /** Пункт меню, колонки, папки по типам. Меню и колонки — вместе с метками (одна установка), папки — сами по себе. */
 function expExtra(st) {
   const good = st.on && st.installed, onOff = v => `<b class="${v ? 'ok' : ''}">${esc(t(v ? 'expIsOn' : 'expIsOff'))}</b>`;
@@ -71,7 +91,8 @@ function expExtra(st) {
   const cols = !good ? '' : `<div class="st-row"><div class="st-txt"><span>${esc(t('expCols'))}: ${onOff(st.cols)}</span><small>${esc(t('expColsSub'))}</small><small>${esc(t('expColsNote'))}</small></div>
       <div class="st-ctl"><button class="btn${st.cols ? '' : ' primary'}" data-exp="${st.cols ? 'cols-off' : 'cols-on'}">${esc(t(st.cols ? 'expColsOff' : 'expColsOn'))}</button></div></div>`;
   const fold = `<div class="st-row"><div class="st-txt"><span>${esc(t('expFold'))}: ${onOff(st.folders)}</span><small>${esc(t('expFoldSub'))}</small></div>
-      <div class="st-ctl"><button class="btn${st.folders ? '' : ' primary'}" data-exp="${st.folders ? 'fold-off' : 'fold-on'}">${esc(t(st.folders ? 'expFoldOff' : 'expFoldOn'))}</button></div></div>`;
+      <div class="st-ctl"><button class="btn${st.folders ? '' : ' primary'}" data-exp="${st.folders ? 'fold-off' : 'fold-on'}">${esc(t(st.folders ? 'expFoldOff' : 'expFoldOn'))}</button></div></div>
+    <div class="st-row st-full">${expFolders()}</div>`;
   return menu + cols + fold;
 }
 function expFill() {
