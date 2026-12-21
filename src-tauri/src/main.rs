@@ -21,6 +21,7 @@ mod tools;
 mod auto;
 mod weapons;
 mod mcp;
+mod explorer;
 
 use chrono::{Local, NaiveDate};
 use rusqlite::{params, Connection};
@@ -325,6 +326,8 @@ fn dup_index(c: &Connection, report_id: i64, number: &str) -> (i64, i64) {
 }
 
 fn build_state(c: &Connection) -> Res<Value> {
+    // состояние собирается после каждого изменения — заодно обновляем метки в Проводнике (если список прежний, ничего не пишется)
+    explorer::sync(c);
     let mut settings = Map::new();
     let mut norm: i64 = 0;
     let mut workdays = false;
@@ -2167,6 +2170,10 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("--mcp") {
         std::process::exit(mcp::run());
     }
+    // включение и выключение меток Проводника: отдельный запуск с правами администратора
+    if std::env::args().nth(1).as_deref() == Some("--explorer-marks") {
+        std::process::exit(explorer::elevated(&std::env::args().skip(2).collect::<Vec<_>>()));
+    }
     let conn = match open_db() {
         Ok(c) => c,
         Err(e) => {
@@ -2195,6 +2202,10 @@ fn main() {
             }
             apply_icons(app.handle(), &emblem);
             run_indexer(app.handle().clone());
+            // метки Проводника включены — библиотека и значки этой версии на месте
+            if explorer::registered().is_some() {
+                std::thread::spawn(|| { let _ = explorer::deploy(); });
+            }
             // Календарь: синхронизация при запуске и раз в 30 минут (напоминание о приказе переносится на новый день)
             {
                 let h = app.handle().clone();
@@ -2287,6 +2298,10 @@ fn main() {
             tools::backup_info,
             tools::pick_tool_dir,
             tools::watch_dir_scan,
+            explorer::explorer_status,
+            explorer::explorer_install,
+            explorer::explorer_remove,
+            explorer::explorer_restart,
             tools::attach_sheets,
             auto::pick_doc_file,
             auto::doc_text,

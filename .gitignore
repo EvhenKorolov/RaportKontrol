@@ -9,6 +9,7 @@ data/
 RaportKontrol.exe
 Raporty.exe
 src-tauri/target/
+shell-ext/target/
 src-tauri/gen/
 
 # локальные настройки инструментов

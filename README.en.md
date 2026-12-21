@@ -99,6 +99,7 @@ Analytics and Settings use the same layout. Home and Analytics sections can also
 - **Eclipse theme switch**: click or drag the glass drop; the moon is eclipsed, a golden ring turns into the sun, and the new theme spreads across the window from the switch.
 - **Report path** at the top of a card: sent → sheets → order → package, with dates and the days between the steps.
 - **Dates by keyboard or calendar**: type `15`, `15.12`, `151226` or `15.12.2026`, or click the field for a calendar with weekends and holidays marked. A date that does not exist is highlighted and not saved.
+- **File Explorer marks**: files that are in the app get a coloured circle on their icon, like OneDrive — report blue, sheet green, order gold, package folder purple. Turn them on in Settings → File Explorer marks (Windows asks for administrator permission once, then File Explorer restarts). The files themselves are not changed.
 - **Report period**: a list (week, month, quarter, half-year, year, custom) with arrows to the neighbouring periods.
 - **Ring charts** highlight a segment on hover and open the list of its reports on click.
 - **Stacked notifications** (hover to expand, swipe to dismiss), buttons that show progress, a slide-to-confirm control

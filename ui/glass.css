@@ -2064,3 +2064,12 @@ html body input.dt.dt-bad { border-color: rgba(var(--late-rgb), .85); box-shadow
 .svc .svc-extra { min-width: 0; }
 .svc .svc-extra .contact { white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
 #editForm > .row2 input.dt { padding-top: 7px; padding-bottom: 7px; }
+
+/* ---------- метки в Проводнике ---------- */
+.exp-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.exp-kind { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--edge); font-weight: 600; }
+.exp-kind b { margin-left: auto; font-variant-numeric: tabular-nums; opacity: .75; }
+.exp-mark { width: 22px; height: 22px; flex: none; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.25)); }
+#expBox .ok { color: var(--done-ink); }
+#expBox .warn { color: rgb(var(--warn-rgb)); }
+#expBox .st-note { margin: 0; }

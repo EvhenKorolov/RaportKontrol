@@ -1,0 +1,3 @@
+# Библиотека грузится в explorer.exe: среда выполнения C внутри неё, без зависимости от vcruntime140.dll
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
