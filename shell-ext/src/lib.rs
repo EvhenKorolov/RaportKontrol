@@ -43,6 +43,10 @@ pub fn data_dir() -> Option<PathBuf> {
 pub fn marks_file() -> Option<PathBuf> {
     data_dir().map(|d| d.join("explorer-marks.txt"))
 }
+/// Метки ярлыков в папках по типам (их пишет фоновый поток программы, отдельно от основного списка).
+pub fn links_file() -> Option<PathBuf> {
+    data_dir().map(|d| d.join("explorer-marks-links.txt"))
+}
 /// Для колонок: имя файла (нижний регистр), размер, тип документа и рапорт — словами на языке программы.
 pub fn cols_file() -> Option<PathBuf> {
     data_dir().map(|d| d.join("explorer-cols.txt"))
@@ -118,12 +122,15 @@ fn watched<T: Default, R>(cell: &Mutex<Option<Watched<T>>>, file: Option<PathBuf
     read(&c.val)
 }
 static MARKS: Mutex<Option<Watched<HashMap<String, u8>>>> = Mutex::new(None);
+static LINKS: Mutex<Option<Watched<HashMap<String, u8>>>> = Mutex::new(None);
 static COLS: Mutex<Option<Watched<Cols>>> = Mutex::new(None);
 static APP: Mutex<Option<Watched<(String, String)>>> = Mutex::new(None);
 
 /// Тип метки файла или папки.
 pub fn kind_of(path: &str) -> Option<u8> {
-    watched(&MARKS, marks_file(), parse, |m| if m.is_empty() { None } else { m.get(&norm(path)).copied() })
+    let key = norm(path);
+    watched(&MARKS, marks_file(), parse, |m| m.get(&key).copied())
+        .or_else(|| watched(&LINKS, links_file(), parse, |m| m.get(&key).copied()))
 }
 /// Тип документа и рапорт словами — для колонок.
 pub fn info_for(name: &str, size: u64) -> Option<(String, String)> {

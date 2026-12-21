@@ -2079,3 +2079,11 @@ html body input.dt.dt-bad { border-color: rgba(var(--late-rgb), .85); box-shadow
 .exp-fitem { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; text-align: center; color: var(--text-2, inherit); }
 .exp-fld { width: 52px; height: 46px; filter: drop-shadow(0 3px 5px rgba(0,0,0,.22)); transition: transform .15s; }
 .exp-fitem:hover .exp-fld { transform: translateY(-2px) scale(1.04); }
+
+/* обновления */
+#updBox .upd-st { display: block; font-size: 12.5px; margin-top: 2px; opacity: .85; }
+#updBox .ok { color: var(--good, #2fbf71); } #updBox .warn { color: var(--warn, #e0a030); }
+.upd-bar { height: 6px; border-radius: 3px; background: rgba(127,127,127,.2); overflow: hidden; margin: 6px 0 2px; }
+.upd-bar i { display: block; height: 100%; background: var(--accent, #4f7cff); border-radius: 3px; transition: width .3s; }
+.upd-notes summary { cursor: pointer; font-weight: 600; }
+.upd-notes pre { white-space: pre-wrap; font: inherit; font-size: 12.5px; margin: 8px 0 0; opacity: .9; max-height: 260px; overflow: auto; }

@@ -544,7 +544,7 @@ fn set_folder_icon(dir: &Path, icon: &Path) {
         return;
     }
     let ini = dir.join("desktop.ini");
-    let text = format!("[.ShellClassInfo]\r\nIconResource={},0\r\n", icon.display());
+    let text = format!("[.ShellClassInfo]\r\nIconResource={},0\r\n[RaportKontrol]\r\nIcons=2\r\n", icon.display());
     // UTF-16 с меткой порядка байтов: путь может быть не латиницей
     let bytes: Vec<u8> = [0xFFu8, 0xFE].into_iter().chain(text.encode_utf16().flat_map(|c| c.to_le_bytes())).collect();
     if std::fs::read(&ini).ok().as_deref() != Some(bytes.as_slice()) {
@@ -552,10 +552,39 @@ fn set_folder_icon(dir: &Path, icon: &Path) {
         if std::fs::write(&ini, &bytes).is_err() {
             return;
         }
+        touch_dir(dir);
     }
     attrs(&ini, FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM, 0);
     // Проводник читает desktop.ini только у папок с атрибутом «только чтение» или «системный»
     attrs(dir, FILE_ATTRIBUTE_READONLY, 0);
+}
+
+/// Проводник хранит эскиз папки, пока не изменится её дата: без этого крупные значки остаются жёлтыми.
+fn touch_dir(dir: &Path) {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_WRITE_ATTRIBUTES: u32 = 0x100;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    if let Ok(f) = std::fs::OpenOptions::new().access_mode(FILE_WRITE_ATTRIBUTES).custom_flags(FILE_FLAG_BACKUP_SEMANTICS).open(dir) {
+        let _ = f.set_modified(std::time::SystemTime::now());
+    }
+    use windows_sys::Win32::UI::Shell::{SHChangeNotify, SHCNE_UPDATEITEM, SHCNF_FLUSHNOWAIT, SHCNF_PATHW};
+    let w: Vec<u16> = dir.to_string_lossy().encode_utf16().chain(Some(0)).collect();
+    unsafe { SHChangeNotify(SHCNE_UPDATEITEM as i32, SHCNF_PATHW | SHCNF_FLUSHNOWAIT, w.as_ptr() as _, std::ptr::null()) };
+}
+
+/// Метки для ярлыков в папках по типам (цвет — по файлу, на который ярлык ведёт) и для самих разделов.
+pub fn link_marks(root: &Path, lang: &str, plan: &[(String, String, String)], list: &[Entry]) -> String {
+    let kinds: HashMap<String, u8> = list.iter().map(|e| (rk_shell::norm(&e.path), e.k)).collect();
+    let mut out = String::new();
+    for (rel, target, _) in plan {
+        if let Some(k) = kinds.get(&rk_shell::norm(target)) {
+            out.push_str(&format!("{}\t{}\n", *k as char, rk_shell::norm(&root.join(rel).to_string_lossy())));
+        }
+    }
+    for (name, k) in folder_names(lang).iter().zip([b'r', b's', b'o', b'p']) {
+        out.push_str(&format!("{}\t{}\n", k as char, rk_shell::norm(&root.join(name).to_string_lossy())));
+    }
+    out
 }
 
 /// Значки всех папок по типам: разделы, папки служб и месяцев внутри, сам корень.
@@ -776,6 +805,22 @@ fn run_job(job: &Job) {
             if sync_folders(&root, &plan).is_ok() {
                 if job.folders {
                     decorate(&root, &job.lang);
+                }
+                if let Some(f) = rk_shell::links_file() {
+                    let text = if job.folders { link_marks(&root, &job.lang, &plan, &job.list) } else { String::new() };
+                    if std::fs::read_to_string(&f).unwrap_or_default() != text {
+                        if text.is_empty() {
+                            let _ = std::fs::remove_file(&f);
+                        } else {
+                            let tmp = f.with_extension("tmp");
+                            if std::fs::write(&tmp, &text).is_ok() && std::fs::rename(&tmp, &f).is_err() {
+                                let _ = std::fs::remove_file(&tmp);
+                            }
+                        }
+                        // значки ярлыков: библиотека перечитывает список не чаще раза в 0,4 с
+                        std::thread::sleep(std::time::Duration::from_millis(700));
+                        notify_dir(None);
+                    }
                 }
                 notify_dir(Some(&root));
             }
@@ -1015,6 +1060,13 @@ mod tests {
         sync_folders(&root, &[p(&lnk, &a)]).unwrap();
         assert!(!root.join(names[4]).exists(), "папка служб без ярлыков убрана вместе с desktop.ini");
         assert!(root.join(".icons").is_dir(), "значки остаются");
+        let ini = String::from_utf16_lossy(&std::fs::read(root.join(names[1]).join("desktop.ini")).unwrap()[2..].chunks(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>());
+        assert!(ini.contains("Icons=2"), "{ini}");
+        // метки ярлыков: цвет по файлу, на который ведёт ярлык, и у самих разделов
+        let list = [Entry { path: a.to_string_lossy().into_owned(), k: b's', report: 1, number: "1".into(), date: "2026-01-05".into(), service: String::new() }];
+        let m = rk_shell::parse(&link_marks(&root, "uk", &[p(&lnk, &a)], &list));
+        assert_eq!(m.get(&rk_shell::norm(&root.join(&lnk).to_string_lossy())), Some(&b's'));
+        assert_eq!(m.get(&rk_shell::norm(&root.join(names[2]).to_string_lossy())), Some(&b'o'));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

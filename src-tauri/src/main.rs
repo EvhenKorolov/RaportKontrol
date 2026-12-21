@@ -22,6 +22,7 @@ mod auto;
 mod weapons;
 mod mcp;
 mod explorer;
+mod update;
 
 use chrono::{Local, NaiveDate};
 use rusqlite::{params, Connection};
@@ -2174,6 +2175,8 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("--explorer-marks") {
         std::process::exit(explorer::elevated(&std::env::args().skip(2).collect::<Vec<_>>()));
     }
+    // запуск после обновления: дождаться, пока закроется прежняя версия
+    update::after_start();
     let conn = match open_db() {
         Ok(c) => c,
         Err(e) => {
@@ -2205,6 +2208,7 @@ fn main() {
             }
             apply_icons(app.handle(), &emblem);
             run_indexer(app.handle().clone());
+            update::watch(app.handle().clone());
             // метки Проводника включены — библиотека и значки этой версии на месте
             if explorer::registered().is_some() {
                 std::thread::spawn(|| { let _ = explorer::deploy(); });
@@ -2307,6 +2311,9 @@ fn main() {
             explorer::explorer_restart,
             explorer::explorer_folders,
             explorer::explorer_take_open,
+            update::update_check,
+            update::update_current,
+            update::update_install,
             tools::attach_sheets,
             auto::pick_doc_file,
             auto::doc_text,
