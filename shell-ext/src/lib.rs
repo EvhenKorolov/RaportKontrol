@@ -6,6 +6,9 @@
 //! Базу программа здесь не открываем: Проводник спрашивает очень часто, ответ должен быть мгновенным.
 #![allow(non_snake_case)]
 
+pub mod extra;
+pub use extra::{can_wrap, make_link, menu_title, propdesc, schema, MENU, PROPS, SAVED_HANDLERS};
+
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
@@ -32,9 +35,21 @@ pub fn clsid(i: usize) -> String {
     format!("{{{:?}}}", KINDS[i].0)
 }
 
+/// Папка программы для Проводника: списки, ярлыки, библиотека.
+pub fn data_dir() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("RaportKontrol"))
+}
 /// Файл со списком отмеченных путей для текущего пользователя.
 pub fn marks_file() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("RaportKontrol").join("explorer-marks.txt"))
+    data_dir().map(|d| d.join("explorer-marks.txt"))
+}
+/// Для колонок: имя файла (нижний регистр), размер, тип документа и рапорт — словами на языке программы.
+pub fn cols_file() -> Option<PathBuf> {
+    data_dir().map(|d| d.join("explorer-cols.txt"))
+}
+/// Для пункта меню: путь к программе и язык.
+pub fn app_file() -> Option<PathBuf> {
+    data_dir().map(|d| d.join("explorer-app.txt"))
 }
 
 /// Путь в том виде, в каком его сравниваем: обратные косые черты, без косой в конце, нижний регистр.
@@ -55,32 +70,71 @@ pub fn parse(text: &str) -> HashMap<String, u8> {
         .collect()
 }
 
-#[derive(Default)]
-struct Cache {
-    map: HashMap<String, u8>,
+/// Строки списка для колонок: имя → [(размер, тип, рапорт)].
+pub type Cols = HashMap<String, Vec<(u64, String, String)>>;
+pub fn parse_cols(text: &str) -> Cols {
+    let mut m: Cols = HashMap::new();
+    for l in text.lines() {
+        let mut f = l.split('\t');
+        let (Some(name), Some(size), Some(kind), report) = (f.next(), f.next(), f.next(), f.next()) else { continue };
+        m.entry(name.to_lowercase()).or_default().push((size.parse().unwrap_or(0), kind.to_string(), report.unwrap_or("").to_string()));
+    }
+    m
+}
+/// Тип и рапорт файла по имени и размеру. Одноимённых несколько — берём файл того же размера;
+/// если и так неоднозначно, но тип у всех один, показываем только тип.
+pub fn pick(cols: &Cols, name: &str, size: u64) -> Option<(String, String)> {
+    let all = cols.get(&name.to_lowercase())?;
+    let same: Vec<_> = all.iter().filter(|x| x.0 == size).collect();
+    let c: Vec<_> = if same.is_empty() { all.iter().collect() } else { same };
+    let (k, r) = (&c[0].1, &c[0].2);
+    if c.iter().all(|x| &x.1 == k && &x.2 == r) {
+        Some((k.clone(), r.clone()))
+    } else if c.iter().all(|x| &x.1 == k) {
+        Some((k.clone(), String::new()))
+    } else {
+        None
+    }
+}
+
+/// Файл, который программа переписывает: перечитывается, когда изменился (проверка не чаще раза в 0,4 с).
+struct Watched<T> {
+    val: T,
     stamp: Option<(SystemTime, u64)>,
     checked: Option<Instant>,
 }
-static CACHE: Mutex<Option<Cache>> = Mutex::new(None);
-
-/// Тип метки файла или папки. Список перечитывается, когда программа его изменила (проверка не чаще раза в 0,4 с).
-pub fn kind_of(path: &str) -> Option<u8> {
-    let mut g = CACHE.lock().unwrap_or_else(|e| e.into_inner());
-    let c = g.get_or_insert_with(Cache::default);
+fn watched<T: Default, R>(cell: &Mutex<Option<Watched<T>>>, file: Option<PathBuf>, parse: impl Fn(&str) -> T, read: impl FnOnce(&T) -> R) -> R {
+    let mut g = cell.lock().unwrap_or_else(|e| e.into_inner());
+    let c = g.get_or_insert_with(|| Watched { val: T::default(), stamp: None, checked: None });
     let now = Instant::now();
     if c.checked.map_or(true, |t| now.duration_since(t) >= Duration::from_millis(400)) {
         c.checked = Some(now);
-        let file = marks_file();
         let stamp = file.as_ref().and_then(|f| std::fs::metadata(f).ok()).map(|m| (m.modified().unwrap_or(SystemTime::UNIX_EPOCH), m.len()));
-        if stamp != c.stamp {
+        if stamp != c.stamp || stamp.is_none() {
             c.stamp = stamp;
-            c.map = file.filter(|_| stamp.is_some()).and_then(|f| std::fs::read_to_string(f).ok()).map(|t| parse(&t)).unwrap_or_default();
+            c.val = file.filter(|_| stamp.is_some()).and_then(|f| std::fs::read_to_string(f).ok()).map(|t| parse(&t)).unwrap_or_default();
         }
     }
-    if c.map.is_empty() {
-        return None;
-    }
-    c.map.get(&norm(path)).copied()
+    read(&c.val)
+}
+static MARKS: Mutex<Option<Watched<HashMap<String, u8>>>> = Mutex::new(None);
+static COLS: Mutex<Option<Watched<Cols>>> = Mutex::new(None);
+static APP: Mutex<Option<Watched<(String, String)>>> = Mutex::new(None);
+
+/// Тип метки файла или папки.
+pub fn kind_of(path: &str) -> Option<u8> {
+    watched(&MARKS, marks_file(), parse, |m| if m.is_empty() { None } else { m.get(&norm(path)).copied() })
+}
+/// Тип документа и рапорт словами — для колонок.
+pub fn info_for(name: &str, size: u64) -> Option<(String, String)> {
+    watched(&COLS, cols_file(), parse_cols, |m| pick(m, name, size))
+}
+/// Путь к программе и язык.
+pub fn app_info() -> (String, String) {
+    watched(&APP, app_file(), |t| {
+        let mut l = t.lines();
+        (l.next().unwrap_or("").trim().to_string(), l.next().unwrap_or("").trim().to_string())
+    }, |v| v.clone())
 }
 
 /// Папка, где лежит эта библиотека (там же значки).
@@ -136,9 +190,17 @@ impl IShellIconOverlayIdentifier_Impl for Overlay_Impl {
     }
 }
 
+/// Что выдаёт фабрика: метку (номер), пункт меню или обработчик колонок.
+#[derive(Clone, Copy)]
+enum What {
+    Mark(usize),
+    Menu,
+    Props,
+}
+
 #[implement(IClassFactory)]
 struct Factory {
-    kind: usize,
+    what: What,
 }
 
 impl IClassFactory_Impl for Factory_Impl {
@@ -150,7 +212,11 @@ impl IClassFactory_Impl for Factory_Impl {
         if !outer.is_null() {
             return Err(CLASS_E_NOAGGREGATION.into());
         }
-        let unk: IUnknown = Overlay { kind: self.kind }.into();
+        let unk: IUnknown = match self.what {
+            What::Mark(kind) => Overlay { kind }.into(),
+            What::Menu => extra::Menu.into(),
+            What::Props => extra::Props::new().into(),
+        };
         unsafe { unk.query(riid, ppv).ok() }
     }
 
@@ -159,17 +225,21 @@ impl IClassFactory_Impl for Factory_Impl {
     }
 }
 
-/// Точка входа COM: Проводник просит фабрику одной из четырёх меток.
+/// Точка входа COM: Проводник просит фабрику метки, пункта меню или обработчика колонок.
 #[no_mangle]
 pub unsafe extern "system" fn DllGetClassObject(clsid: *const GUID, riid: *const GUID, ppv: *mut *mut c_void) -> HRESULT {
     if ppv.is_null() || clsid.is_null() || riid.is_null() {
         return E_POINTER;
     }
     unsafe { *ppv = std::ptr::null_mut() };
-    let Some(kind) = KINDS.iter().position(|k| unsafe { k.0 == *clsid }) else {
-        return CLASS_E_CLASSNOTAVAILABLE;
+    let id = unsafe { *clsid };
+    let what = match KINDS.iter().position(|k| k.0 == id) {
+        Some(kind) => What::Mark(kind),
+        None if id == MENU => What::Menu,
+        None if id == PROPS => What::Props,
+        None => return CLASS_E_CLASSNOTAVAILABLE,
     };
-    let f: IClassFactory = Factory { kind }.into();
+    let f: IClassFactory = Factory { what }.into();
     unsafe { f.query(riid, ppv) }
 }
 

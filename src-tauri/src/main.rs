@@ -2186,10 +2186,13 @@ fn main() {
         }
     };
     daily_backup(&conn);
+    // запуск пунктом меню Проводника «Открыть в Рапорт-Контроле»
+    *explorer::PENDING_OPEN.lock().unwrap() = explorer::open_arg(&std::env::args().collect::<Vec<_>>());
     tauri::Builder::default()
         // повторный запуск не открывает второе окно, а показывает уже открытое
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             show_main(app);
+            explorer::open_from_args(app, &args);
         }))
         .setup(|app| {
             let (emblem, uk) = {
@@ -2302,6 +2305,8 @@ fn main() {
             explorer::explorer_install,
             explorer::explorer_remove,
             explorer::explorer_restart,
+            explorer::explorer_folders,
+            explorer::explorer_take_open,
             tools::attach_sheets,
             auto::pick_doc_file,
             auto::doc_text,

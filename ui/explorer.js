@@ -34,6 +34,9 @@ Object.assign(I18N.en, {
   expAskRestart: 'Restart File Explorer? Open folder windows will close and the taskbar disappears for a couple of seconds.', expDone: 'File Explorer restarted',
   expSaved: 'Marks are on. Restart File Explorer to see them', expRemoved: 'Marks are off. They disappear completely after File Explorer restarts',
   expNoApp: 'Available only in the Raport-Kontrol app for Windows' });
+Object.assign(I18N.ru, {"expMenu": "Пункт «Открыть в Рапорт-Контроле»", "expMenuSub": "В меню правого щелчка у файлов и папок пакетов из программы. В Windows 11 — в «Показать дополнительные параметры» (или Shift + правый щелчок).", "expMenuOld": "Не установлен: метки включены прежней версией. Нажмите «Обновить установку»", "expUpdate": "Обновить установку", "expCols": "Колонки в Проводнике", "expColsSub": "Колонки «Рапорт-Контроль» (тип документа) и «Рапорт-Контроль: рапорт» (дата, номер, служба). По ним можно сортировать, группировать и отбирать файлы. Добавить: правый щелчок по заголовку колонок → «Подробнее…» → отметить обе.", "expColsNote": "Колонки ставятся поверх обработчиков Windows и программ (Office, PDF-XChange…), всё, что они показывали, остаётся. Windows спросит разрешение администратора.", "expColsOn": "Включить колонки", "expColsOff": "Выключить колонки", "expFold": "Папки по типам", "expFoldSub": "Папка «Рапорт-Контроль» в левой панели Проводника: Рапорты, Ведомости, Приказы, Пакеты, По службам, По месяцам. Внутри — ярлыки, сами файлы остаются на месте. Обновляется сама.", "expFoldOn": "Добавить папки", "expFoldOff": "Убрать папки", "expColsSaved": "Колонки включены. Перезапустите Проводник и добавьте их через «Подробнее…»", "expColsRemoved": "Колонки выключены", "expFoldSaved": "Папка «Рапорт-Контроль» добавлена в левую панель Проводника. Если её не видно — откройте новое окно Проводника", "expFoldRemoved": "Папки по типам убраны", "expNotFound": "Этого файла нет в программе"});
+Object.assign(I18N.uk, {"expMenu": "Пункт «Відкрити в Рапорт-Контролі»", "expMenuSub": "У меню правого клацання у файлів і папок пакетів із програми. У Windows 11 — у «Показати додаткові параметри» (або Shift + праве клацання).", "expMenuOld": "Не встановлено: мітки увімкнула попередня версія. Натисніть «Оновити встановлення»", "expUpdate": "Оновити встановлення", "expCols": "Колонки в Провіднику", "expColsSub": "Колонки «Рапорт-Контроль» (тип документа) і «Рапорт-Контроль: рапорт» (дата, номер, служба). За ними можна сортувати, групувати й відбирати файли. Додати: праве клацання по заголовку колонок → «Докладніше…» → позначити обидві.", "expColsNote": "Колонки ставляться поверх обробників Windows і програм (Office, PDF-XChange…), усе, що вони показували, залишається. Windows спитає дозвіл адміністратора.", "expColsOn": "Увімкнути колонки", "expColsOff": "Вимкнути колонки", "expFold": "Папки за типами", "expFoldSub": "Папка «Рапорт-Контроль» у лівій панелі Провідника: Рапорти, Відомості, Накази, Пакети, За службами, За місяцями. Усередині — ярлики, самі файли залишаються на місці. Оновлюється сама.", "expFoldOn": "Додати папки", "expFoldOff": "Прибрати папки", "expColsSaved": "Колонки увімкнено. Перезапустіть Провідник і додайте їх через «Докладніше…»", "expColsRemoved": "Колонки вимкнено", "expFoldSaved": "Папку «Рапорт-Контроль» додано в ліву панель Провідника. Якщо її не видно — відкрийте нове вікно Провідника", "expFoldRemoved": "Папки за типами прибрано", "expNotFound": "Цього файлу немає в програмі"});
+Object.assign(I18N.en, {"expMenu": "“Open in Raport-Kontrol” item", "expMenuSub": "In the right-click menu of files and package folders that are in the app. In Windows 11 it is under “Show more options” (or Shift + right-click).", "expMenuOld": "Not installed: the marks were turned on by an earlier version. Press “Update installation”", "expUpdate": "Update installation", "expCols": "File Explorer columns", "expColsSub": "Columns “Raport-Kontrol” (document type) and “Raport-Kontrol: report” (date, number, service). Sort, group and filter files by them. To add: right-click the column header → “More…” → tick both.", "expColsNote": "The columns sit on top of the Windows and app handlers (Office, PDF-XChange…); everything they showed stays. Windows asks for administrator permission.", "expColsOn": "Turn columns on", "expColsOff": "Turn columns off", "expFold": "Folders by type", "expFoldSub": "A “Raport-Kontrol” folder in the File Explorer navigation pane: Reports, Sheets, Orders, Packages, By service, By month. It holds shortcuts; the files stay where they are. Kept up to date automatically.", "expFoldOn": "Add folders", "expFoldOff": "Remove folders", "expColsSaved": "Columns are on. Restart File Explorer and add them via “More…”", "expColsRemoved": "Columns are off", "expFoldSaved": "The “Raport-Kontrol” folder was added to the File Explorer navigation pane. If you do not see it, open a new File Explorer window", "expFoldRemoved": "Folders by type removed", "expNotFound": "This file is not in the app"});
 Object.assign(ICONS, {
   explorer: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="8" cy="15.5" r="3.2" fill="currentColor" stroke="none"/>',
 });
@@ -46,7 +49,7 @@ const EXP_KINDS = [
   ['package', '#8469de', '<path d="M6.4 8.3h7.2M7 9.6h6v4H7zM9 11.3h2"/>'],
 ];
 const expMark = (color, glyph) => `<svg class="exp-mark" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#fff"/><circle cx="10" cy="10" r="7.6" fill="${color}"/><g fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`;
-const expCall = cmd => window.__TAURI__.core.invoke(cmd);
+const expCall = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 
 function expHtml() {
   const st = ui.expStat || { on: S.settings?.explorer_marks === '1' }, k = t('expKinds'), good = st.on && st.installed;
@@ -55,8 +58,21 @@ function expHtml() {
   return `<div class="st-row st-full"><div class="exp-legend">${legend}</div></div>
     <div class="st-row"><div class="st-txt"><span>${esc(t('expState'))}: <b class="${good ? 'ok' : st.on ? 'warn' : ''}">${esc(state)}</b></span><small>${esc(t('expHint'))}</small></div>
       <div class="st-ctl">${st.on ? `<button class="btn" data-exp="off">${esc(t('expOff'))}</button>` : ''}${good ? '' : `<button class="btn primary" data-exp="on">${esc(t('expOn'))}</button>`}</div></div>
+    ${expExtra(st)}
     <div class="st-row"><div class="st-txt"><span>${esc(t('expRestart'))}</span><small>${esc(t('expAfter'))}</small></div><div class="st-ctl"><button class="btn" data-exp="restart">${esc(t('expRestart'))}</button></div></div>
     <div class="st-row st-full"><p class="st-note">${esc(t('expLimit'))}</p></div>`;
+}
+/** Пункт меню, колонки, папки по типам. Меню и колонки — вместе с метками (одна установка), папки — сами по себе. */
+function expExtra(st) {
+  const good = st.on && st.installed, onOff = v => `<b class="${v ? 'ok' : ''}">${esc(t(v ? 'expIsOn' : 'expIsOff'))}</b>`;
+  const menu = !good ? '' : st.menu === false
+    ? `<div class="st-row"><div class="st-txt"><span>${esc(t('expMenu'))}: <b class="warn">${esc(t('expMenuOld'))}</b></span><small>${esc(t('expMenuSub'))}</small></div><div class="st-ctl"><button class="btn primary" data-exp="on">${esc(t('expUpdate'))}</button></div></div>`
+    : `<div class="st-row"><div class="st-txt"><span>${esc(t('expMenu'))}: ${onOff(true)}</span><small>${esc(t('expMenuSub'))}</small></div></div>`;
+  const cols = !good ? '' : `<div class="st-row"><div class="st-txt"><span>${esc(t('expCols'))}: ${onOff(st.cols)}</span><small>${esc(t('expColsSub'))}</small><small>${esc(t('expColsNote'))}</small></div>
+      <div class="st-ctl"><button class="btn${st.cols ? '' : ' primary'}" data-exp="${st.cols ? 'cols-off' : 'cols-on'}">${esc(t(st.cols ? 'expColsOff' : 'expColsOn'))}</button></div></div>`;
+  const fold = `<div class="st-row"><div class="st-txt"><span>${esc(t('expFold'))}: ${onOff(st.folders)}</span><small>${esc(t('expFoldSub'))}</small></div>
+      <div class="st-ctl"><button class="btn${st.folders ? '' : ' primary'}" data-exp="${st.folders ? 'fold-off' : 'fold-on'}">${esc(t(st.folders ? 'expFoldOff' : 'expFoldOn'))}</button></div></div>`;
+  return menu + cols + fold;
 }
 function expFill() {
   const box = $('#expBox'); if (box) box.innerHTML = expHtml();
@@ -79,7 +95,14 @@ document.addEventListener('click', async e => {
   $$('[data-exp]').forEach(x => { x.disabled = true; });
   try {
     if (a === 'restart') { await expCall('explorer_restart'); toast(t('expDone'), 'good'); }
-    else {
+    else if (a === 'cols-on' || a === 'cols-off') {
+      ui.expStat = await expCall('explorer_install', { cols: a === 'cols-on' });
+      toast(t(a === 'cols-on' ? 'expColsSaved' : 'expColsRemoved'), 'good');
+    } else if (a === 'fold-on' || a === 'fold-off') {
+      ui.expStat = await expCall('explorer_folders', { on: a === 'fold-on' });
+      S.settings.explorer_folders = a === 'fold-on' ? '1' : '0';
+      toast(t(a === 'fold-on' ? 'expFoldSaved' : 'expFoldRemoved'), 'good');
+    } else {
       ui.expStat = await expCall(a === 'on' ? 'explorer_install' : 'explorer_remove');
       S.settings.explorer_marks = ui.expStat.on ? '1' : '0';
       toast(t(a === 'on' ? 'expSaved' : 'expRemoved'), 'good');
@@ -92,4 +115,19 @@ document.addEventListener('click', async e => {
 {
   const _show = stShow;
   stShow = function (id) { _show(id); if (id === 'explorer') expLoad(); };
+}
+
+// «Открыть в Рапорт-Контроле» из Проводника: карточка рапорта этого файла
+function expOpen(p) {
+  if (!p) return;
+  if (p.id && findReport(p.id)) openDetail(p.id);
+  else toast(t('expNotFound') + ': ' + esc(String(p.path || '').split(/[\\/]/).pop()), 'bad');
+}
+if (window.__TAURI__?.event) {
+  window.__TAURI__.event.listen('explorer-open', e => expOpen(e.payload));
+  // программа запущена этим пунктом: ждём, пока загрузятся рапорты
+  (async () => {
+    for (let i = 0; i < 100 && !S.reports.length; i++) await new Promise(r => setTimeout(r, 150));
+    try { expOpen(await expCall('explorer_take_open')); } catch { }
+  })();
 }
