@@ -23,7 +23,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Intel-машина: очередь на arm64 (macos-latest) бывает такой, что задание снимается; .dmg всё равно универсальный
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 

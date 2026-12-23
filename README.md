@@ -21,7 +21,8 @@
 
 ## macOS
 Скачайте **RaportKontrol-macOS.dmg** из Releases (одна программа для Apple Silicon и Intel, macOS 11 и новее) и перетащите
-программу в «Программы». Программа не заверена Apple, поэтому при первом запуске — правый щелчок → **Открыть**
+программу в «Программы». Программа не заверена Apple, поэтому первый запуск macOS заблокирует:
+разрешите его в «Системных настройках» → «Конфиденциальность и безопасность» → **Всё равно открыть**
 (или в Терминале `xattr -dr com.apple.quarantine /Applications/RaportKontrol.app`).
 Собрать на Mac самому: нужны Xcode Command Line Tools, Rust и Node.js — запустите `./build-mac.sh`
 (`./build-mac.sh universal` — сразу для обоих типов процессоров). Тот же `.dmg` собирает GitHub Actions (`.github/workflows/macos.yml`).

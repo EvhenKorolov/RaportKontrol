@@ -25,7 +25,8 @@ You need Rust (`rustup`) and Visual Studio Build Tools (C++). Run **Собрат
 
 ### macOS
 Download **RaportKontrol-macOS.dmg** from Releases (one app for Apple Silicon and Intel, macOS 11+) and drag the app
-into Applications. The app is not notarized by Apple, so on first launch right-click it → **Open** (or run
+into Applications. The app is not notarized by Apple, so macOS blocks the first launch:
+allow it in System Settings → Privacy & Security → **Open Anyway** (or run
 `xattr -dr com.apple.quarantine /Applications/RaportKontrol.app`).
 To build it yourself on a Mac you need the Xcode Command Line Tools, Rust and Node.js: run `./build-mac.sh`
 (`./build-mac.sh universal` for both processor types). GitHub Actions (`.github/workflows/macos.yml`) builds the same `.dmg`.
