@@ -917,6 +917,12 @@ pub fn ocr(path: &Path) -> Option<String> {
         .stderr(std::process::Stdio::null())
         .spawn()
         .ok()?;
+    // читаем вывод сразу: иначе при большом тексте канал заполнится и swift остановится
+    let mut pipe = child.stdout.take()?;
+    let reader = std::thread::spawn(move || {
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut pipe, &mut text).map(|_| text)
+    });
     let start = std::time::Instant::now();
     loop {
         match child.try_wait() {
@@ -928,8 +934,7 @@ pub fn ocr(path: &Path) -> Option<String> {
             }
         }
     }
-    let mut text = String::new();
-    std::io::Read::read_to_string(&mut child.stdout.take()?, &mut text).ok()?;
+    let text = reader.join().ok()?.ok()?;
     Some(text.trim().to_string())
 }
 
