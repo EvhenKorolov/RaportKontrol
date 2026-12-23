@@ -263,6 +263,7 @@ fn status_of(c: &Connection) -> Value {
     let list = if setting(c, "explorer_marks") == "1" { collect(c).unwrap_or_default() } else { Vec::new() };
     let n = |k: u8| list.iter().filter(|x| x.0 == k).count();
     json!({
+        "supported": true,
         "on": setting(c, "explorer_marks") == "1",
         "installed": registered().is_some_and(|p| p.is_file()),
         "menu": menu_installed(),

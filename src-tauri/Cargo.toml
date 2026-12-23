@@ -20,16 +20,19 @@ base64 = "0.22"
 # обновление: проверка скачанного выпуска по сумме, которую публикует GitHub
 sha2 = "0.10"
 ureq = { version = "2", features = ["json"] }
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Threading", "Win32_System_Registry", "Win32_Storage_FileSystem"] }
-# метки в Проводнике: общие с библиотекой Проводника типы меток и разбор списка
-rk-shell = { path = "../shell-ext" }
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
-winreg = "0.55"
-tauri-winrt-notification = "0.7"
 pdf-extract = "0.12"
 calamine = { version = "0.40", features = ["dates"] }
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "ico"] }
+
+# только Windows: реестр, Проводник, уведомления Windows
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Threading", "Win32_System_Registry", "Win32_Storage_FileSystem"] }
+# метки в Проводнике: общие с библиотекой Проводника типы меток и разбор списка
+rk-shell = { path = "../shell-ext" }
+winreg = "0.55"
+tauri-winrt-notification = "0.7"
 
 [profile.release]
 opt-level = "s"

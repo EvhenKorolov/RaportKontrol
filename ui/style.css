@@ -944,3 +944,9 @@ button.ddate-t:hover { filter: brightness(1.3); }
   .day .dhead .ddate { font-size: 10.5px; padding: 2px 4px; letter-spacing: -.3px; }
 }
 @media (max-width: 1200px) { .brand-title { font-size: 13px; letter-spacing: -.2px; } }
+
+/* ================= macOS: родные кнопки окна слева ================= */
+body.mac .tb-btns { display: none; }
+body.mac .titlebar { padding-left: 84px; }
+body.mac .tb-right { min-width: 0; }
+body.mac .ts-kbd { font-family: -apple-system, BlinkMacSystemFont, sans-serif; }

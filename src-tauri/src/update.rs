@@ -4,13 +4,21 @@
 //! с данными программы и сверяется (размер, SHA-256 из GitHub, заголовок exe), текущий exe переименовывается
 //! в `*.old`, новый встаёт на его место и запускается; он ждёт, пока старый процесс закроется, и убирает `*.old`.
 //! Если что-то не так, старый exe возвращается на место.
+//!
+//! macOS: программа внутри подписанного пакета `.app`, менять её на ходу нельзя. Проверка та же
+//! (по файлу `RaportKontrol-macOS.dmg` в выпуске), а «Обновить» открывает страницу выпуска для загрузки.
 use crate::*;
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use tauri::Emitter;
 
 const REPO: &str = "EvhenKorolov/RaportKontrol";
+#[cfg(not(target_os = "macos"))]
 const ASSET: &str = "RaportKontrol.exe";
+#[cfg(target_os = "macos")]
+const ASSET: &str = "RaportKontrol-macOS.dmg";
+/// macOS: обновление ставит сам пользователь из .dmg.
+const MANUAL: bool = cfg!(target_os = "macos");
 /// Без адреса и имени пользователя: GitHub требует только какое-нибудь имя программы.
 const AGENT: &str = "RaportKontrol-updater";
 
@@ -41,7 +49,11 @@ pub struct Release {
 
 /// Разбор ответа GitHub о последнем выпуске (черновики и предварительные выпуски GitHub сюда не отдаёт).
 pub fn parse_release(v: &Value) -> Option<Release> {
-    let a = v["assets"].as_array()?.iter().find(|a| a["name"].as_str() == Some(ASSET))?;
+    parse_release_for(v, ASSET)
+}
+
+fn parse_release_for(v: &Value, asset: &str) -> Option<Release> {
+    let a = v["assets"].as_array()?.iter().find(|a| a["name"].as_str() == Some(asset))?;
     let sha256 = a["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).map(|d| d.to_lowercase());
     Some(Release {
         version: v["tag_name"].as_str()?.trim_start_matches(['v', 'V']).to_string(),
@@ -73,11 +85,14 @@ fn latest_once() -> Res<Release> {
         .map_err(err)?
         .into_json()
         .map_err(err)?;
-    parse_release(&v).ok_or_else(|| "GitHub: в последнем выпуске нет RaportKontrol.exe".to_string())
+    parse_release(&v).ok_or_else(|| format!("GitHub: в последнем выпуске нет {ASSET}"))
 }
 
 fn update_dir() -> Res<PathBuf> {
+    #[cfg(windows)]
     let d = rk_shell::data_dir().ok_or("LOCALAPPDATA not set")?.join("update");
+    #[cfg(not(windows))]
+    let d = crate::platform::default_data_dir().join("update");
     std::fs::create_dir_all(&d).map_err(err)?;
     Ok(d)
 }
@@ -153,15 +168,18 @@ pub fn swap(exe: &Path, new: &Path) -> Res<()> {
 pub fn after_start() {
     let args: Vec<String> = std::env::args().collect();
     if let Some(pid) = args.iter().position(|a| a == "--wait-pid").and_then(|i| args.get(i + 1)).and_then(|p| p.parse::<u32>().ok()) {
-        use windows_sys::Win32::Foundation::CloseHandle;
-        use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE};
+        #[cfg(windows)]
         unsafe {
+            use windows_sys::Win32::Foundation::CloseHandle;
+            use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE};
             let h = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
             if !h.is_null() {
                 WaitForSingleObject(h, 20_000);
                 CloseHandle(h);
             }
         }
+        #[cfg(not(windows))]
+        let _ = pid;
     }
     std::thread::spawn(|| {
         let Ok(exe) = std::env::current_exe() else { return };
@@ -186,7 +204,7 @@ pub fn after_start() {
 }
 
 fn release_json(r: &Release) -> Value {
-    json!({ "current": current(), "latest": r.version, "newer": newer(&r.version, current()), "notes": r.notes, "size": r.size, "page": r.page })
+    json!({ "current": current(), "latest": r.version, "newer": newer(&r.version, current()), "notes": r.notes, "size": r.size, "page": r.page, "manual": MANUAL })
 }
 
 static LAST: Mutex<Option<Release>> = Mutex::new(None);
@@ -223,6 +241,10 @@ fn install(app: &tauri::AppHandle) -> Res<()> {
     };
     if !newer(&r.version, current()) {
         return Err(format!("уже установлена последняя версия {}", current()));
+    }
+    if MANUAL {
+        let page = if r.page.is_empty() { format!("https://github.com/{REPO}/releases/latest") } else { r.page.clone() };
+        return if crate::platform::open_url(&page) { Ok(()) } else { Err(page) };
     }
     let h = app.clone();
     let file = download(&r, move |done, total| {
@@ -261,7 +283,7 @@ pub fn watch(app: tauri::AppHandle) {
                     if newer(&r.version, current()) {
                         *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(r.clone());
                         let hidden = !app.get_webview_window("main").is_some_and(|w| w.is_visible().unwrap_or(false));
-                        if auto && hidden && !BUSY.swap(true, Ordering::SeqCst) {
+                        if auto && hidden && !MANUAL && !BUSY.swap(true, Ordering::SeqCst) {
                             let res = install(&app);
                             BUSY.store(false, Ordering::SeqCst);
                             if res.is_ok() {
@@ -293,7 +315,7 @@ mod tests {
             "assets": [{ "name": "other.zip", "size": 1, "browser_download_url": "u0" },
                        { "name": "RaportKontrol.exe", "size": 5000, "browser_download_url": "u1", "digest": "sha256:ABC" }]
         });
-        let r = parse_release(&v).unwrap();
+        let r = parse_release_for(&v, "RaportKontrol.exe").unwrap();
         assert_eq!((r.version.as_str(), r.url.as_str(), r.size, r.sha256.as_deref()), ("1.36.0", "u1", 5000, Some("abc")));
         assert!(parse_release(&json!({ "tag_name": "v1", "assets": [] })).is_none());
     }
@@ -304,7 +326,7 @@ mod tests {
     fn live_github() {
         let r = latest().unwrap();
         println!("latest {} size {} sha256 {:?}", r.version, r.size, r.sha256);
-        assert!(parse_ver(&r.version).is_some() && r.size > 1_000_000 && r.url.ends_with("RaportKontrol.exe"));
+        assert!(parse_ver(&r.version).is_some() && r.size > 1_000_000 && r.url.ends_with(ASSET));
     }
 
     #[test]

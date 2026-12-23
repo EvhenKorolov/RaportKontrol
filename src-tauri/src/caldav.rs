@@ -195,11 +195,7 @@ pub fn ical_disconnect(db: tauri::State<Db>) -> Res<Value> {
 /// Открыть страницу Apple, где создаётся пароль для приложений.
 #[tauri::command]
 pub fn ical_open_apple() {
-    use std::os::windows::process::CommandExt;
-    let _ = std::process::Command::new("rundll32")
-        .args(["url.dll,FileProtocolHandler", "https://account.apple.com/account/manage/section/security"])
-        .creation_flags(0x0800_0000)
-        .spawn();
+    crate::platform::open_url("https://account.apple.com/account/manage/section/security");
 }
 
 pub fn connected(c: &Connection) -> bool {

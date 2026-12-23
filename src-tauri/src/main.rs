@@ -1,11 +1,13 @@
-//! Учёт рапортов и ведомостей — десктоп-приложение для Windows.
+//! Учёт рапортов и ведомостей — десктоп-приложение для Windows и macOS.
 //!
-//! Окно и интерфейс — Tauri (WebView2) с HTML/CSS из папки `ui/`,
-//! данные — SQLite в `data\tracker.db` рядом с программой.
+//! Окно и интерфейс — Tauri (WebView2 в Windows, WKWebView в macOS) с HTML/CSS из папки `ui/`,
+//! данные — SQLite: в Windows `data\tracker.db` рядом с программой,
+//! в macOS `~/Library/Application Support/RaportKontrol/tracker.db`.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::collections::{HashMap, HashSet};
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -21,7 +23,12 @@ mod tools;
 mod auto;
 mod weapons;
 mod mcp;
+#[cfg(windows)]
 mod explorer;
+#[cfg(not(windows))]
+#[path = "explorer_stub.rs"]
+mod explorer;
+mod platform;
 mod update;
 
 use chrono::{Local, NaiveDate};
@@ -83,6 +90,7 @@ INSERT OR IGNORE INTO settings(key, value) VALUES ('notify', '1');
 INSERT OR IGNORE INTO settings(key, value) VALUES ('remind_days', '7');
 ";
 
+#[cfg_attr(not(windows), allow(dead_code))]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 struct Db(DbLock);
@@ -113,8 +121,7 @@ fn db_path() -> PathBuf {
             return PathBuf::from(p);
         }
     }
-    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("."));
-    exe.parent().unwrap_or(Path::new(".")).join("data").join("tracker.db")
+    platform::default_data_dir().join("tracker.db")
 }
 
 fn open_db() -> rusqlite::Result<Connection> {
@@ -892,23 +899,12 @@ fn open_file(path: String) -> bool {
     if !Path::new(&path).exists() {
         return false;
     }
-    Command::new("explorer").arg(&path).creation_flags(CREATE_NO_WINDOW).spawn().is_ok()
+    platform::open(&path)
 }
 
 #[tauri::command]
 fn show_in_folder(path: String) -> bool {
-    let p = Path::new(&path);
-    if p.exists() {
-        return Command::new("explorer")
-            .raw_arg(format!("/select,\"{}\"", path))
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn()
-            .is_ok();
-    }
-    match p.parent() {
-        Some(dir) if dir.is_dir() => Command::new("explorer").arg(dir).spawn().is_ok(),
-        _ => false,
-    }
+    platform::reveal(Path::new(&path))
 }
 
 // ---------- экспорт в Excel ----------
@@ -1497,6 +1493,8 @@ fn export_bundle(window: WebviewWindow, db: State<Db>, include_files: bool) -> R
             std::io::copy(&mut f, &mut zip).map_err(err)?;
             Ok(())
         };
+        // переносной exe Windows кладётся в пакет целиком; программу macOS ставят из .dmg
+        #[cfg(windows)]
         if let Ok(exe) = std::env::current_exe() {
             add("RaportKontrol.exe", &exe)?;
         }
@@ -1654,9 +1652,11 @@ fn import_bundle(window: WebviewWindow, db: State<Db>) -> Res<Option<Value>> {
 
 // ---------- push-уведомления Windows ----------
 
+#[cfg(windows)]
 const AUMID: &str = "Raporty.Tracker";
 
 /// Регистрирует программу как источник уведомлений (раздел HKCU, права администратора не нужны).
+#[cfg(windows)]
 fn register_aumid(icon: &Path, name: &str) {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
@@ -1685,6 +1685,10 @@ fn notify_icon(c: &Connection) -> PathBuf {
     p
 }
 
+/// В macOS источник уведомлений — сама программа, регистрировать нечего.
+#[cfg(not(windows))]
+fn register_aumid(_icon: &Path, _name: &str) {}
+
 #[tauri::command]
 fn notify(app: tauri::AppHandle, db: State<Db>, title: String, body: String) -> Res<()> {
     {
@@ -1694,6 +1698,18 @@ fn notify(app: tauri::AppHandle, db: State<Db>, title: String, body: String) -> 
     show_toast(&app, &title, &body)
 }
 
+#[cfg(not(windows))]
+fn show_toast(_app: &tauri::AppHandle, title: &str, body: &str) -> Res<()> {
+    #[cfg(target_os = "macos")]
+    return platform::mac_notify(title, body);
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (title, body);
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
 fn show_toast(app: &tauri::AppHandle, title: &str, body: &str) -> Res<()> {
     use tauri_winrt_notification::{Duration, Sound, Toast};
     let handle = app.clone();
@@ -1864,8 +1880,6 @@ fn search_text(c: &Connection, query: &str) -> Res<Value> {
 
 /// Выход через меню трея (а не скрытие окна в трей).
 static QUITTING: AtomicBool = AtomicBool::new(false);
-const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const RUN_NAME: &str = "RaportKontrol";
 
 fn show_main(app: &tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -1929,37 +1943,22 @@ fn tray_update(app: tauri::AppHandle, tip: String, open: String, check: String, 
     Ok(())
 }
 
-/// Автозапуск с Windows: запись в HKCU\…\Run (права администратора не нужны).
+/// Автозапуск при входе в систему (Windows — реестр, macOS — LaunchAgent).
 /// `on = None` — только узнать текущее состояние.
 #[tauri::command]
 fn autostart(on: Option<bool>) -> Res<bool> {
-    use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE};
-    use winreg::RegKey;
-    let exe = std::env::current_exe().map_err(err)?;
-    let cmd = format!("\"{}\" --tray", exe.display());
-    let key = RegKey::predef(HKEY_CURRENT_USER)
-        .open_subkey_with_flags(RUN_KEY, KEY_READ | KEY_SET_VALUE)
-        .map_err(err)?;
-    match on {
-        Some(true) => key.set_value(RUN_NAME, &cmd).map_err(err)?,
-        Some(false) => {
-            let _ = key.delete_value(RUN_NAME);
-        }
-        None => {}
-    }
-    // включён, только если запись указывает на этот же exe
-    Ok(key.get_value::<String, _>(RUN_NAME).is_ok_and(|v| v.eq_ignore_ascii_case(&cmd)))
+    platform::autostart(on)
 }
 
 /// Страница выпусков программы на GitHub (адрес зашит здесь, из интерфейса приходит только вызов).
 #[tauri::command]
 fn open_project_page() -> bool {
-    Command::new("explorer").arg("https://github.com/EvhenKorolov/RaportKontrol/releases").creation_flags(CREATE_NO_WINDOW).spawn().is_ok()
+    platform::open_url("https://github.com/EvhenKorolov/RaportKontrol/releases")
 }
 
 #[tauri::command]
 fn open_folder(path: String) -> bool {
-    Path::new(&path).is_dir() && Command::new("explorer").arg(&path).spawn().is_ok()
+    Path::new(&path).is_dir() && platform::open(&path)
 }
 
 /// Ярлыки в меню «Пуск» (и на рабочем столе): из них программу можно закрепить на панели задач.
@@ -1967,25 +1966,7 @@ fn open_folder(path: String) -> bool {
 #[tauri::command]
 fn create_shortcuts(db: State<Db>, desktop: bool) -> Res<()> {
     let _ = db;
-    let name = "Рапорт-Контроль".to_string();
-    let exe = std::env::current_exe().map_err(err)?;
-    const SCRIPT: &str = "$ErrorActionPreference='Stop';$s=New-Object -ComObject WScript.Shell;\
-        $dirs=@([Environment]::GetFolderPath('Programs'));if($env:RAP_DESK -eq '1'){$dirs+=[Environment]::GetFolderPath('Desktop')};\
-        foreach($d in $dirs){$l=$s.CreateShortcut((Join-Path $d ($env:RAP_NAME+'.lnk')));$l.TargetPath=$env:RAP_EXE;\
-        $l.WorkingDirectory=(Split-Path $env:RAP_EXE);$l.IconLocation=$env:RAP_EXE+',0';$l.Description=$env:RAP_NAME;$l.Save()}";
-    let out = Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", SCRIPT])
-        .env("RAP_EXE", &exe)
-        .env("RAP_NAME", &name)
-        .env("RAP_DESK", if desktop { "1" } else { "0" })
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(err)?;
-    if out.status.success() {
-        Ok(())
-    } else {
-        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
-    }
+    platform::create_shortcuts("Рапорт-Контроль", desktop)
 }
 
 #[tauri::command]
@@ -2066,6 +2047,7 @@ fn set_badges(app: tauri::AppHandle, db: State<Db>, counts: [u32; 4]) -> Res<()>
 
 /// Маленький значок окна — через Tauri, большой (кнопка в панели задач) — напрямую через Windows,
 /// и метка поверх значка: её Windows показывает и у закреплённой на панели программы.
+#[cfg(windows)]
 fn set_window_icons(w: &WebviewWindow, icon: tauri::image::Image<'static>) {
     let counts = *badge::COUNTS.lock().unwrap();
     let _ = w.set_overlay_icon(badge::overlay(counts).map(|img| {
@@ -2076,6 +2058,18 @@ fn set_window_icons(w: &WebviewWindow, icon: tauri::image::Image<'static>) {
         badge::set_taskbar_icon(hwnd.0 as isize, &img);
     }
     let _ = w.set_icon(icon);
+}
+
+/// macOS: у окна нет своего значка — число на значке в Dock (сначала просроченные, как и в Windows).
+#[cfg(not(windows))]
+fn set_window_icons(w: &WebviewWindow, icon: tauri::image::Image<'static>) {
+    let counts = *badge::COUNTS.lock().unwrap();
+    #[cfg(target_os = "macos")]
+    {
+        let label = [0usize, 2, 3, 1].into_iter().find(|&i| counts[i] > 0).map(|i| counts[i].to_string());
+        let _ = w.set_badge_label(label);
+    }
+    let _ = (counts, w.set_icon(icon));
 }
 
 #[tauri::command]
@@ -2334,8 +2328,15 @@ fn main() {
             caldav::ical_disconnect,
             caldav::ical_open_apple,
         ])
-        .run(tauri::generate_context!())
-        .expect("не удалось запустить приложение");
+        .build(tauri::generate_context!())
+        .expect("не удалось запустить приложение")
+        .run(|_app, _event| {
+            // macOS: щелчок по значку в Dock, когда окно скрыто (закрыто в строку меню), — показать его снова
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                show_main(_app);
+            }
+        });
 }
 
 #[cfg(test)]

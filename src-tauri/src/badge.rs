@@ -112,6 +112,7 @@ pub fn compose(base: &RgbaImage, counts: [u32; 4]) -> RgbaImage {
 
 /// Метка поверх значка закреплённой программы (Windows разрешает одну, в правом нижнем углу):
 /// самое важное ненулевое число — просрочено, ждут приказ, срок скоро, создано сегодня.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn overlay(counts: [u32; 4]) -> Option<RgbaImage> {
     let i = [0usize, 2, 3, 1].into_iter().find(|&i| counts[i] > 0)?;
     let mut img = RgbaImage::new(64, 64);
@@ -122,6 +123,7 @@ pub fn overlay(counts: [u32; 4]) -> Option<RgbaImage> {
 
 /// Большой значок окна (ICON_BIG) — именно его Windows показывает на кнопке в панели задач.
 /// `set_icon` из Tauri ставит только маленький, поэтому большой задаём сами.
+#[cfg(windows)]
 pub fn set_taskbar_icon(hwnd: isize, img: &RgbaImage) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{CreateIcon, DestroyIcon, GetSystemMetrics, SendMessageW, ICON_BIG, SM_CXICON, WM_SETICON};
     static PREV: Mutex<isize> = Mutex::new(0);

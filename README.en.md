@@ -2,7 +2,7 @@
 
 [Русский](README.md) · **English**
 
-A Windows app for tracking reports sent to services, the response sheets that come back, their deadlines,
+A Windows and macOS app for tracking reports sent to services, the response sheets that come back, their deadlines,
 and whether an order has been issued for each report. It answers three questions at a glance: what was sent,
 what has come back and on time, and what is still missing.
 
@@ -22,6 +22,18 @@ Switch the language with the **RU / UA / EN** buttons at the bottom of the sideb
 ## Building from source
 You need Rust (`rustup`) and Visual Studio Build Tools (C++). Run **Собрать.bat**: it builds the app
 (intermediate files go to `%LOCALAPPDATA%\raporty-build`, outside OneDrive) and puts `RaportKontrol.exe` in this folder.
+
+### macOS
+Download **RaportKontrol-macOS.dmg** from Releases (one app for Apple Silicon and Intel, macOS 11+) and drag the app
+into Applications. The app is not notarized by Apple, so on first launch right-click it → **Open** (or run
+`xattr -dr com.apple.quarantine /Applications/RaportKontrol.app`).
+To build it yourself on a Mac you need the Xcode Command Line Tools, Rust and Node.js: run `./build-mac.sh`
+(`./build-mac.sh universal` for both processor types). GitHub Actions (`.github/workflows/macos.yml`) builds the same `.dmg`.
+
+On macOS the data lives in `~/Library/Application Support/RaportKontrol`. The window uses the native buttons, the tray icon
+is in the menu bar, autostart is a LaunchAgent, notifications go to Notification Center, the badge is on the Dock icon,
+and shortcuts use ⌘. Not available on macOS: File Explorer marks, columns and folders by type (Windows only);
+scan recognition (OCR) uses macOS Vision and needs the Command Line Tools; updates open the release page to download the new `.dmg`.
 
 ## Main ideas
 - A **report** is sent on a date to one or more **services**. Each service must return a **sheet** (a document file).

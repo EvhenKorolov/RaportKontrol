@@ -2,7 +2,10 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
-    build_shell_ext();
+    // библиотека меток нужна только Проводнику Windows
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        build_shell_ext();
+    }
     tauri_build::build()
 }
 

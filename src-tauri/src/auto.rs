@@ -2,6 +2,7 @@
 //! по расписанию (PDF через Microsoft Edge без окна, иначе — документ Word).
 
 use crate::*;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
 pub const SCHEMA: &str = "
@@ -121,6 +122,7 @@ fn folder_files(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
 }
 
 /// Microsoft Edge есть в каждой Windows 10/11 — им и печатаем в PDF без окна.
+#[cfg(windows)]
 fn edge_exe() -> Option<PathBuf> {
     ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"]
         .iter()
@@ -129,9 +131,20 @@ fn edge_exe() -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// macOS: любой браузер на Chromium (Edge, Chrome, Brave, Chromium) печатает в PDF так же.
+#[cfg(not(windows))]
+fn edge_exe() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    ["Microsoft Edge", "Google Chrome", "Chromium", "Brave Browser"]
+        .iter()
+        .flat_map(|n| [PathBuf::from("/Applications"), home.join("Applications")].map(|d| d.join(format!("{n}.app/Contents/MacOS/{n}"))))
+        .find(|p| p.is_file())
+}
+
 /// file:///C:/… с процентной записью всего, кроме простых символов.
 fn file_url(p: &Path) -> String {
     let s = p.to_string_lossy().replace('\\', "/");
+    let s = s.trim_start_matches('/');
     let mut out = String::from("file:///");
     for b in s.bytes() {
         if b.is_ascii_alphanumeric() || b"/:-_.~".contains(&b) {
@@ -154,17 +167,17 @@ fn html_to_pdf(html: &str, target: &Path) -> bool {
     let _ = std::fs::remove_file(target);
     // отдельный профиль: иначе запущенный Edge перехватит команду и PDF не появится
     let profile = dir.join("edge-profile");
-    let child = Command::new(edge)
-        .arg("--headless")
+    let mut cmd = Command::new(edge);
+    cmd.arg("--headless")
         .arg("--disable-gpu")
         .arg("--no-first-run")
         .arg("--no-pdf-header-footer")
         .arg(format!("--user-data-dir={}", profile.to_string_lossy()))
         .arg(format!("--print-to-pdf={}", target.to_string_lossy()))
-        .arg(file_url(&src))
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn();
-    let Ok(mut child) = child else { return false };
+        .arg(file_url(&src));
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let Ok(mut child) = cmd.spawn() else { return false };
     let start = std::time::Instant::now();
     loop {
         match child.try_wait() {

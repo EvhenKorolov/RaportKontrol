@@ -107,7 +107,7 @@ pub fn join_tags(tags: &[String]) -> String {
 pub static AGENT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn user() -> String {
-    let name = std::env::var("USERNAME").unwrap_or_default();
+    let name = crate::platform::user_name();
     if AGENT.load(std::sync::atomic::Ordering::Relaxed) { format!("{name} · AI") } else { name }
 }
 
@@ -438,10 +438,7 @@ pub fn set_sent_date(db: State<Db>, report_id: i64, date: String) -> Res<Value> 
 
 /// Папка OneDrive текущего пользователя (личный или рабочий), если он установлен.
 pub fn onedrive_root() -> Option<String> {
-    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
-        .iter()
-        .filter_map(|k| std::env::var(k).ok())
-        .find(|p| !p.trim().is_empty() && Path::new(p).is_dir())
+    crate::platform::onedrive_root()
 }
 
 /// Когда и куда последний раз копировался пакет: id рапорта → (время, путь).
@@ -843,10 +840,13 @@ pub fn save_doc(window: WebviewWindow, db: State<Db>, file_name: String, html: S
 
 // ---------- распознавание сканов (OCR Windows) ----------
 
+#[cfg(windows)]
 const OCR_SCRIPT: &str = include_str!("ocr.ps1");
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub const OCR_EXT: &[&str] = &["pdf", "png", "jpg", "jpeg", "bmp", "tif", "tiff", "gif"];
 
 /// Текст скана через встроенный в Windows OCR (PowerShell + Windows.Media.Ocr). None — не удалось.
+#[cfg(windows)]
 pub fn ocr(path: &Path) -> Option<String> {
     let ext = path.extension()?.to_string_lossy().to_lowercase();
     if !OCR_EXT.contains(&ext.as_str()) {
@@ -889,6 +889,66 @@ pub fn ocr(path: &Path) -> Option<String> {
     let text = std::fs::read_to_string(&out).ok()?;
     let _ = std::fs::remove_file(&out);
     Some(text.trim_start_matches('\u{feff}').trim().to_string())
+}
+
+/// macOS: распознавание через Vision (`swift`, если установлены Command Line Tools). None — не удалось.
+#[cfg(target_os = "macos")]
+pub fn ocr(path: &Path) -> Option<String> {
+    let ext = path.extension()?.to_string_lossy().to_lowercase();
+    if !OCR_EXT.contains(&ext.as_str()) || ext == "pdf" {
+        return None;
+    }
+    let swift = Path::new("/usr/bin/swift");
+    // без Command Line Tools вызов swift открывает окно установки — тогда не распознаём
+    let tools = Path::new("/Library/Developer/CommandLineTools/usr/bin").is_dir() || Path::new("/Applications/Xcode.app").is_dir();
+    if !swift.is_file() || !tools {
+        return None;
+    }
+    let dir = std::env::temp_dir().join("RaportKontrol");
+    std::fs::create_dir_all(&dir).ok()?;
+    let script = dir.join("ocr-v1.swift");
+    if std::fs::read_to_string(&script).ok().as_deref() != Some(OCR_SWIFT) {
+        std::fs::write(&script, OCR_SWIFT).ok()?;
+    }
+    let mut child = Command::new(swift)
+        .arg(&script)
+        .arg(path)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .ok()?;
+    let start = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if start.elapsed().as_secs() < 120 => std::thread::sleep(std::time::Duration::from_millis(150)),
+            _ => {
+                let _ = child.kill();
+                return None;
+            }
+        }
+    }
+    let mut text = String::new();
+    std::io::Read::read_to_string(&mut child.stdout.take()?, &mut text).ok()?;
+    Some(text.trim().to_string())
+}
+
+#[cfg(target_os = "macos")]
+const OCR_SWIFT: &str = r#"import Foundation
+import Vision
+import AppKit
+let url = URL(fileURLWithPath: CommandLine.arguments[1])
+guard let img = NSImage(contentsOf: url), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { exit(1) }
+let req = VNRecognizeTextRequest()
+req.recognitionLevel = .accurate
+req.recognitionLanguages = ["uk-UA", "ru-RU", "en-US"]
+try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([req])
+for o in req.results ?? [] { if let t = o.topCandidates(1).first { print(t.string) } }
+"#;
+
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn ocr(_path: &Path) -> Option<String> {
+    None
 }
 
 #[cfg(test)]
