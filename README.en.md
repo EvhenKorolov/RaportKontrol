@@ -29,7 +29,7 @@ into Applications. The app is not notarized by Apple, so macOS blocks the first 
 allow it in System Settings → Privacy & Security → **Open Anyway** (or run
 `xattr -dr com.apple.quarantine /Applications/RaportKontrol.app`).
 To build it yourself on a Mac you need the Xcode Command Line Tools, Rust and Node.js: run `./build-mac.sh`
-(`./build-mac.sh universal` for both processor types). GitHub Actions (`.github/workflows/macos.yml`) builds the same `.dmg`.
+(`./build-mac.sh universal` for both processor types). GitHub Actions (`.github/workflows/build.yml`) builds the same `.dmg`.
 
 On macOS the data lives in `~/Library/Application Support/RaportKontrol`. The window uses the native buttons, the tray icon
 is in the menu bar, autostart is a LaunchAgent, notifications go to Notification Center, the badge is on the Dock icon,

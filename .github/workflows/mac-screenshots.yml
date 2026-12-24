@@ -1,0 +1,40 @@
+# Скриншоты программы на настоящем Mac с выдуманными данными (docs/tools). Берётся .dmg последней удачной сборки ветки.
+name: macOS screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - "docs/tools/**"
+      - ".github/workflows/mac-screenshots.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  shots:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the app
+        run: |
+          for id in $(gh run list --branch "$GITHUB_REF_NAME" --status success --limit 20 --json databaseId --jq '.[].databaseId'); do
+            gh run download "$id" --name RaportKontrol-macOS && break
+          done
+          hdiutil attach RaportKontrol-macOS.dmg -nobrowse -mountpoint /tmp/dmg
+          cp -R /tmp/dmg/RaportKontrol.app /Applications/
+          hdiutil detach /tmp/dmg
+          codesign --verify --deep --strict --verbose=2 /Applications/RaportKontrol.app
+          lipo -archs /Applications/RaportKontrol.app/Contents/MacOS/raporty
+      - name: Screenshots
+        run: bash docs/tools/mac_shots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-screenshots
+          path: shots

@@ -1,0 +1,105 @@
+# Сборка программы: RaportKontrol.exe (Windows) и RaportKontrol-macOS.dmg (Apple Silicon + Intel).
+# Запускается при изменении кода. При метке v* оба файла прикрепляются к выпуску с этой меткой;
+# если выпуска ещё нет, создаётся черновик — опубликовать его нужно вручную.
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths:
+      - "src-tauri/**"
+      - "shell-ext/**"
+      - "ui/**"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths:
+      - "src-tauri/**"
+      - "shell-ext/**"
+      - "ui/**"
+      - ".github/workflows/build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: windows-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: Tests
+        working-directory: src-tauri
+        run: cargo test --release
+      - name: Build
+        working-directory: src-tauri
+        run: cargo build --release
+      - name: Collect
+        shell: bash
+        run: |
+          cp src-tauri/target/release/raporty.exe RaportKontrol.exe
+          ls -l RaportKontrol.exe
+          sha256sum RaportKontrol.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaportKontrol-Windows
+          path: RaportKontrol.exe
+          if-no-files-found: error
+
+  macos:
+    # Intel-машина: очередь на arm64 (macos-latest) бывает такой, что задание снимается; .dmg всё равно универсальный
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: macos-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: Tests
+        working-directory: src-tauri
+        run: cargo test --release
+      - name: Build
+        run: |
+          rm -rf src-tauri/target/universal-apple-darwin/release/bundle
+          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin
+      - name: Collect
+        run: |
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg RaportKontrol-macOS.dmg
+          shasum -a 256 RaportKontrol-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaportKontrol-macOS
+          path: RaportKontrol-macOS.dmg
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Attach to release
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --title "Рапорт-Контроль ${GITHUB_REF_NAME#v}" --notes ""
+          gh release upload "$GITHUB_REF_NAME" RaportKontrol.exe RaportKontrol-macOS.dmg --clobber

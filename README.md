@@ -25,7 +25,7 @@
 разрешите его в «Системных настройках» → «Конфиденциальность и безопасность» → **Всё равно открыть**
 (или в Терминале `xattr -dr com.apple.quarantine /Applications/RaportKontrol.app`).
 Собрать на Mac самому: нужны Xcode Command Line Tools, Rust и Node.js — запустите `./build-mac.sh`
-(`./build-mac.sh universal` — сразу для обоих типов процессоров). Тот же `.dmg` собирает GitHub Actions (`.github/workflows/macos.yml`).
+(`./build-mac.sh universal` — сразу для обоих типов процессоров). Тот же `.dmg` собирает GitHub Actions (`.github/workflows/build.yml`).
 
 В macOS данные лежат в `~/Library/Application Support/RaportKontrol`. Окно с родными кнопками, значок трея — в строке меню,
 автозапуск — LaunchAgent, уведомления — в Центр уведомлений, число на значке — в Dock, сочетания клавиш — с ⌘.
