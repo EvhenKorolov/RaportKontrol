@@ -536,9 +536,18 @@ mod tests {
 /// на iPhone и включён iCloud Drive в «iCloud для Windows»), и сам iCloud Drive.
 #[tauri::command]
 pub fn widget_detect() -> Value {
-    let home = std::env::var("USERPROFILE").unwrap_or_default();
-    let icloud = Path::new(&home).join("iCloudDrive");
-    let scr = icloud.join("iCloud~dk~simonbs~Scriptable");
+    #[cfg(target_os = "macos")]
+    let (icloud, scr) = {
+        // в macOS iCloud Drive встроен: общие файлы и папки приложений лежат рядом в Mobile Documents
+        let docs = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Library").join("Mobile Documents");
+        (docs.join("com~apple~CloudDocs"), docs.join("iCloud~dk~simonbs~Scriptable").join("Documents"))
+    };
+    #[cfg(not(target_os = "macos"))]
+    let (icloud, scr) = {
+        let icloud = PathBuf::from(std::env::var("USERPROFILE").unwrap_or_default()).join("iCloudDrive");
+        let scr = icloud.join("iCloud~dk~simonbs~Scriptable");
+        (icloud, scr)
+    };
     let show = |p: &Path| if p.is_dir() { json!(p.to_string_lossy()) } else { Value::Null };
     json!({ "scriptable": show(&scr), "icloud": show(&icloud) })
 }

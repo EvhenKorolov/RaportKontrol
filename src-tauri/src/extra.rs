@@ -512,7 +512,7 @@ pub fn backup_one(c: &Connection, report_id: i64) -> Res<(String, usize)> {
     // облачная папка не должна совпадать с архивом или лежать внутри пакета — иначе копия затрёт оригинал
     let (ns, nr) = (norm_path(&src), norm_path(&root_p));
     let parent = src.parent().map(norm_path).unwrap_or_default();
-    if nr == ns || nr.starts_with(&format!("{ns}\\")) || nr == parent {
+    if nr == ns || nr.starts_with(&format!("{ns}{}", std::path::MAIN_SEPARATOR)) || nr == parent {
         return Err(tr(c, "Папка OneDrive совпадает с папкой архива — выберите другую", "Папка OneDrive збігається з папкою архіву — оберіть іншу"));
     }
     let name = src.file_name().ok_or("bad archive path")?;

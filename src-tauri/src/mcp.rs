@@ -135,7 +135,7 @@ fn tools() -> Vec<Value> {
         tool("set_service_deadline", "Продовжити строк", true, "Set a service's own deadline; null returns to the standard one.", json!({ "service_id": id("service_id from get_report"), "date": date("Deadline"), "reason": s("Reason") }), &["service_id", "date"]),
         tool("log_reminder", "Записати нагадування", true, "Record that services were reminded. It does not send anything.", json!({ "service_ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1 }, "note": s("Note") }), &["service_ids"]),
         tool("attach_file", "Прикріпити файл", true, "Attach a file from this computer. kind: report (report_id), order (report_id) or sheet (service_id). The file itself is not moved.", json!({
-            "kind": { "type": "string", "enum": ["report", "order", "sheet"] }, "id": id("report_id, or service_id for a sheet"), "path": s("Full local path, e.g. D:\\Scans\\145.pdf"),
+            "kind": { "type": "string", "enum": ["report", "order", "sheet"] }, "id": id("report_id, or service_id for a sheet"), "path": s("Full local path, e.g. D:\\Scans\\145.pdf or /Users/me/Scans/145.pdf"),
         }), &["kind", "id", "path"]),
     ]
 }
@@ -507,11 +507,16 @@ fn attach_file(c: &Connection, a: &Value) -> Res<Value> {
         _ => return Err("kind: report, order or sheet".into()),
     };
     sent_date(c, rid)?;
-    let path = text(a, "path")?.unwrap_or("").replace('/', "\\");
+    let path = text(a, "path")?.unwrap_or("").to_string();
+    #[cfg(windows)]
+    let path = path.replace('/', "\\");
     // только диск с буквой: обращение к \\сервер\папка отправило бы туда учётные данные Windows
     let b = path.as_bytes();
-    if !(b.len() > 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\') {
-        return Err("path: full local path with a drive letter expected".into());
+    let drive = b.len() > 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\';
+    // macOS: полный путь; /net — автоподключение чужих серверов
+    let unix = b.len() > 1 && b[0] == b'/' && b[1] != b'/' && !path.starts_with("/net/");
+    if !(if cfg!(windows) { drive } else { unix }) {
+        return Err("path: full local path expected".into());
     }
     let p = PathBuf::from(&path);
     if !p.is_file() {

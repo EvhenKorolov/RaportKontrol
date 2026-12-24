@@ -950,3 +950,7 @@ body.mac .tb-btns { display: none; }
 body.mac .titlebar { padding-left: 84px; }
 body.mac .tb-right { min-width: 0; }
 body.mac .ts-kbd { font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+/* у Главной, Отчётов и Настроек прокручиваются панели внутри: в WebKit вторая полоса справа лишняя */
+body.mac #view-home::-webkit-scrollbar, body.mac #view-analytics::-webkit-scrollbar, body.mac #view-settings::-webkit-scrollbar { width: 0; }
+/* WebKit дорисовывает уголки у скруглений без рамки */
+body.mac .td-row { border-top-right-radius: 0; border-bottom-right-radius: 0; }

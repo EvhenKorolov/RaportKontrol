@@ -17,6 +17,10 @@ if (IS_MAC) {
   }
 
   Object.assign(I18N.ru, {
+    stGeneralSub: 'Язык, подразделение и работа программы в macOS.', stWin: 'macOS', setBadges: 'Показывать число на значке в Dock',
+    wgNoScr: 'Папка Scriptable в iCloud Drive не найдена. Установите Scriptable на iPhone, откройте его один раз, подождите пару минут и нажмите ещё раз.',
+    wgNoIcloud: 'iCloud Drive на этом Mac не включён — «Системные настройки» → ваше имя → iCloud → iCloud Drive.',
+    setTransferHint: 'Экспорт создаёт один .zip: база, эмблема и (по желанию) все прикреплённые файлы и пакеты. На другом компьютере (Mac или Windows) установите программу и нажмите «Импорт» — пути к файлам пропишутся заново. Текущая база перед импортом сохраняется резервной копией.',
     setTray: 'Строка меню и автозапуск',
     setTrayOn: 'Кнопка закрытия убирает окно в строку меню (напоминания приходят и дальше)',
     setAutostart: 'Запускать при входе в macOS (сразу в строку меню)',
@@ -34,6 +38,10 @@ if (IS_MAC) {
     updNoApp: 'Доступно только в программе Рапорт-Контроль',
   });
   Object.assign(I18N.uk, {
+    stGeneralSub: 'Мова, підрозділ і робота програми в macOS.', stWin: 'macOS', setBadges: 'Показувати число на значку в Dock',
+    wgNoScr: 'Папку Scriptable в iCloud Drive не знайдено. Встановіть Scriptable на iPhone, відкрийте його один раз, зачекайте кілька хвилин і натисніть ще раз.',
+    wgNoIcloud: 'iCloud Drive на цьому Mac не ввімкнено — «Системні параметри» → ваше ім’я → iCloud → iCloud Drive.',
+    setTransferHint: 'Експорт створює один .zip: база, емблема та (за бажанням) усі прикріплені файли й пакети. На іншому компʼютері (Mac чи Windows) встановіть програму й натисніть «Імпорт» — шляхи до файлів пропишуться заново. Поточна база перед імпортом зберігається резервною копією.',
     setTray: 'Рядок меню й автозапуск',
     setTrayOn: 'Кнопка закриття ховає вікно в рядок меню (нагадування приходять і далі)',
     setAutostart: 'Запускати під час входу в macOS (одразу в рядок меню)',
@@ -51,6 +59,10 @@ if (IS_MAC) {
     updNoApp: 'Доступно лише в програмі Рапорт-Контроль',
   });
   Object.assign(I18N.en, {
+    stGeneralSub: 'Language, unit, and how the app works in macOS.', stWin: 'macOS', setBadges: 'Show a number on the Dock icon',
+    wgNoScr: 'The Scriptable folder was not found in iCloud Drive. Install Scriptable on the iPhone, open it once, wait a couple of minutes and try again.',
+    wgNoIcloud: 'iCloud Drive is off on this Mac — System Settings → your name → iCloud → iCloud Drive.',
+    setTransferHint: 'Export creates a single .zip: the database, the emblem and (optionally) every attached file and package. On the other computer (Mac or Windows) install the app and press “Import” — file paths are set up again. The current database is backed up before importing.',
     setTray: 'Menu bar and autostart',
     setTrayOn: 'The close button hides the window to the menu bar (reminders keep coming)',
     setAutostart: 'Start at macOS login (straight to the menu bar)',
@@ -67,6 +79,10 @@ if (IS_MAC) {
     updHint: 'The release page on GitHub opens: download RaportKontrol-macOS.dmg and drag the app into Applications. Your database and files are not touched.',
     updNoApp: 'Available only in the Report Control app',
   });
+
+  I18N.ru.wgSteps = I18N.ru.wgSteps.map((x, i) => i === 1 ? 'На Mac войдите в тот же Apple ID и включите iCloud Drive («Системные настройки» → ваше имя → iCloud).' : x);
+  I18N.uk.wgSteps = I18N.uk.wgSteps.map((x, i) => i === 1 ? 'На Mac увійдіть у той самий Apple ID і ввімкніть iCloud Drive («Системні параметри» → ваше ім’я → iCloud).' : x);
+  I18N.en.wgSteps = I18N.en.wgSteps.map((x, i) => i === 1 ? 'On the Mac sign in with the same Apple ID and turn on iCloud Drive (System Settings → your name → iCloud).' : x);
 
   // подсказки клавиш, записанные прямо в разметке
   document.querySelectorAll('kbd').forEach(k => { k.textContent = macKeys(k.textContent); });

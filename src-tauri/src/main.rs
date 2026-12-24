@@ -1396,6 +1396,11 @@ fn zip_name(rel: &str) -> String {
     rel.replace('\\', "/")
 }
 
+/// Путь на этом компьютере для имени из архива переноса (архив мог быть сделан и в Windows, и в macOS).
+fn unzip_path(dest: &Path, rel: &str) -> PathBuf {
+    rel.split(['/', '\\']).fold(dest.to_path_buf(), |p, part| p.join(part))
+}
+
 #[tauri::command(async)]
 fn export_bundle(window: WebviewWindow, db: State<Db>, include_files: bool) -> Res<Option<String>> {
     use std::io::Write;
@@ -1630,11 +1635,11 @@ fn import_bundle(window: WebviewWindow, db: State<Db>) -> Res<Option<Value>> {
     swapped?;
 
     for (id, rel) in &manifest.files {
-        let p = dest.join(rel.replace('/', "\\"));
+        let p = unzip_path(&dest, rel);
         c.execute("UPDATE files SET path=?1, orig_path=NULL WHERE id=?2", params![p.to_string_lossy(), id]).map_err(err)?;
     }
     for (rid, rel) in &manifest.archives {
-        let p = dest.join(rel.replace('/', "\\"));
+        let p = unzip_path(&dest, rel);
         c.execute("UPDATE reports SET archive_path=?1 WHERE id=?2", params![p.to_string_lossy(), rid]).map_err(err)?;
     }
     if !manifest.archives.is_empty() {
@@ -2421,6 +2426,14 @@ mod tests {
         assert!(swap_db(&mut c, &good, &live, Some(&backup), open).is_ok());
         drop(c);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn unzip_path_uses_local_separator() {
+        let base = std::env::temp_dir();
+        assert_eq!(unzip_path(&base, "files/5/Рапорт 1.docx"), base.join("files").join("5").join("Рапорт 1.docx"));
+        assert_eq!(unzip_path(&base, "archive\\Пакет\\a.pdf"), base.join("archive").join("Пакет").join("a.pdf"));
+        assert!(!cfg!(not(windows)) || !unzip_path(&base, "files/5/a").to_string_lossy().contains('\\'));
     }
 
     #[test]
