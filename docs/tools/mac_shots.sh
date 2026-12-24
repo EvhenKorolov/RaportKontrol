@@ -28,7 +28,7 @@ for theme in dark light; do
   key 21; shot "mac-reports-$theme"      # 4
   key 23; shot "mac-analytics-$theme"    # 5
   key 22; shot "mac-settings-$theme"     # 6
-  screencapture -x "$out/desktop-$theme.png"
+  screencapture -x "$out/mac-desktop-$theme.png"
   if [ "$theme" = dark ]; then
     # закрытие прячет окно, программа работает; повторный «open» (как щелчок в Dock) возвращает окно
     osascript -e "tell application \"System Events\" to click (first button of window 1 of (first process whose unix id is $pid) whose subrole is \"AXCloseButton\")"; sleep 2

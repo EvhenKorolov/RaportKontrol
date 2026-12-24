@@ -1,4 +1,5 @@
-# Скриншоты программы на настоящем Mac с выдуманными данными (docs/tools). Берётся .dmg последней удачной сборки ветки.
+# Скриншоты программы на настоящем Mac с выдуманными данными (docs/tools). Берётся .dmg последней удачной сборки ветки;
+# готовые снимки сохраняются в docs/screenshots той же ветки (в main — нет, только файлом сборки).
 name: macOS screenshots
 
 on:
@@ -10,7 +11,7 @@ on:
       - ".github/workflows/mac-screenshots.yml"
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -38,3 +39,11 @@ jobs:
         with:
           name: mac-screenshots
           path: shots
+      - name: Save to the branch
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          for f in shots/*.png; do sips -s format jpeg -s formatOptions 88 "$f" --out "docs/screenshots/$(basename "$f" .png).jpg" >/dev/null; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          git diff --cached --quiet || { git commit -qm "Update macOS screenshots"; git pull -q --rebase; git push -q; }
