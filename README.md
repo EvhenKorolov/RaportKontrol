@@ -20,6 +20,10 @@
 (промежуточные файлы кладутся в `%LOCALAPPDATA%\raporty-build`, вне OneDrive) и положит `RaportKontrol.exe` в эту папку.
 
 ## macOS
+| Тёмная тема | Светлая тема |
+| --- | --- |
+| ![Рапорт-Контроль на Mac, главная](docs/screenshots/mac-home-dark.jpg) | ![Рапорт-Контроль на Mac, рапорты](docs/screenshots/mac-reports-light.jpg) |
+
 Скачайте **RaportKontrol-macOS.dmg** из Releases (одна программа для Apple Silicon и Intel, macOS 11 и новее) и перетащите
 программу в «Программы». Программа не заверена Apple, поэтому первый запуск macOS заблокирует:
 разрешите его в «Системных настройках» → «Конфиденциальность и безопасность» → **Всё равно открыть**

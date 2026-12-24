@@ -211,3 +211,20 @@
 | Тёмная тема программы | Светлая тема программы |
 | --- | --- |
 | ![Виджет iPhone](screenshots/widget-dark.jpg) | ![Виджет iPhone](screenshots/widget-light.jpg) |
+
+## macOS
+
+То же самое на Mac: родные кнопки окна слева, сочетания с ⌘, значок в строке меню, число просроченных рапортов на значке в Dock.
+Снимки сделаны на настоящем Mac (`docs/tools`), данные выдуманы.
+
+*The same app on a Mac: native window buttons, ⌘ shortcuts, a menu bar icon and the number of overdue reports on the Dock icon. Demo data.*
+
+![Рапорт-Контроль на рабочем столе Mac](screenshots/mac-desktop-dark.jpg)
+
+| Тёмная | Светлая |
+| --- | --- |
+| ![Главная на Mac](screenshots/mac-home-dark.jpg) | ![Главная на Mac](screenshots/mac-home-light.jpg) |
+| ![Календарь на Mac](screenshots/mac-calendar-dark.jpg) | ![Календарь на Mac](screenshots/mac-calendar-light.jpg) |
+| ![Рапорты на Mac](screenshots/mac-reports-dark.jpg) | ![Рапорты на Mac](screenshots/mac-reports-light.jpg) |
+| ![Отчёты на Mac](screenshots/mac-analytics-dark.jpg) | ![Отчёты на Mac](screenshots/mac-analytics-light.jpg) |
+| ![Настройки на Mac](screenshots/mac-settings-dark.jpg) | ![Настройки на Mac](screenshots/mac-settings-light.jpg) |

@@ -24,6 +24,10 @@ You need Rust (`rustup`) and Visual Studio Build Tools (C++). Run **Собрат
 (intermediate files go to `%LOCALAPPDATA%\raporty-build`, outside OneDrive) and puts `RaportKontrol.exe` in this folder.
 
 ### macOS
+| Dark theme | Light theme |
+| --- | --- |
+| ![Report Control on a Mac, home](docs/screenshots/mac-home-dark.jpg) | ![Report Control on a Mac, reports](docs/screenshots/mac-reports-light.jpg) |
+
 Download **RaportKontrol-macOS.dmg** from Releases (one app for Apple Silicon and Intel, macOS 11+) and drag the app
 into Applications. The app is not notarized by Apple, so macOS blocks the first launch:
 allow it in System Settings → Privacy & Security → **Open Anyway** (or run
